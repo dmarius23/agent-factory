@@ -1,36 +1,40 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard views prototype</title>
-<meta name="claude:search" content="Throwaway prototype with four switchable layouts for a delivery dashboard: a pipeline board, a dependency map, an inbox of human actions and a traceability explorer. Built on an invented billing-migration sample project. Flip variants with the bottom bar or arrow keys.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Throwaway prototype of a delivery dashboard in six switchable views: pipeline board, dependency map, inbox, traceability, a feature page with spec, stories, tickets and questions, and a live ticket board. Invented billing-migration sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=TASA+Orbiter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: work tool, newspaper-graphics calm, finding first
-   IDEA: a transit control room: lines (features) moving through stations (stages)
-   PICTURE: each variant's main surface fills the first screen
-   COLOUR and TYPE: deep green ground for the header band, white work surface, lime for done, coral for trouble; Inter Tight + Inter
-   LAYOUT: header band with the one finding and key figures, variant surface below, switcher pill at the bottom */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a17);--ink:light-dark(#14211d,#e8efe9);--mute:light-dark(#5b6b66,#9fb0aa);--line:light-dark(#dfe6e3,#24332e);--card:light-dark(#f5f8f6,#16241f);--g:#00463c;--lime:#e6f5c8;--ok:#2f8f5b;--bad:#ff6f59;--warn:#e0a526;--blue:#3b7dd8}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: work tool, calm, finding first
+   IDEA: SHE house style: white ground, navy type, orange as the one accent, teal for done
+   COLOUR and TYPE: navy #0A2F5A, orange #FF9C38, teal #00C7BE, grey #D6D6D6; TASA Orbiter (as on she.net), Helvetica fallback
+   LAYOUT: white header with the finding and key figures, view below, switcher pill at the bottom */
+:root{color-scheme:light;--bg:#fff;--ink:#212529;--navy:#0A2F5A;--mute:#5d6b7a;--line:#D6D6D6;--card:#F5F7FA;--or:#FF9C38;--ortint:rgba(255,156,56,.18);--teal:#00C7BE;--tealtx:#00776F;--bad:#D63C3C;--inb:#2F6FB5}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
-h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;text-wrap:balance}
-.top{background:var(--g);color:#fff;padding:22px max(4vw,16px) 18px}
-.top h1{font-size:clamp(22px,3vw,32px);line-height:1.1}
-.top p{margin:4px 0 0;color:var(--lime);font-size:14px}
-.figs{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px}
-.figs div{font-size:13px;color:#cfe3dc}.figs b{display:block;font:700 24px "Inter Tight";color:#fff}
-.wrap{padding:20px max(4vw,16px);max-width:1400px;margin:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "TASA Orbiter",Helvetica,Arial,sans-serif;overflow-x:clip;padding-bottom:90px}
+h1,h2,h3,h4{color:var(--navy);margin:0;text-wrap:balance;font-weight:700}
+a{color:var(--navy);text-decoration-color:var(--or);text-underline-offset:3px}
+.top{padding:18px max(4vw,16px) 16px;border-bottom:4px solid var(--or)}
+.brand{font-size:13px;font-weight:600;color:var(--navy);letter-spacing:.02em;display:flex;align-items:center;gap:8px}.brand i{width:12px;height:12px;background:var(--or);border-radius:3px;display:inline-block}
+.top h1{font-size:clamp(22px,3vw,34px);line-height:1.1;margin-top:8px}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.figs{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:12px}
+.figs div{font-size:13px;color:var(--mute)}.figs b{display:block;font-size:28px;line-height:1.1;color:var(--or);font-weight:700}
+.wrap{padding:18px max(4vw,16px);max-width:1440px;margin:auto}
 .sample{font-size:12px;color:var(--mute);margin:0 0 12px}
-.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;margin:2px 4px 0 0}
-.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.warn{border-color:var(--warn);color:var(--warn)}
-.card .chip{white-space:normal;overflow-wrap:anywhere}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin:2px 4px 0 0;white-space:normal;overflow-wrap:anywhere}
+.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.ok{border-color:var(--tealtx);color:var(--tealtx)}.chip.warn{border-color:#c46f0f;color:#9a5208;background:var(--ortint)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.meta{font-size:12px;color:var(--mute)}
+.fl{background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:700;color:var(--navy);cursor:pointer;text-decoration:underline;text-decoration-color:var(--or);text-underline-offset:3px}
+button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:99px;padding:6px 16px;min-height:36px;cursor:pointer;font-weight:600}
+button.pri{background:var(--or);color:var(--navy);border-color:var(--or)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 /* A board */
-.board{display:grid;grid-template-columns:repeat(8,minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
-.col h3{font-size:13px;color:var(--mute);font-weight:600;padding:6px 2px;border-bottom:2px solid var(--line);margin-bottom:8px}
+.board{display:grid;grid-template-columns:repeat(8,minmax(150px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
+.col h3{font-size:13px;font-weight:600;padding:6px 2px;border-bottom:2px solid var(--line);margin-bottom:8px;display:flex;gap:6px;align-items:baseline}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
-.card h4{margin:0 0 2px;font-size:15px}.card .meta{font-size:12px;color:var(--mute)}
-.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.card h4{font-size:15px;margin-bottom:2px}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
 .rail{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
 .rail h3{font-size:15px;margin-bottom:6px}.rail li{margin:6px 0;font-size:13px}.rail ul{padding-left:16px;margin:0}
@@ -39,57 +43,102 @@ h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;text-wrap:balance}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 .detail{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--card)}
 /* C inbox */
-.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.lane h3{font-size:16px;margin-bottom:2px}.lane .who{font-size:12px;color:var(--mute);margin-bottom:8px}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.lane h3{font-size:17px}.lane .meta{margin-bottom:8px}
 .act{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start;border-top:1px solid var(--line);padding:10px 0}
-.act .k{font-size:12px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--lime);color:var(--g);white-space:nowrap}
-.act .age{font-size:12px;color:var(--mute);white-space:nowrap}.act small{grid-column:2/4;color:var(--mute)}
-button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 12px;min-height:36px;cursor:pointer}
-button.pri{background:var(--g);color:#fff;border-color:var(--g)}
-button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.k{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--ortint);color:var(--navy);white-space:nowrap}
+.act small{grid-column:2/4;color:var(--mute)}
 /* D trace */
 .cov{display:flex;height:22px;border-radius:4px;overflow:hidden;margin:6px 0 4px}.cov i{display:block}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600}
 td.gap{color:var(--bad);font-weight:600}
-select{font:inherit;font-size:16px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px}
+select{font:inherit;font-size:16px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--navy);min-height:40px}
+/* E feature */
+.fhead{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-bottom:6px}
+.fhead h2{font-size:28px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.links a,.links button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:36px;font-size:14px;font-weight:600;text-decoration:none;background:#fff}
+.links .pri{background:var(--or);border-color:var(--or)}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.fgrid>section>h3{font-size:18px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}
+.story{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;background:#fff}
+.story h4{font-size:15px}.story h4 span{color:#A85600}
+.tk{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);font-size:14px}
+.tk:first-of-type{margin-top:6px}
+.st{font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line)}
+.q{border-left:4px solid var(--or);background:var(--card);border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:10px}
+.q.ans{border-left-color:var(--teal)}.q p{margin:4px 0 0;font-size:14px}
+/* drawer */
+.dr{position:fixed;inset:0 0 0 auto;width:min(560px,100vw);background:#fff;border-left:4px solid var(--or);box-shadow:-12px 0 40px rgba(10,47,90,.2);padding:20px 22px 100px;overflow:auto;z-index:20;transform:translateX(105%);transition:transform .25s}
+.dr.on{transform:none}.dr h2{font-size:24px;margin:6px 0}.dr h3{font-size:16px;margin:16px 0 4px}.dr p,.dr li{font-size:14px}
+.dr .x{position:absolute;top:12px;right:12px}
+@media(prefers-reduced-motion:reduce){.dr{transition:none}}
+/* F tickets */
+.tb{display:grid;grid-template-columns:repeat(6,minmax(160px,1fr));gap:10px;overflow-x:auto}
+.tcard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:13px;transition:background .6s}
+.tcard b{color:var(--navy)}.tcard.flash{background:var(--ortint);border-left-color:var(--or)}
+.live{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.pulse{width:10px;height:10px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 0 rgba(0,199,190,.6);animation:p 1.6s infinite}
+.paused .pulse{animation:none;background:var(--line)}
+@keyframes p{70%{box-shadow:0 0 0 10px rgba(0,199,190,0)}100%{box-shadow:0 0 0 0 rgba(0,199,190,0)}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}.tcard{transition:none}}
+.feed{margin-top:14px;border-top:2px solid var(--line);padding-top:8px}.feed h3{font-size:15px}.feed ol{list-style:none;padding:0;margin:6px 0 0;font-size:13px}.feed li{padding:3px 0}
 /* switcher */
-.sw{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:#111;color:#fff;border-radius:99px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.35);z-index:9;max-width:calc(100vw - 24px)}
-.sw button{background:#2a2a2a;color:#fff;border:0;border-radius:99px;width:44px;height:44px;padding:0;font-size:18px}
+.sw{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--navy);color:#fff;border-radius:99px;padding:6px;box-shadow:0 6px 24px rgba(10,47,90,.35);z-index:30;max-width:calc(100vw - 24px)}
+.sw button{background:rgba(255,255,255,.12);color:#fff;border:0;width:44px;height:44px;padding:0;font-size:18px}
 .sw span{padding:0 10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:900px){.split{grid-template-columns:1fr}.lanes{grid-template-columns:1fr}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(max-width:900px){.split,.fgrid{grid-template-columns:1fr}.lanes{grid-template-columns:1fr}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
-<header class="top"><h1 id="title">Billing migration: 6 items are waiting on people, 1 feature is blocked</h1>
-<p>Prototype for AF-10. Four ways to look at the same project. Flip with the bar at the bottom or the arrow keys.</p>
+<header class="top"><div class="brand"><i></i>Factory console · prototype for AF-10</div><h1 id="title"></h1>
+<p>Six ways to look at the same project. Flip with the bar at the bottom or the arrow keys; click any feature name to open its page.</p>
 <div class="figs" id="figs"></div></header>
-<main class="wrap"><p class="sample">Sample data: an invented billing-system migration, not a real project.</p><div id="view"></div></main>
+<main class="wrap"><p class="sample">Sample data: an invented billing-system migration. Jira and Confluence links point to a placeholder site.</p><div id="view"></div></main>
+<aside class="dr" id="dr" aria-label="Spec preview" aria-hidden="true"></aside>
 <nav class="sw" aria-label="Prototype variant switcher"><button id="prev" aria-label="Previous variant">‹</button><span id="lbl"></span><button id="next" aria-label="Next variant">›</button></nav>
 <script>
 {
+const JIRA='https://example.atlassian.net/browse/',WIKI='https://example.atlassian.net/wiki/spaces/BILL/pages/';
 const ST=['Needs info','Spec in progress','Spec awaiting approval','Breakdown awaiting approval','Ready','In build','In review','Shipped'];
-const STC={'Needs info':'var(--bad)','Spec in progress':'#8a9b95','Spec awaiting approval':'var(--warn)','Breakdown awaiting approval':'var(--warn)','Ready':'var(--blue)','In build':'var(--blue)','In review':'#7a5cd6','Shipped':'var(--ok)'};
+const STC={'Needs info':'var(--bad)','Spec in progress':'#8a96a3','Spec awaiting approval':'var(--or)','Breakdown awaiting approval':'var(--or)','Ready':'#7fa3cf','In build':'var(--inb)','In review':'var(--navy)','Shipped':'var(--teal)'};
+const TS=['Needs info','Ready for agent','Ready for human','In build','In review','Done'];
+const TSC={'Needs info':'var(--bad)','Draft':'#8a96a3','Ready for agent':'#7fa3cf','Ready for human':'#7fa3cf','In build':'var(--inb)','In review':'var(--navy)','Done':'var(--teal)'};
+let jk=40;const T=(id,title,st)=>({id,title,st,jira:'BILL-'+(jk++)});
 const F=[
- {id:'customers',st:'Shipped',src:'code+docs',deps:[],t:[5,5],owner:'Ana (PO)'},
- {id:'payments',st:'In build',src:'code',deps:[],t:[2,6],owner:'Ana (PO)'},
- {id:'invoicing',st:'Breakdown awaiting approval',src:'code+docs',deps:[['payments','spec-approved',true]],t:[0,7],owner:'Radu (SME)'},
- {id:'reporting',st:'Spec awaiting approval',src:'docs',deps:[['invoicing','breakdown-approved',false]],t:[0,0],owner:'Radu (SME)',blocked:true},
- {id:'dunning',st:'Needs info',src:'code',deps:[['payments','shipped',false]],t:[0,0],owner:'Ana (PO)'},
- {id:'exports',st:'Ready',src:'written',deps:[['customers','shipped',true]],t:[0,4],owner:'Ana (PO)'},
- {id:'auth',st:'Spec in progress',src:'written',deps:[],t:[0,0],owner:'Mihai (lead)'}];
+ {id:'customers',st:'Shipped',src:'code+docs',deps:[],owner:'Ana (PO)',epic:'BILL-2',page:'1101',
+  stories:[{id:'S1',title:'Find a customer by name or tax ID',tr:'legacy:CustomerSearchScreen',tickets:[T('customers.T1','Search API','Done'),T('customers.T2','Search screen','Done')]},{id:'S2',title:'Edit billing address',tr:'legacy:PUT /api/customer',tickets:[T('customers.T3','Address form and validation','Done')]},{id:'S3',title:'Merge duplicate customers',tr:'REQ-4',tickets:[T('customers.T4','Merge job','Done'),T('customers.T5','Merge audit trail','Done')]}],
+  qs:[{id:'Q1',text:'Do merged customers keep both tax IDs?',st:'Answered',a:'Keep the older one; store the other as an alias.'}]},
+ {id:'payments',st:'In build',src:'code',deps:[],owner:'Ana (PO)',epic:'BILL-3',page:'1102',
+  stories:[{id:'S1',title:'Charge a saved card',tr:'legacy:POST /api/charge',tickets:[T('payments.T1','Card charge endpoint','Done')]},{id:'S2',title:'Refund a card payment',tr:'legacy:POST /api/refund',tickets:[T('payments.T2','Card refunds','In review')]},{id:'S3',title:'Capture part of an authorisation',tr:'legacy:CaptureScreen',tickets:[T('payments.T3','Partial captures','In build'),T('payments.T4','Capture screen','Ready for agent')]},{id:'S4',title:'Retry a failed charge',tr:'legacy:RetryJob',tickets:[T('payments.T5','Retry schedule','Ready for agent'),T('payments.T6','Retry limits per card','Ready for human')]}],
+  qs:[{id:'Q1',text:'Legacy refunds allow 120 days, docs say 90. Which applies?',st:'Answered',a:'120 days (code wins; docs were outdated).'}]},
+ {id:'invoicing',st:'Breakdown awaiting approval',src:'code+docs',deps:[['payments','spec-approved',true]],owner:'Radu (SME)',epic:'BILL-4',page:'1103',
+  stories:[{id:'S1',title:'List and filter invoices',tr:'legacy:InvoiceListScreen',tickets:[T('invoicing.T1','Invoice list API','Draft'),T('invoicing.T2','Filters','Draft')]},{id:'S2',title:'Choose invoice currency',tr:'REQ-12',tickets:[T('invoicing.T3','Currency on invoice','Draft')]},{id:'S3',title:'Send an invoice by email',tr:'legacy:SendInvoiceJob',tickets:[T('invoicing.T4','Email rendering','Draft'),T('invoicing.T5','Send queue','Draft')]}],
+  qs:[{id:'Q1',text:'Is the PDF layout part of this feature or of reporting?',st:'Answered',a:'Invoicing owns the PDF.'},{id:'Q2',text:'Do credit notes get their own number series?',st:'Answered',a:'Yes, prefix CN-.'}]},
+ {id:'reporting',st:'Spec awaiting approval',src:'docs',deps:[['invoicing','breakdown-approved',false]],owner:'Radu (SME)',epic:'BILL-5',page:'1104',blocked:true,
+  stories:[{id:'S1',title:'Aging report by customer',tr:'legacy:GET /reports/aging',tickets:[]},{id:'S2',title:'Month-end revenue report',tr:'legacy:MonthEndReport',tickets:[]}],
+  qs:[{id:'Q1',text:'Does the aging report count disputed invoices?',st:'Open'}]},
+ {id:'dunning',st:'Needs info',src:'code',deps:[['payments','shipped',false]],owner:'Ana (PO)',epic:'BILL-6',page:'1105',
+  stories:[{id:'S1',title:'Send payment reminders',tr:'legacy:ReminderJob',tickets:[]},{id:'S4',title:'Charge late fees',tr:'legacy:NightlyBilling job',open:'dunning.Q1',tickets:[]}],
+  qs:[{id:'Q1',text:'Legacy rounds late fees per line, docs say per invoice. Which is right?',st:'Open'},{id:'Q2',text:'Drift: the NightlyBilling job changed after extraction (commit a41c2e). Update dunning/S4?',st:'Open'}]},
+ {id:'exports',st:'Ready',src:'written',deps:[['customers','shipped',true]],owner:'Ana (PO)',epic:'BILL-7',page:'1106',
+  stories:[{id:'S1',title:'Export customers to CSV',tr:'REQ-20',tickets:[T('exports.T1','CSV writer','Ready for agent'),T('exports.T2','Export button','Ready for agent')]},{id:'S2',title:'Schedule a nightly export',tr:'REQ-21',tickets:[T('exports.T3','Scheduler','Ready for agent'),T('exports.T4','SFTP upload','Ready for human')]}],qs:[]},
+ {id:'auth',st:'Spec in progress',src:'written',deps:[],owner:'Mihai (lead)',epic:'BILL-8',page:'1107',stories:[{id:'S1',title:'Sign in with company SSO',tr:'REQ-1',tickets:[]}],qs:[]}];
+const fx=id=>F.find(f=>f.id===id);
+const allT=()=>F.flatMap(f=>f.stories.flatMap(s=>s.tickets.map(t=>({...t,f:f.id,s:s.id,ref:t}))));
 const ACT=[
- {who:'PO / SME',k:'Approve spec',what:'reporting spec',why:'Extracted from docs; 9 stories, 2 legacy entry points still uncovered',age:'2 d',f:'reporting'},
- {who:'PO / SME',k:'Approve breakdown',what:'invoicing: 7 tickets',why:'Cut by /to-tickets from the approved spec',age:'5 h',f:'invoicing'},
- {who:'PO / SME',k:'Answer',what:'dunning.Q1 Legacy rounds late fees per line, docs say per invoice',why:'Code wins until answered; blocks the dunning spec',age:'3 d',f:'dunning'},
- {who:'PO / SME',k:'Answer',what:'dunning.Q2 drift: NightlyBilling job changed after extraction',why:'Legacy commit a41c2e touched DunningRules.cs (Evidence of dunning/S4)',age:'1 d',f:'dunning'},
+ {who:'PO / SME',k:'Approve spec',what:'reporting spec',why:'Extracted from docs; 2 legacy entry points still uncovered',age:'2 d',f:'reporting'},
+ {who:'PO / SME',k:'Approve breakdown',what:'invoicing: 5 tickets',why:'Cut by /to-tickets from the approved spec',age:'5 h',f:'invoicing'},
+ {who:'PO / SME',k:'Answer',what:'dunning.Q1 Late fees per line or per invoice?',why:'Code wins until answered; blocks the dunning spec',age:'3 d',f:'dunning'},
+ {who:'PO / SME',k:'Answer',what:'dunning.Q2 Drift in NightlyBilling job',why:'Legacy commit a41c2e touched DunningRules.cs (Evidence of dunning/S4)',age:'1 d',f:'dunning'},
  {who:'Tech lead',k:'Review PR',what:'#14 payments.T2 Card refunds',why:'Agent review passed (Standards, Spec); needs human merge',age:'6 h',f:'payments'},
  {who:'Tech lead',k:'Assign',what:'2 legacy entry points with no feature',why:'GET /legacy/export-xml, MonthEndReport',age:'4 d',f:null},
  {who:'Agents',k:'Build',what:'payments.T3 Partial captures',why:'Branch payments.T3-partial, 4 commits',age:'now',f:'payments'},
- {who:'Agents',k:'Start',what:'exports: 4 tickets ready-for-agent',why:'Breakdown approved yesterday',age:'1 d',f:'exports'}];
+ {who:'Agents',k:'Start',what:'exports: 3 tickets ready-for-agent',why:'Breakdown approved yesterday',age:'1 d',f:'exports'}];
 const TR=[
  {f:'payments',src:'legacy:POST /api/charge',s:'payments/S1 Charge a saved card',t:'payments.T1',c:'merged #11',st:'Shipped'},
  {f:'payments',src:'legacy:POST /api/refund',s:'payments/S2 Refund a card payment',t:'payments.T2',c:'PR #14 open',st:'In review'},
  {f:'payments',src:'legacy:CaptureScreen',s:'payments/S3 Capture part of an authorisation',t:'payments.T3',c:'4 commits',st:'In build'},
- {f:'invoicing',src:'REQ-12 Invoice in customer currency',s:'invoicing/S2 Choose invoice currency',t:'invoicing.T2 (draft)',c:'',st:'Breakdown awaiting approval'},
+ {f:'invoicing',src:'REQ-12 Invoice in customer currency',s:'invoicing/S2 Choose invoice currency',t:'invoicing.T3 (draft)',c:'',st:'Breakdown awaiting approval'},
  {f:'invoicing',src:'legacy:InvoiceListScreen',s:'invoicing/S1 List and filter invoices',t:'invoicing.T1 (draft)',c:'',st:'Breakdown awaiting approval'},
  {f:'dunning',src:'legacy:NightlyBilling job',s:'dunning/S4 Charge late fees (Open: dunning.Q1)',t:'',c:'',st:'Needs info'},
  {f:'reporting',src:'legacy:MonthEndReport',s:'',t:'',c:'',st:'gap'},
@@ -97,22 +146,44 @@ const TR=[
  {f:'customers',src:'legacy:FaxInvoice',s:'Retired: no longer offered',t:'',c:'',st:'Shipped'}];
 const COV={covered:17,retired:2,gap:3,unassigned:2};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dot=s=>`<span class="dot" style="background:${STC[s]||'var(--mute)'}"></span>`;
+const dot=(s,m=STC)=>`<span class="dot" style="background:${m[s]||'var(--mute)'}"></span>`;
+const stp=s=>`<span class="st">${dot(s,TSC)}${esc(s==='Draft'?'Draft (awaiting breakdown approval)':s)}</span>`;
+const fl=id=>`<button class="fl" data-open="${esc(id)}">${esc(id)}</button>`;
 const dep=d=>`<span class="chip ${d[2]?'ok':'bad'}">${d[2]?'✓':'⨯'} ${esc(d[0])}@${esc(d[1])}</span>`;
-document.getElementById('figs').innerHTML=[[F.length,'features'],[ACT.filter(a=>a.who!=='Agents').length,'waiting on people'],[F.filter(f=>f.blocked).length,'blocked'],[`${COV.covered+COV.retired}/${COV.covered+COV.retired+COV.gap+COV.unassigned}`,'legacy entry points covered'],[2,'drift findings']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
-const card=f=>`<div class="card"><h4>${esc(f.id)}</h4><div class="meta">${esc(f.owner)} · spec from ${esc(f.src)}</div>${f.blocked?'<span class="chip bad">Blocked</span>':''}${f.deps.map(dep).join('')}${f.t[1]?`<div class="bar" title="${f.t[0]} of ${f.t[1]} tickets done"><i style="width:${f.t[0]/f.t[1]*100}%"></i></div><div class="meta">${f.t[0]}/${f.t[1]} tickets done</div>`:''}</div>`;
+const jl=k=>`<a href="${JIRA+k}" target="_blank" rel="noopener">${k} ↗</a>`;
+const tcount=f=>{const ts=f.stories.flatMap(s=>s.tickets);return [ts.filter(t=>t.st==='Done').length,ts.length]};
+const waiting=ACT.filter(a=>a.who!=='Agents').length;
+document.getElementById('title').textContent=`Billing migration: ${waiting} items are waiting on people, ${F.filter(f=>f.blocked).length} feature is blocked`;
+document.getElementById('figs').innerHTML=[[F.length,'features'],[waiting,'waiting on people'],[F.filter(f=>f.blocked).length,'blocked'],[`${COV.covered+COV.retired}/${COV.covered+COV.retired+COV.gap+COV.unassigned}`,'legacy entry points covered'],[2,'drift findings']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
+const card=f=>{const[d,n]=tcount(f);return `<div class="card"><h4>${fl(f.id)}</h4><div class="meta">${esc(f.owner)} · spec from ${esc(f.src)}</div>${f.blocked?'<span class="chip bad">Blocked</span>':''}${f.deps.map(dep).join('')}${n?`<div class="bar" title="${d} of ${n} tickets done"><i style="width:${d/n*100}%"></i></div><div class="meta">${d}/${n} tickets done</div>`:''}</div>`};
+let selF='payments',live=true,timer=null;const feed=[];
 const V={
 A:{n:'Pipeline board',r:()=>`<div class="split"><div class="board">${ST.map(s=>`<div class="col"><h3>${dot(s)} ${s}</h3>${F.filter(f=>f.st===s).map(card).join('')}</div>`).join('')}</div><aside class="rail"><h3>Waiting on people</h3><ul>${ACT.filter(a=>a.who!=='Agents').map(a=>`<li><b>${esc(a.k)}</b> ${esc(a.what)} <span class="meta">· ${esc(a.age)}</span></li>`).join('')}</ul></aside></div>`},
 B:{n:'Dependency map',r:()=>`<div class="split"><div class="fig"><svg id="g" role="img" aria-label="Features placed by stage with dependency arrows"></svg></div><div class="detail" id="det"><h3>Click a feature</h3><p class="meta">Arrows point from a feature to what it waits for, labelled with the stage it needs. Red dashed arrows are not met yet.</p></div></div>`,after:drawMap},
-C:{n:'Inbox by who acts next',r:()=>`<div class="lanes">${['PO / SME','Tech lead','Agents'].map(w=>`<section class="lane"><h3>${w}</h3><div class="who">${ACT.filter(a=>a.who===w).length} items, oldest first</div>${ACT.filter(a=>a.who===w).map(a=>`<div class="act"><span class="k">${esc(a.k)}</span><b>${esc(a.what)}</b><span class="age">${esc(a.age)}</span><small>${esc(a.why)}</small>${a.k.startsWith('Approve')?'<div style="grid-column:2/4;display:flex;gap:8px;margin-top:4px"><button class="pri">Approve</button><button>Request changes</button></div>':''}</div>`).join('')}</section>`).join('')}</div>`},
-D:{n:'Traceability explorer',r:()=>{const tot=COV.covered+COV.retired+COV.gap+COV.unassigned,seg=[[COV.covered,'var(--ok)','covered'],[COV.retired,'#8a9b95','retired'],[COV.gap,'var(--bad)','gap'],[COV.unassigned,'var(--warn)','no feature']];return `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:12px"><div style="flex:1 1 320px"><h3 style="font-size:16px">Legacy coverage</h3><div class="cov">${seg.map(s=>`<i style="width:${s[0]/tot*100}%;background:${s[1]}" title="${s[2]}"></i>`).join('')}</div><div>${seg.map(s=>`<span class="chip"><span class="dot" style="background:${s[1]}"></span>${s[0]} ${s[2]}</span>`).join('')}</div></div><label>Feature <select id="ff"><option value="">All</option>${F.map(f=>`<option>${esc(f.id)}</option>`).join('')}</select></label></div><table class="stack"><thead><tr><th>Source (requirement or legacy)</th><th>Spec story</th><th>Ticket</th><th>Code</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table>`},after:()=>{const ff=document.getElementById('ff'),tb=document.getElementById('tb'),fill=()=>{tb.innerHTML=TR.filter(r=>!ff.value||r.f===ff.value).map(r=>r.st==='gap'?`<tr><td>${esc(r.src)}</td><td class="gap">No story covers this</td><td></td><td></td><td class="gap">Gap → question on ${esc(r.f)}</td></tr>`:`<tr><td>${esc(r.src)}</td><td>${esc(r.s)}</td><td>${esc(r.t)}</td><td>${esc(r.c)}</td><td>${dot(r.st)} ${esc(r.st)}</td></tr>`).join('')};ff.onchange=fill;fill()}}};
-function drawMap(){const s=document.getElementById('g');const draw=()=>{const W=s.clientWidth,H=s.clientHeight,small=W<520;const cols=[0,1,2,3,4,5,6,7].map(i=>40+i*(W-80)/7);const rows={};const pos={};F.forEach((f,k)=>{const i=ST.indexOf(f.st);pos[f.id]=[cols[i],70+k*(H-110)/(F.length-1)]});let h=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>`;h+=ST.map((n,i)=>`<text x="${cols[i]}" y="24" text-anchor="middle" font-size="11" fill="var(--mute)">${small?n.split(' ').map(w=>w[0]).join(''):n.replace(' awaiting approval',' approval')}</text><line x1="${cols[i]}" x2="${cols[i]}" y1="34" y2="${H-10}" stroke="var(--line)"/>`).join('');F.forEach(f=>f.deps.forEach(d=>{const[a,b]=[pos[f.id],pos[d[0]]];const c=d[2]?'var(--ok)':'var(--bad)';const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2-20;h+=`<path d="M${a[0]},${a[1]} Q${mx},${my-30} ${b[0]},${b[1]+18}" fill="none" stroke="${c}" style="color:${c}" stroke-width="2" ${d[2]?'':'stroke-dasharray="6 4"'} marker-end="url(#ar)"/><text x="${.49*a[0]+.42*mx+.09*b[0]}" y="${.49*a[1]+.42*(my-30)+.09*(b[1]+18)-6}" font-size="11" text-anchor="middle" fill="${c}" paint-order="stroke" stroke="var(--card)" stroke-width="4">@${d[1]}</text>`}));F.forEach(f=>{const[x,y]=pos[f.id];h+=`<g class="n" data-f="${f.id}" style="cursor:pointer" tabindex="0"><circle cx="${x}" cy="${y}" r="16" fill="${STC[f.st]}" stroke="${f.blocked?'var(--bad)':'var(--bg)'}" stroke-width="${f.blocked?4:2}"/><text x="${x}" y="${y+32}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${f.id}</text></g>`});s.innerHTML=h;s.querySelectorAll('.n').forEach(n=>{const go=()=>{const f=F.find(x=>x.id===n.dataset.f);document.getElementById('det').innerHTML=`<h3>${esc(f.id)}</h3><p>${dot(f.st)} ${esc(f.st)}${f.blocked?' · <b style="color:var(--bad)">Blocked</b>':''}</p><p class="meta">Owner ${esc(f.owner)} · spec from ${esc(f.src)}</p><p>${f.deps.length?f.deps.map(dep).join(''):'No dependencies'}</p><ul>${ACT.filter(a=>a.f===f.id).map(a=>`<li><b>${esc(a.k)}</b> ${esc(a.what)}</li>`).join('')||'<li>Nothing waiting</li>'}</ul>`};n.onclick=go;n.onkeydown=e=>{if(e.key==='Enter')go()}})};const ro=new ResizeObserver(draw);ro.observe(s)}
+C:{n:'Inbox by who acts next',r:()=>`<div class="lanes">${['PO / SME','Tech lead','Agents'].map(w=>`<section class="lane"><h3>${w}</h3><div class="meta">${ACT.filter(a=>a.who===w).length} items, oldest first</div>${ACT.filter(a=>a.who===w).map(a=>`<div class="act"><span class="k">${esc(a.k)}</span><b>${esc(a.what)}</b><span class="meta">${esc(a.age)}</span><small>${esc(a.why)}${a.f?` · ${fl(a.f)}`:''}</small>${a.k.startsWith('Approve')?'<div style="grid-column:2/4;display:flex;gap:8px;margin-top:4px"><button class="pri">Approve</button><button>Request changes</button></div>':''}</div>`).join('')}</section>`).join('')}</div>`},
+D:{n:'Traceability explorer',r:()=>{const tot=COV.covered+COV.retired+COV.gap+COV.unassigned,seg=[[COV.covered,'var(--teal)','covered'],[COV.retired,'#8a96a3','retired'],[COV.gap,'var(--bad)','gap'],[COV.unassigned,'var(--or)','no feature']];return `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:12px"><div style="flex:1 1 320px"><h3 style="font-size:17px">Legacy coverage</h3><div class="cov">${seg.map(s=>`<i style="width:${s[0]/tot*100}%;background:${s[1]}" title="${s[2]}"></i>`).join('')}</div><div>${seg.map(s=>`<span class="chip"><span class="dot" style="background:${s[1]}"></span>${s[0]} ${s[2]}</span>`).join('')}</div></div><label>Feature <select id="ff"><option value="">All</option>${F.map(f=>`<option>${esc(f.id)}</option>`).join('')}</select></label></div><table class="stack"><thead><tr><th>Source (requirement or legacy)</th><th>Spec story</th><th>Ticket</th><th>Code</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table>`},after:()=>{const ff=document.getElementById('ff'),tb=document.getElementById('tb'),fill=()=>{tb.innerHTML=TR.filter(r=>!ff.value||r.f===ff.value).map(r=>r.st==='gap'?`<tr><td>${esc(r.src)}</td><td class="gap">No story covers this</td><td></td><td></td><td class="gap">Gap → question on ${esc(r.f)}</td></tr>`:`<tr><td>${esc(r.src)}</td><td>${esc(r.s)}</td><td>${esc(r.t)}</td><td>${esc(r.c)}</td><td>${dot(r.st)} ${esc(r.st)}</td></tr>`).join('')};ff.onchange=fill;fill()}},
+E:{n:'Feature page',r:()=>{const f=fx(selF)||F[0];const[d,n]=tcount(f);const open=f.qs.filter(q=>q.st==='Open').length;return `<div class="fhead"><label class="meta">Feature <select id="fs">${F.map(x=>`<option ${x.id===f.id?'selected':''}>${esc(x.id)}</option>`).join('')}</select></label><h2>${esc(f.id)}</h2><span class="st">${dot(f.st)}${esc(f.st)}</span>${f.blocked?'<span class="chip bad">Blocked</span>':''}</div>
+<div class="meta">Owner ${esc(f.owner)} · spec from ${esc(f.src)} · ${f.stories.length} stories · ${n?`${d}/${n} tickets done`:'no tickets yet'} · ${open} open question${open===1?'':'s'}</div>
+<div>${f.deps.map(dep).join('')}</div>
+<div class="links"><button class="pri" id="openspec">Open spec</button><a href="${WIKI+f.page}" target="_blank" rel="noopener">Spec in Confluence ↗</a><a href="${JIRA+f.epic}" target="_blank" rel="noopener">Epic ${f.epic} in Jira ↗</a></div>
+<div class="fgrid"><section><h3>Stories <span class="meta">tickets under each story</span></h3>${f.stories.map(s=>`<div class="story"><h4><span>${esc(f.id)}/${s.id}</span> ${esc(s.title)}</h4><div class="meta">Traces to: ${esc(s.tr)}${s.open?` · <b style="color:var(--bad)">Open: ${esc(s.open)}</b>`:''}</div>${s.tickets.length?s.tickets.map(t=>`<div class="tk"><b style="color:var(--navy)">${esc(t.id)}</b><span>${esc(t.title)} · ${jl(t.jira)}</span>${stp(t.st)}</div>`).join(''):`<div class="meta" style="margin-top:6px">No tickets yet: ${f.st==='Needs info'||f.st.startsWith('Spec')?'waiting for spec approval':'not broken down'}</div>`}</div>`).join('')}</section>
+<section><h3>Questions <span class="meta">${f.qs.length} total</span></h3>${f.qs.length?f.qs.map(q=>`<div class="q ${q.st==='Answered'?'ans':''}"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:var(--navy)">${esc(f.id)}.${q.id}</b><span class="chip ${q.st==='Open'?'warn':'ok'}">${q.st}</span></div><p>${esc(q.text)}</p>${q.a?`<p class="meta">Answer: ${esc(q.a)}</p>`:''}<p class="meta">${jl('BILL-'+(90+F.indexOf(f)*3+ +q.id.slice(1)))}</p></div>`).join(''):'<p class="meta">No questions.</p>'}</section></div>`},after:()=>{document.getElementById('fs').onchange=e=>{selF=e.target.value;show('E')};document.getElementById('openspec').onclick=()=>openSpec(fx(selF)||F[0])}},
+F:{n:'Tickets live',r:()=>`<div class="live ${live?'':'paused'}" id="lv"><span class="pulse"></span><b style="color:var(--navy)" id="lvt">${live?'Live':'Paused'}</b><span class="meta">Simulated here. The real thing would push Jira and GitHub changes to the page as they happen.</span><button id="tg">${live?'Pause':'Resume'}</button><label class="meta">Feature <select id="tf"><option value="">All</option>${F.map(f=>`<option>${esc(f.id)}</option>`).join('')}</select></label></div><div class="tb" id="tbd"></div><div class="feed"><h3>Recent moves</h3><ol id="fd"></ol></div>`,after:()=>{const tf=document.getElementById('tf');tf.onchange=drawT;document.getElementById('tg').onclick=()=>{live=!live;show('F')};drawT();drawFeed();if(live)timer=setInterval(tick,3500)}}};
+function drawT(moved){const tf=document.getElementById('tf');if(!tf)return;const ts=allT().filter(t=>t.st!=='Draft'&&(!tf.value||t.f===tf.value));document.getElementById('tbd').innerHTML=TS.map(s=>{const c=ts.filter(t=>t.st===s);return `<div class="col"><h3>${dot(s,TSC)} ${s} <span class="meta">${c.length}</span></h3>${c.map(t=>`<div class="tcard ${t.id===moved?'flash':''}" style="border-left-color:${TSC[s]}"><b>${esc(t.id)}</b> ${esc(t.title)}<div class="meta">${fl(t.f)} · ${jl(t.jira)}</div></div>`).join('')}</div>`}).join('');if(moved)setTimeout(()=>document.querySelector('.tcard.flash')?.classList.remove('flash'),1800)}
+function drawFeed(){const fd=document.getElementById('fd');if(fd)fd.innerHTML=feed.slice(0,8).map(e=>`<li><span class="meta">${e.time}</span> <b style="color:var(--navy)">${esc(e.id)}</b> ${esc(e.from)} → <b>${esc(e.to)}</b> <span class="meta">by ${esc(e.by)}</span></li>`).join('')||'<li class="meta">Waiting for the first move…</li>'}
+const NEXT={'Ready for agent':['In build','agent'],'Ready for human':['In build','Mihai'],'In build':['In review','agent (PR opened)'],'In review':['Done','Mihai (merged)']};
+function tick(){const c=allT().filter(t=>NEXT[t.st]);if(!c.length)return;const t=c[Math.floor(Math.random()*c.length)];const[to,by]=NEXT[t.st];feed.unshift({id:t.id,from:t.st,to,by,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})});t.ref.st=to;drawT(t.id);drawFeed()}
+function openSpec(f){const dr=document.getElementById('dr');dr.innerHTML=`<button class="x" id="dx" aria-label="Close spec">✕</button><div class="meta">Spec · rendered from Confluence page ${f.page}</div><h2>${esc(f.id)}</h2><p class="meta">Source: ${esc(f.src)} · Owner ${esc(f.owner)} · ${f.st==='Needs info'||f.st==='Spec in progress'||f.st==='Spec awaiting approval'?'Not approved yet':'Approved by '+esc(f.owner)}</p><h3>Problem</h3><p>The legacy billing system handles ${esc(f.id)} in ways that are only partly documented. This spec states the behaviour the new system must keep.</p><h3>User stories</h3><ol>${f.stories.map(s=>`<li><b>${s.id}</b> ${esc(s.title)}<br><span class="meta">Evidence: ${esc(s.tr)}${s.open?` · Open: ${esc(s.open)}`:''}</span></li>`).join('')}</ol><h3>Out of scope</h3><p>Anything not traced above.</p><p><a href="${WIKI+f.page}" target="_blank" rel="noopener">Open the full page in Confluence ↗</a></p>`;dr.classList.add('on');dr.setAttribute('aria-hidden','false');const x=document.getElementById('dx');x.onclick=closeSpec;x.focus()}
+function closeSpec(){const dr=document.getElementById('dr');dr.classList.remove('on');dr.setAttribute('aria-hidden','true')}
+function drawMap(){const s=document.getElementById('g');const draw=()=>{const W=s.clientWidth,H=s.clientHeight,small=W<520;const cols=ST.map((_,i)=>40+i*(W-80)/7);const pos={};F.forEach((f,k)=>{pos[f.id]=[cols[ST.indexOf(f.st)],70+k*(H-110)/(F.length-1)]});let h=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>`;h+=ST.map((n,i)=>`<text x="${cols[i]}" y="24" text-anchor="middle" font-size="11" fill="var(--mute)">${small?n.split(' ').map(w=>w[0]).join(''):n.replace(' awaiting approval',' approval')}</text><line x1="${cols[i]}" x2="${cols[i]}" y1="34" y2="${H-10}" stroke="var(--line)"/>`).join('');F.forEach(f=>f.deps.forEach(d=>{const[a,b]=[pos[f.id],pos[d[0]]];const c=d[2]?'var(--tealtx)':'var(--bad)';const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2-20;h+=`<path d="M${a[0]},${a[1]} Q${mx},${my-30} ${b[0]},${b[1]+18}" fill="none" stroke="${c}" style="color:${c}" stroke-width="2" ${d[2]?'':'stroke-dasharray="6 4"'} marker-end="url(#ar)"/><text x="${.49*a[0]+.42*mx+.09*b[0]}" y="${.49*a[1]+.42*(my-30)+.09*(b[1]+18)-6}" font-size="11" text-anchor="middle" fill="${c}" paint-order="stroke" stroke="var(--card)" stroke-width="4">@${d[1]}</text>`}));F.forEach(f=>{const[x,y]=pos[f.id];h+=`<g class="n" data-f="${f.id}" style="cursor:pointer" tabindex="0"><circle cx="${x}" cy="${y}" r="16" fill="${STC[f.st]}" stroke="${f.blocked?'var(--bad)':'#fff'}" stroke-width="${f.blocked?4:2}"/><text x="${x}" y="${y+32}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--navy)">${f.id}</text></g>`});s.innerHTML=h;s.querySelectorAll('.n').forEach(n=>{const go=()=>{const f=fx(n.dataset.f);document.getElementById('det').innerHTML=`<h3>${fl(f.id)}</h3><p>${dot(f.st)} ${esc(f.st)}${f.blocked?' · <b style="color:var(--bad)">Blocked</b>':''}</p><p class="meta">Owner ${esc(f.owner)} · spec from ${esc(f.src)}</p><p>${f.deps.length?f.deps.map(dep).join(''):'No dependencies'}</p><ul>${ACT.filter(a=>a.f===f.id).map(a=>`<li><b>${esc(a.k)}</b> ${esc(a.what)}</li>`).join('')||'<li>Nothing waiting</li>'}</ul>`};n.onclick=go;n.onkeydown=e=>{if(e.key==='Enter')go()}})};new ResizeObserver(draw).observe(s)}
 const keys=Object.keys(V);let cur='A';
-function show(k){cur=keys.includes(k)?k:'A';document.getElementById('view').innerHTML=V[cur].r();document.getElementById('lbl').textContent=`${cur} (${V[cur].n})`;if(V[cur].after)V[cur].after();if(location.hash.slice(1)!==cur)history.replaceState(null,'','#'+cur)}
+function show(k){clearInterval(timer);closeSpec();cur=keys.includes(k)?k:'A';document.getElementById('view').innerHTML=V[cur].r();document.getElementById('lbl').textContent=`${cur} (${V[cur].n})`;if(V[cur].after)V[cur].after();const h=cur==='E'?`#E/${selF}`:'#'+cur;if(location.hash!==h)history.replaceState(null,'',h)}
 const step=d=>show(keys[(keys.indexOf(cur)+d+keys.length)%keys.length]);
 document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
-addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable]'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
-addEventListener('hashchange',()=>show(location.hash.slice(1)));
-show(new URLSearchParams(location.search).get("variant")||location.hash.slice(1));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){selF=b.dataset.open;show('E');scrollTo(0,0)}});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSpec();if(e.target.closest('input,textarea,select,[contenteditable]'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+const parse=h=>{const[k,f]=h.replace('#','').split('/');if(f&&fx(f))selF=f;return k};
+addEventListener('hashchange',()=>show(parse(location.hash)));
+show(new URLSearchParams(location.search).get('variant')||parse(location.hash));
 }
 </script></body></html>
