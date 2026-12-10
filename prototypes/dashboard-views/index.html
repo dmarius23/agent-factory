@@ -17,7 +17,7 @@ a{color:var(--navy);text-decoration-color:var(--or);text-underline-offset:3px}
 .brand{font-size:13px;font-weight:600;color:var(--navy);letter-spacing:.02em;display:flex;align-items:center;gap:8px}.brand i{width:12px;height:12px;background:var(--or);border-radius:3px;display:inline-block}
 .top h1{font-size:clamp(22px,3vw,34px);line-height:1.1;margin-top:8px}
 .top p{margin:4px 0 0;color:var(--mute);font-size:14px}
-.figs{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:12px}
+.figs{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:12px}
 .figs div{font-size:13px;color:var(--mute)}.figs b{display:block;font-size:28px;line-height:1.1;color:var(--or);font-weight:700}
 .wrap{padding:18px max(4vw,16px);max-width:1440px;margin:auto}
 .sample{font-size:12px;color:var(--mute);margin:0 0 12px}
@@ -194,7 +194,7 @@ const jl=(k,id)=>trackLink(k,id||k);
 const tcount=f=>{const ts=f.stories.flatMap(s=>s.tickets);return [ts.filter(t=>t.st==='Done').length,ts.length]};
 const waiting=ACT.filter(a=>a.who!=='Agents').length;
 document.getElementById('title').textContent=`Billing migration: ${waiting} items are waiting on people, ${F.filter(f=>f.blocked).length} feature is blocked`;
-document.getElementById('figs').innerHTML=[[F.length,'features'],[waiting,'waiting on people'],[F.filter(f=>f.blocked).length,'blocked'],[`${COV.covered+COV.retired}/${COV.covered+COV.retired+COV.gap+COV.unassigned}`,'legacy entry points covered'],[2,'drift findings']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
+document.getElementById('figs').innerHTML=[[F.length,'features'],...['In build','In review','Shipped'].map(st=>[F.filter(f=>f.st===st).length,st.toLowerCase()]),[waiting,'waiting on people'],[F.filter(f=>f.blocked).length,'blocked'],[`${COV.covered+COV.retired}/${COV.covered+COV.retired+COV.gap+COV.unassigned}`,'legacy entry points covered'],[2,'drift findings']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('');
 const card=f=>{const[d,n]=tcount(f);return `<div class="card"><h4>${fl(f.id)}</h4><div class="meta">${esc(f.owner)} · spec from ${esc(f.src)}</div>${f.blocked?'<span class="chip bad">Blocked</span>':''}${f.deps.map(dep).join('')}${n?`<div class="bar" title="${d} of ${n} tickets done"><i style="width:${d/n*100}%"></i></div><div class="meta">${d}/${n} tickets done</div>`:''}</div>`};
 let selF='payments',live=true,timer=null;const feed=[];
 const V={
