@@ -1,37 +1,50 @@
-import { isShortName } from './id-forms.js';
-import { placeOf } from './text.js';
-import type { ArtifactFindings, UserStoryId, UserStoryReference } from './types.js';
+import { isShortName, NUMBER, SHORT_NAME } from './id-forms.js';
+import { placeOf } from './text-positions.js';
+import type { ArtifactFindings, ArtifactText, UserStory, UserStoryReference } from './types.js';
+
+const LIST_MARKER = '(?:[-*+]|\\d+[.)])[^\\S\\n]+';
+const EMPHASIS = '(?:\\*\\*|__|\\*|_)';
 
 /**
- * A list item or a paragraph that starts with `S<n>:`. The text of the User story is the rest of
- * the line.
+ * A list item or a paragraph that starts with `S<n>:`, where the number, with or without its
+ * colon, may be in bold or in italics. The text of the User story is the rest of the line.
  */
-const USER_STORY_LINE =
-  /^([^\S\n]*(?:(?:[-*+]|\d+[.)])[^\S\n]+)?)(S(\d{1,15})):(?:[^\S\n].*)?$/gm;
+const USER_STORY_LINE = new RegExp(
+  `^([^\\S\\n]*(?:${LIST_MARKER})?${EMPHASIS}?)(S(${NUMBER}))(${EMPHASIS}?:${EMPHASIS}?)(?:[^\\S\\n].*)?$`,
+  'gm',
+);
 
 const REMOVED = '(removed)';
 
 /**
- * Reads the User stories of a Spec. They are found in `readable`, the Spec with its code blanked
- * out, and their text is taken from `text`, the Spec as it is written.
+ * Reads the User stories of a Spec. They are found in the readable text, and their own text is
+ * taken from the Spec as it is written, so that code in it stays part of it.
  */
-export function readUserStories(readable: string, text: string): ArtifactFindings {
-  const ids: UserStoryId[] = [];
+export function readUserStories({ written: text, readable }: ArtifactText): ArtifactFindings {
+  const ids: UserStory[] = [];
   for (const match of readable.matchAll(USER_STORY_LINE)) {
-    const [line, before, written, digits] = match as unknown as [string, string, string, string];
+    const [line, before, id, digits, upToText] = match as unknown as [
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
     const number = Number(digits);
     if (number === 0) {
       continue;
     }
-    const afterColon = match.index + before.length + written.length + 1;
-    const storyText = text.slice(afterColon, match.index + line.length).trim();
+    const start = match.index + before.length;
+    const userStoryText = text
+      .slice(start + id.length + upToText.length, match.index + line.length)
+      .trim();
     ids.push({
       kind: 'user-story',
       id: `S${number}`,
       number,
-      text: storyText,
-      removed: storyText === REMOVED,
-      place: placeOf(text, match.index + before.length, written.length),
+      text: userStoryText,
+      removed: userStoryText === REMOVED,
+      place: placeOf(text, start, id.length),
     });
   }
   return { ids, problems: [] };
@@ -41,14 +54,16 @@ export function readUserStories(readable: string, text: string): ArtifactFinding
  * A User story cited from outside its Spec, such as `payments/S3`. It has to stand on its own: not
  * as a part of a path, of a file name or of a longer word.
  */
-const USER_STORY_REFERENCE =
-  /(?<![\p{L}\p{N}./_-])([a-z][a-z0-9-]*)\/S(\d{1,15})(?![\p{L}\p{N}/_-])(?!\.[\p{L}\p{N}])/gu;
+const USER_STORY_REFERENCE = new RegExp(
+  `(?<![\\p{L}\\p{N}./_-])(${SHORT_NAME})/S(${NUMBER})(?![\\p{L}\\p{N}/_-])(?!\\.[\\p{L}\\p{N}])`,
+  'gu',
+);
 
 /** Reads the User stories that the text cites from outside their Spec. */
-export function readUserStoryReferences(text: string): ArtifactFindings {
+export function readUserStoryReferences({ readable }: ArtifactText): ArtifactFindings {
   const ids: UserStoryReference[] = [];
-  for (const match of text.matchAll(USER_STORY_REFERENCE)) {
-    const [written, feature, digits] = match as unknown as [string, string, string];
+  for (const match of readable.matchAll(USER_STORY_REFERENCE)) {
+    const [reference, feature, digits] = match as unknown as [string, string, string];
     const number = Number(digits);
     if (number === 0 || !isShortName(feature)) {
       continue;
@@ -58,7 +73,7 @@ export function readUserStoryReferences(text: string): ArtifactFindings {
       id: `${feature}/S${number}`,
       feature,
       number,
-      place: placeOf(text, match.index, written.length),
+      place: placeOf(readable, match.index, reference.length),
     });
   }
   return { ids, problems: [] };

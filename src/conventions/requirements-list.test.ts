@@ -38,6 +38,21 @@ describe('the Requirements of a requirements list', () => {
     ]);
   });
 
+  const markedRequirements: { name: string; line: string; column: number }[] = [
+    { name: 'struck through, as a withdrawn Requirement may be', line: '- ~~REQ-5~~ Paper invoices.', column: 5 },
+    { name: 'in italics', line: '- *REQ-5* Paper invoices.', column: 4 },
+    { name: 'as a link', line: '- [REQ-5](https://example.test/req-5) Paper invoices.', column: 4 },
+    { name: 'in bold and struck through', line: '| **~~REQ-5~~** | Paper invoices. |', column: 7 },
+  ];
+
+  it.each(markedRequirements)('reads a Requirement written $name', ({ line, column }) => {
+    const parsed = parseArtifact(line, 'requirements-list');
+
+    expect(parsed.ids).toEqual([
+      { kind: 'requirement', id: 'REQ-5', number: 5, place: { line: 1, column, length: 5 } },
+    ]);
+  });
+
   const linesThatDeclareNoRequirement: { name: string; line: string }[] = [
     { name: 'a Requirement cited in the middle of a sentence', line: '- Replaces REQ-2 and REQ-3.' },
     { name: 'lower-case letters', line: '- req-3: Refunds within 14 days.' },

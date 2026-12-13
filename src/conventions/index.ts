@@ -1,11 +1,11 @@
 export { nextFreeNumber } from './next-free-number.js';
-export type { NumberedKind } from './next-free-number.js';
 export { parseArtifact } from './parse-artifact.js';
 export type {
   ArtifactId,
   ArtifactKind,
   ArtifactLine,
   FeatureId,
+  NumberedKind,
   ParsedArtifact,
   Place,
   Problem,
@@ -13,6 +13,6 @@ export type {
   QuestionId,
   RequirementId,
   TicketId,
-  UserStoryId,
+  UserStory,
   UserStoryReference,
 } from './types.js';

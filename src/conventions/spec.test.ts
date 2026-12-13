@@ -85,13 +85,36 @@ describe('the User stories of a Spec', () => {
     ]);
   });
 
+  const emphasisedUserStories: { name: string; line: string; column: number }[] = [
+    { name: 'the number and the colon in bold', line: '- **S9:** As a customer, I want a receipt.', column: 5 },
+    { name: 'the number in bold', line: '- **S9**: As a customer, I want a receipt.', column: 5 },
+    { name: 'the number and the colon in bold with underscores', line: '__S9:__ As a customer, I want a receipt.', column: 3 },
+    { name: 'the number in italics', line: '1. *S9*: As a customer, I want a receipt.', column: 5 },
+  ];
+
+  it.each(emphasisedUserStories)('reads a User story with $name', ({ line, column }) => {
+    const parsed = parseArtifact(line, 'spec');
+
+    expect(parsed.ids).toEqual([
+      {
+        kind: 'user-story',
+        id: 'S9',
+        number: 9,
+        text: 'As a customer, I want a receipt.',
+        removed: false,
+        place: { line: 1, column, length: 2 },
+      },
+    ]);
+  });
+
   const linesThatAreNoUserStory: { name: string; line: string }[] = [
-    { name: 'a story number in the middle of a sentence', line: 'As agreed in S3: no refunds.' },
-    { name: 'a story number without a colon', line: 'S3 is the refund story.' },
+    { name: 'a User story number in the middle of a sentence', line: 'As agreed in S3: no refunds.' },
+    { name: 'a User story number without a colon', line: 'S3 covers refunds.' },
     { name: 'a lower-case s', line: 's3: As a customer, I want a receipt.' },
     { name: 'the number zero', line: 'S0: As a customer, I want a receipt.' },
-    { name: 'a longer word that ends like a story number', line: 'XS3: extra small, third size.' },
+    { name: 'a longer word that ends like a User story number', line: 'XS3: extra small, third size.' },
     { name: 'a heading', line: '## S3: Refunds' },
+    { name: 'a web address that starts like a User story number', line: 'S3://invoices/2026 holds the files.' },
   ];
 
   it.each(linesThatAreNoUserStory)('does not read $name as a User story', ({ line }) => {

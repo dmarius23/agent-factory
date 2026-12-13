@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseArtifact } from './index.js';
+import type { ArtifactKind } from './index.js';
 
 describe('text inside code', () => {
   it('is not read in a fenced code block, and what follows the block keeps its place', () => {
@@ -46,7 +47,7 @@ describe('text inside code', () => {
   it('is not read in a code block that is never closed', () => {
     const parsed = parseArtifact('S1: As a customer, I want a receipt.\n\n```\nS2: An example.', 'spec');
 
-    expect(parsed.ids.map((story) => story.id)).toEqual(['S1']);
+    expect(parsed.ids.map((userStory) => userStory.id)).toEqual(['S1']);
   });
 
   it('is not read in a code span, and what follows on the line keeps its place', () => {
@@ -79,9 +80,49 @@ describe('text inside code', () => {
     ]);
   });
 
-  it('does not stand in for the first line of a Ticket, a Question or a Feature record', () => {
-    expect(parseArtifact('`payments.T3`\n\nRefund an invoice.', 'ticket').ids).toEqual([]);
-    expect(parseArtifact('```\npayments.Q2\n```\n\npayments.Q3', 'question').ids).toEqual([]);
-    expect(parseArtifact('```\nFeature: payments\n```\n', 'feature-record').ids).toEqual([]);
+  it('is not read in a code block that is indented inside a list item', () => {
+    const spec = [
+      '1. S1: As a customer, I want a receipt.',
+      '',
+      '    ```',
+      '    S2: An example.',
+      '    ```',
+      '2. S3: As a customer, I want a refund.',
+    ].join('\n');
+
+    const parsed = parseArtifact(spec, 'spec');
+
+    expect(parsed.ids.map((userStory) => userStory.id)).toEqual(['S1', 'S3']);
+  });
+
+  it('is not read in a code block inside a quotation', () => {
+    const parsed = parseArtifact(
+      'payments.Q1\n\n> ```\n> See payments/S9.\n> ```\n\nDoes customers/S4 cover refunds?',
+      'question',
+    );
+
+    expect(parsed.ids.map((id) => id.id)).toEqual(['payments.Q1', 'customers/S4']);
+  });
+
+  it('is told from a line that only opens with a code span of three backticks', () => {
+    const spec = [
+      'S1: As a customer, I want a receipt.',
+      '```payments/S3``` is how a User story is cited.',
+      'S2: As a customer, I want a refund.',
+    ].join('\n');
+
+    const parsed = parseArtifact(spec, 'spec');
+
+    expect(parsed.ids.map((id) => id.id)).toEqual(['S1', 'S2']);
+  });
+
+  const firstLinesInCode: { kind: ArtifactKind; text: string }[] = [
+    { kind: 'ticket', text: '`payments.T3`\n\nRefund an invoice.' },
+    { kind: 'question', text: '```\npayments.Q2\n```\n\npayments.Q3' },
+    { kind: 'feature-record', text: '```\nFeature: payments\n```\n' },
+  ];
+
+  it.each(firstLinesInCode)('does not stand in for the first line of a $kind', ({ kind, text }) => {
+    expect(parseArtifact(text, kind).ids).toEqual([]);
   });
 });

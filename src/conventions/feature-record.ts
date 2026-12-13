@@ -1,14 +1,17 @@
 import { isShortName, MAX_SHORT_NAME_LENGTH } from './id-forms.js';
-import { firstLineOf, placeOf } from './text.js';
-import type { ArtifactFindings } from './types.js';
+import { firstLineOf, placeOf } from './text-positions.js';
+import type { ArtifactFindings, ArtifactText } from './types.js';
 
-const FEATURE_LINE = /^Feature: (\S.*)$/;
+const FEATURE_LINE = /^Feature:[^\S\n]+(\S.*)$/;
 
-/** Reads the short name of a Feature from the `Feature:` line that opens its record. */
-export function readFeatureRecord(text: string): ArtifactFindings {
+/**
+ * Reads the short name of a Feature from the `Feature:` line that opens its record. The line is
+ * read as it is written: a short name inside code is not a short name.
+ */
+export function readFeatureRecord({ written: text }: ArtifactText): ArtifactFindings {
   const { content, offset } = firstLineOf(text);
-  const match = FEATURE_LINE.exec(content);
-  if (match === null) {
+  const shortName = FEATURE_LINE.exec(content)?.[1];
+  if (shortName === undefined) {
     return {
       ids: [],
       problems: [
@@ -16,27 +19,26 @@ export function readFeatureRecord(text: string): ArtifactFindings {
           code: 'feature-line-missing',
           severity: 'error',
           message:
-            'A Feature record opens with the line "Feature: <short name>", for example "Feature: payments". Add it as the first line.',
-          place: { line: 1, column: 1, length: 0 },
+            'A Feature record opens with the line "Feature: <short name>", for example "Feature: payments". Write it as the first line.',
+          place: placeOf(text, offset, content.length),
         },
       ],
     };
   }
 
-  const written = match[1] as string;
-  const place = placeOf(text, offset + content.length - written.length, written.length);
-  if (!isShortName(written)) {
+  const place = placeOf(text, offset + content.length - shortName.length, shortName.length);
+  if (!isShortName(shortName)) {
     return {
       ids: [],
       problems: [
         {
           code: 'feature-short-name-invalid',
           severity: 'error',
-          message: `"${written}" is not a valid short name for a Feature. Use lower-case letters, digits and hyphens, start with a letter, and use at most ${MAX_SHORT_NAME_LENGTH} characters.`,
+          message: `"${shortName}" is not a valid short name for a Feature. Use lower-case letters, digits and hyphens, start with a letter, and use at most ${MAX_SHORT_NAME_LENGTH} characters.`,
           place,
         },
       ],
     };
   }
-  return { ids: [{ kind: 'feature', id: written, place }], problems: [] };
+  return { ids: [{ kind: 'feature', id: shortName, place }], problems: [] };
 }

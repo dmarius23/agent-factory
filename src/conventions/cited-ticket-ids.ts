@@ -1,19 +1,19 @@
-import { MAX_SHORT_NAME_LENGTH } from './id-forms.js';
-import { placeOf } from './text.js';
-import type { ArtifactFindings, Problem, ProblemCode, TicketId } from './types.js';
+import { MAX_SHORT_NAME_LENGTH, NUMBER } from './id-forms.js';
+import { placeOf } from './text-positions.js';
+import type { ArtifactFindings, ArtifactText, Problem, ProblemCode, TicketId } from './types.js';
 
 /**
  * Anything shaped like a Ticket ID, valid or nearly valid: a short name, a dot, the letter T and a
  * number. It has to stand on its own: not as the end of a longer word or of a dotted name, and not
- * followed by more letters or digits. Each match is then judged in `readCommitText`.
- *
- * The number is capped at 15 digits so that it is always exact as a JavaScript number.
+ * followed by more letters or digits. Each match is then judged in `readCitedTicketIds`.
  */
-const TICKET_ID_CANDIDATE =
-  /(?<![\p{L}\p{N}.-])([A-Za-z][A-Za-z0-9-]*)\.([Tt])(\d{1,15})(?![\p{L}\p{N}])/gu;
+const TICKET_ID_CANDIDATE = new RegExp(
+  `(?<![\\p{L}\\p{N}.-])([A-Za-z][A-Za-z0-9-]*)\\.([Tt])(${NUMBER})(?![\\p{L}\\p{N}])`,
+  'gu',
+);
 
 /** Reads the Ticket IDs cited in a commit message, a branch name or a pull request title. */
-export function readCommitText(text: string): ArtifactFindings {
+export function readCitedTicketIds({ written: text }: ArtifactText): ArtifactFindings {
   const ids: TicketId[] = [];
   const problems: Problem[] = [];
   for (const match of text.matchAll(TICKET_ID_CANDIDATE)) {

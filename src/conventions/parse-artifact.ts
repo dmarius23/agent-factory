@@ -1,16 +1,18 @@
-import { blankOutCode } from './code.js';
-import { readCommitText } from './commit-text.js';
+import { readCitedTicketIds } from './cited-ticket-ids.js';
 import { readFeatureRecord } from './feature-record.js';
+import { blankOutCode } from './markdown-code.js';
 import { readRequirements } from './requirements-list.js';
 import { readQuestion, readTicket } from './ticket-and-question.js';
-import type { ArtifactFindings, ArtifactKind, ParsedArtifact, Place } from './types.js';
+import type {
+  ArtifactFindings,
+  ArtifactKind,
+  ArtifactText,
+  ParsedArtifact,
+  Place,
+} from './types.js';
 import { readUserStories, readUserStoryReferences } from './user-stories.js';
 
-/**
- * Reads one thing out of the text of an artifact. `readable` is the text with its code blanked out
- * where the artifact is written in markdown; `text` is the text as it was passed in.
- */
-type Reader = (readable: string, text: string) => ArtifactFindings;
+type Reader = (text: ArtifactText) => ArtifactFindings;
 
 interface ArtifactReading {
   /** Whether the artifact is written in markdown, where text inside code is never read. */
@@ -24,9 +26,9 @@ const READING: Record<ArtifactKind, ArtifactReading> = {
   ticket: { markdown: true, readers: [readTicket, readUserStoryReferences] },
   question: { markdown: true, readers: [readQuestion, readUserStoryReferences] },
   'requirements-list': { markdown: true, readers: [readRequirements, readUserStoryReferences] },
-  'commit-message': { markdown: false, readers: [readCommitText] },
-  'branch-name': { markdown: false, readers: [readCommitText] },
-  'pull-request-title': { markdown: false, readers: [readCommitText] },
+  'commit-message': { markdown: false, readers: [readCitedTicketIds] },
+  'branch-name': { markdown: false, readers: [readCitedTicketIds] },
+  'pull-request-title': { markdown: false, readers: [readCitedTicketIds] },
 };
 
 /**
@@ -36,8 +38,8 @@ const READING: Record<ArtifactKind, ArtifactReading> = {
  */
 export function parseArtifact(text: string, kind: ArtifactKind): ParsedArtifact {
   const { markdown, readers } = READING[kind];
-  const readable = markdown ? blankOutCode(text) : text;
-  const findings = readers.map((read) => read(readable, text));
+  const artifactText = { written: text, readable: markdown ? blankOutCode(text) : text };
+  const findings = readers.map((read) => read(artifactText));
   return {
     ids: findings.flatMap((found) => found.ids).sort(byPlace),
     lines: [],

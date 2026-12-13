@@ -53,7 +53,7 @@ export interface QuestionId {
 }
 
 /** A User story of a Spec, read from a list item or a paragraph that starts with `S<n>:`. */
-export interface UserStoryId {
+export interface UserStory {
   kind: 'user-story';
   /** The ID as it is written inside the Spec, such as `S3`, without leading zeros. */
   id: string;
@@ -90,7 +90,7 @@ export type ArtifactId =
   | FeatureId
   | TicketId
   | QuestionId
-  | UserStoryId
+  | UserStory
   | UserStoryReference
   | RequirementId;
 
@@ -110,8 +110,8 @@ export interface Problem {
 export type ProblemCode =
   | 'feature-line-missing'
   | 'feature-short-name-invalid'
-  | 'ticket-id-line-missing'
-  | 'question-id-line-missing'
+  | 'ticket-first-line-not-id'
+  | 'question-first-line-not-id'
   | 'ticket-id-lower-case-t'
   | 'ticket-id-capital-in-feature'
   | 'ticket-id-number-zero'
@@ -123,5 +123,19 @@ export interface ParsedArtifact {
   problems: Problem[];
 }
 
-/** What reading one kind of artifact finds. */
+/** The kinds of artifact that are numbered: inside their Feature, or across the project for Requirements. */
+export type NumberedKind = 'ticket' | 'question' | 'user-story' | 'requirement';
+
+/** The text of an artifact, as the readers get it. */
+export interface ArtifactText {
+  /** The text as it was passed in. */
+  written: string;
+  /**
+   * The text in which IDs are looked for: for an artifact written in markdown, the text with its
+   * code blanked out; otherwise the text as written. Every character keeps its position.
+   */
+  readable: string;
+}
+
+/** What one reader finds in the text of an artifact. */
 export type ArtifactFindings = Pick<ParsedArtifact, 'ids' | 'problems'>;
