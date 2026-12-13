@@ -65,7 +65,7 @@ export interface UserStory {
   place: Place;
 }
 
-/** A User story cited from outside its Spec, such as `payments/S3`. */
+/** A User story cited from outside its Spec, such as `payments/S3`, in text or by a `Traces to:` line. */
 export interface UserStoryReference {
   kind: 'user-story-reference';
   /** The reference in its written form, without leading zeros. */
@@ -76,7 +76,7 @@ export interface UserStoryReference {
   place: Place;
 }
 
-/** A Requirement such as `REQ-12`, declared in the requirements list. */
+/** A Requirement such as `REQ-12`: declared in the requirements list, or named by a `Traces to:` line. */
 export interface RequirementId {
   kind: 'requirement';
   /** The ID in its written form, without leading zeros. */
@@ -94,28 +94,8 @@ export type ArtifactId =
   | UserStoryReference
   | RequirementId;
 
-/** A User story that a `Traces to:` line of a Ticket names, such as `payments/S3`. */
-export interface UserStoryTarget {
-  kind: 'user-story';
-  /** The reference in its written form, without leading zeros. */
-  id: string;
-  /** The short name of the Feature whose Spec holds the User story. */
-  feature: string;
-  number: number;
-  place: Place;
-}
-
-/** A Requirement that a `Traces to:` line under a User story names, such as `REQ-12`. */
-export interface RequirementTarget {
-  kind: 'requirement';
-  /** The ID in its written form, without leading zeros. */
-  id: string;
-  number: number;
-  place: Place;
-}
-
-/** A legacy entry point that a `Traces to:` line under a User story names, such as `legacy:GET /invoices`. */
-export interface LegacyEntryPointTarget {
+/** A legacy entry point that a `Traces to:` line names, such as `legacy:GET /invoices`. */
+export interface LegacyEntryPoint {
   kind: 'legacy-entry-point';
   /** `legacy:` and the name. */
   id: string;
@@ -124,8 +104,11 @@ export interface LegacyEntryPointTarget {
   place: Place;
 }
 
-/** What a `Traces to:` line names. */
-export type TraceTarget = UserStoryTarget | RequirementTarget | LegacyEntryPointTarget;
+/**
+ * What a `Traces to:` line names: on a Ticket, User stories cited from outside their Spec; under a
+ * User story, Requirements and legacy entry points.
+ */
+export type TraceTarget = UserStoryReference | RequirementId | LegacyEntryPoint;
 
 /** A `Traces to:` line: the artifacts that the artifact it stands on traces to. */
 export interface TracesToLine {
@@ -137,14 +120,14 @@ export interface TracesToLine {
   place: Place;
 }
 
-/** How far a Feature has to be before a Feature that depends on it can go on. */
-export type Stage = 'spec-approved' | 'breakdown-approved' | 'shipped';
+/** The stage a Feature has to reach before a Feature that depends on it can go on. */
+export type DependencyStage = 'spec-approved' | 'breakdown-approved' | 'shipped';
 
 /** A Feature that a `Depends on:` line names, with the stage it has to reach, such as `payments@spec-approved`. */
 export interface Dependency {
   /** The short name of the Feature that is waited for. */
   feature: string;
-  stage: Stage;
+  stage: DependencyStage;
   place: Place;
 }
 
@@ -176,8 +159,10 @@ export type ProblemCode =
   | 'question-first-line-not-id'
   | 'line-key-capitals'
   | 'line-key-misspelled'
+  | 'line-key-emphasis'
   | 'line-colon-missing'
   | 'line-space-missing'
+  | 'line-space-before-colon'
   | 'line-target-missing'
   | 'traces-to-target-invalid'
   | 'traces-to-without-user-story'

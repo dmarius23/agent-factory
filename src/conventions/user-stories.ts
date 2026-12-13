@@ -1,8 +1,7 @@
 import { isShortName, NUMBER, SHORT_NAME } from './id-forms.js';
-import { placeOf } from './text-positions.js';
+import { LIST_MARKER, placeOf } from './text-positions.js';
 import type { ArtifactFindings, ArtifactText, UserStory, UserStoryReference } from './types.js';
 
-const LIST_MARKER = '(?:[-*+]|\\d+[.)])[^\\S\\n]+';
 const EMPHASIS = '(?:\\*\\*|__|\\*|_)';
 
 /**

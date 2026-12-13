@@ -1,19 +1,18 @@
-import { NUMBER, SHORT_NAME } from './id-forms.js';
-import { placeOf } from './text-positions.js';
+import { LIST_MARKER, placeOf } from './text-positions.js';
 import type { ArtifactText, Place, Problem, ProblemCode } from './types.js';
 
-/** The keys of the lines that link artifacts. */
-export type LineKey = 'Traces to' | 'Depends on';
+/** A kind of line that links artifacts, as the reader of that line describes it. */
+export interface LinkingLineForm {
+  /** The key as it has to be written, such as `Traces to`. */
+  key: string;
+  /** How the targets are written, for the messages of problems. */
+  targetsForm: string;
+  /** Whether the text can only be meant as a target of this line. It tells a near miss from ordinary text. */
+  looksLikeATarget: (written: string) => boolean;
+}
 
-/** How the targets of a line are written, for the messages of problems. */
-const TARGETS_FORM: Record<LineKey, string> = {
-  'Traces to': '<target>, <target>',
-  'Depends on': '<short name>@<stage>, <short name>@<stage>',
-};
-
-/** A line as it is found in the text: its key and, apart, each target between the commas. */
-export interface FoundLine {
-  key: LineKey;
+/** A linking line as it is found in the text, with each target between its commas. */
+export interface LinkingLine {
   /** The targets as they are written, each without the space around it. An empty one is left out. */
   targets: WrittenTarget[];
   place: Place;
@@ -24,38 +23,43 @@ export interface WrittenTarget {
   place: Place;
 }
 
-/** What may stand before the key: the line is indented, or it is a list item. */
-const BEFORE_THE_KEY = /^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?/;
+/** What may stand before the key: the line of text is indented, or it is a list item. */
+const BEFORE_THE_KEY = new RegExp(`^[ \\t]*(?:${LIST_MARKER})?`);
 
 /**
- * Finds the lines with the given keys. A line stands at the start of a line of text, written as
- * the key, a colon, a space and the targets, with commas between them. It is looked for in the
- * readable text, so a line inside code is not found, and its targets are taken as they are written.
+ * Finds the linking lines of one form. A linking line stands at the start of a line of text,
+ * written as the key, a colon, a space and the targets, with commas between them. It is looked for
+ * in the readable text, so a line inside code is not found, and its targets are taken as they are
+ * written. Text that looks like the line but is not written as one is reported.
  */
-export function findLines(
+export function findLinkingLines(
   { written: text, readable }: ArtifactText,
-  keys: readonly LineKey[],
-): { lines: FoundLine[]; problems: Problem[] } {
-  const lines: FoundLine[] = [];
+  form: LinkingLineForm,
+): { lines: LinkingLine[]; problems: Problem[] } {
+  const exactly = new RegExp(`^${form.key}:(?:[ \\t\\u00a0]|$)`);
+  const lines: LinkingLine[] = [];
   const problems: Problem[] = [];
   let lineStart = 0;
-  for (const readableLine of readable.split('\n')) {
-    const keyStart = lineStart + (BEFORE_THE_KEY.exec(readableLine)?.[0].length ?? 0);
-    const lineEnd = lineStart + readableLine.trimEnd().length;
+  for (const lineOfText of readable.split('\n')) {
+    const keyStart = lineStart + (BEFORE_THE_KEY.exec(lineOfText)?.[0].length ?? 0);
+    const lineEnd = lineStart + lineOfText.trimEnd().length;
     const fromKey = readable.slice(keyStart, lineEnd);
-    const key = keys.find((candidate) => new RegExp(`^${candidate}:(?:[ \\t]|$)`).test(fromKey));
-    if (key !== undefined) {
-      const targetsStart = keyStart + key.length + 1;
-      const { targets, missing } = splitTargets(text, targetsStart, lineEnd);
-      lines.push({ key, targets, place: placeOf(text, keyStart, lineEnd - keyStart) });
-      problems.push(...missing.map((place) => targetMissing(key, place)));
+    if (exactly.test(fromKey)) {
+      const { targets, missing } = splitTargets(text, keyStart + form.key.length + 1, lineEnd);
+      lines.push({ targets, place: placeOf(text, keyStart, lineEnd - keyStart) });
+      problems.push(...missing.map((place) => targetMissing(form, place)));
     } else {
-      const nearMiss = findNearMiss(fromKey, keys);
+      const nearMiss = findNearMiss(fromKey, form);
       if (nearMiss !== undefined) {
-        problems.push(nearMissProblem(nearMiss, placeOf(text, keyStart, nearMiss.written.length)));
+        problems.push({
+          code: nearMiss.code,
+          severity: 'warning',
+          message: `"${nearMiss.written}" looks like the line "${form.key}:", ${WHAT_IS_WRONG[nearMiss.code]}. Write the line as "${form.key}: ${form.targetsForm}".`,
+          place: placeOf(text, keyStart, nearMiss.written.length),
+        });
       }
     }
-    lineStart += readableLine.length + 1;
+    lineStart += lineOfText.length + 1;
   }
   return { lines, problems };
 }
@@ -82,82 +86,79 @@ function splitTargets(
   return { targets, missing };
 }
 
-function targetMissing(key: LineKey, place: Place): Problem {
+function targetMissing({ key, targetsForm }: LinkingLineForm, place: Place): Problem {
   return {
     code: 'line-target-missing',
     severity: 'error',
-    message: `A target is missing on this "${key}:" line. Write the line as "${key}: ${TARGETS_FORM[key]}", or remove it.`,
+    message: `A target is missing on this "${key}:" line. Write the line as "${key}: ${targetsForm}", or remove it.`,
     place,
   };
 }
 
-/** Text that looks like a line with one of the keys but is not written as one. */
-interface NearMiss {
-  key: LineKey;
-  code: NearMissCode;
-  /** The part that gives it away, from the start of the key. */
-  written: string;
-}
-
 type NearMissCode = Extract<
   ProblemCode,
-  'line-key-capitals' | 'line-key-misspelled' | 'line-colon-missing' | 'line-space-missing'
+  | 'line-key-capitals'
+  | 'line-key-misspelled'
+  | 'line-key-emphasis'
+  | 'line-colon-missing'
+  | 'line-space-missing'
+  | 'line-space-before-colon'
 >;
 
 const WHAT_IS_WRONG: Record<NearMissCode, string> = {
   'line-key-capitals': 'but the capitals of its key differ',
   'line-key-misspelled': 'but its key is spelled differently',
+  'line-key-emphasis': 'but its key is in bold or italics',
   'line-colon-missing': 'but the colon after the key is missing',
   'line-space-missing': 'but the space after the colon is missing',
+  'line-space-before-colon': 'but a space stands before the colon',
 };
 
-/** How many letters may differ before a word before a colon no longer counts as a misspelled key. */
-const MISSPELLING_LIMIT = 2;
-
-/** Words, spaces and hyphens up to the first colon: what may be meant as a key. */
-const BEFORE_THE_COLON = /^([A-Za-z][A-Za-z -]*):/;
-
-/** Something that, without its colon, can still only be a target of the line with that key. */
-const LOOKS_LIKE_A_TARGET: Record<LineKey, RegExp> = {
-  'Traces to': new RegExp(`^(?:${SHORT_NAME}/S${NUMBER}|REQ-${NUMBER}|legacy:.+)$`),
-  'Depends on': new RegExp(`^${SHORT_NAME}@\\S+$`),
-};
-
-function findNearMiss(fromKey: string, keys: readonly LineKey[]): NearMiss | undefined {
-  for (const key of keys) {
-    if (fromKey.startsWith(`${key}:`)) {
-      return { key, code: 'line-space-missing', written: `${key}:` };
-    }
-    const beforeTheColon = BEFORE_THE_COLON.exec(fromKey)?.[1];
-    if (beforeTheColon !== undefined) {
-      const lettersThatDiffer = editDistance(beforeTheColon.toLowerCase(), key.toLowerCase());
-      if (lettersThatDiffer === 0) {
-        return { key, code: 'line-key-capitals', written: beforeTheColon };
-      }
-      if (lettersThatDiffer <= MISSPELLING_LIMIT) {
-        return { key, code: 'line-key-misspelled', written: beforeTheColon };
-      }
-    }
-    const afterTheKey = fromKey.slice(key.length);
-    const startsWithTheKey =
-      fromKey.slice(0, key.length).toLowerCase() === key.toLowerCase() && /^[ \t]/.test(afterTheKey);
-    const namesATarget = afterTheKey
-      .split(',')
-      .some((target) => LOOKS_LIKE_A_TARGET[key].test(target.trim()));
-    if (startsWithTheKey && namesATarget) {
-      return { key, code: 'line-colon-missing', written: fromKey.slice(0, key.length) };
-    }
-  }
-  return undefined;
+/** Text that looks like a linking line but is not written as one. */
+interface NearMiss {
+  code: NearMissCode;
+  /** The part that gives it away, from where the key starts. */
+  written: string;
 }
 
-function nearMissProblem({ key, code, written }: NearMiss, place: Place): Problem {
-  return {
-    code,
-    severity: 'warning',
-    message: `"${written}" looks like the line "${key}:", ${WHAT_IS_WRONG[code]}. Write the line as "${key}: ${TARGETS_FORM[key]}".`,
-    place,
-  };
+/** Words up to the first colon: what may be meant as a key. */
+const BEFORE_THE_COLON = /^([A-Za-z][A-Za-z _-]*):(.*)$/;
+
+/**
+ * Judges text that does not open with the key written exactly. A misspelled key and a missing
+ * colon count only when a target follows, so that ordinary text with similar words is left alone.
+ */
+function findNearMiss(fromKey: string, form: LinkingLineForm): NearMiss | undefined {
+  const { key } = form;
+  const namesATarget = (targets: string): boolean =>
+    targets.split(',').some((target) => form.looksLikeATarget(target.trim()));
+
+  const emphasised = new RegExp(`^[*_]{1,3}${key}[*_]{0,3}:[*_]{0,3}`).exec(fromKey)?.[0];
+  if (emphasised !== undefined) {
+    return { code: 'line-key-emphasis', written: emphasised };
+  }
+  if (fromKey.startsWith(`${key}:`)) {
+    return { code: 'line-space-missing', written: `${key}:` };
+  }
+  const [, beforeTheColon, afterTheColon = ''] = BEFORE_THE_COLON.exec(fromKey) ?? [];
+  if (beforeTheColon !== undefined) {
+    if (beforeTheColon !== key && beforeTheColon.trimEnd() === key) {
+      return { code: 'line-space-before-colon', written: `${beforeTheColon}:` };
+    }
+    const lettersThatDiffer = editDistance(beforeTheColon.toLowerCase(), key.toLowerCase());
+    if (lettersThatDiffer === 0) {
+      return { code: 'line-key-capitals', written: beforeTheColon };
+    }
+    if (lettersThatDiffer === 1 && namesATarget(afterTheColon)) {
+      return { code: 'line-key-misspelled', written: beforeTheColon };
+    }
+    return undefined;
+  }
+  const opensWithTheKey = new RegExp(`^${key}[ \\t]`, 'i').test(fromKey);
+  if (opensWithTheKey && namesATarget(fromKey.slice(key.length))) {
+    return { code: 'line-colon-missing', written: fromKey.slice(0, key.length) };
+  }
+  return undefined;
 }
 
 /** The number of letters to add, remove or replace to turn one text into the other. */

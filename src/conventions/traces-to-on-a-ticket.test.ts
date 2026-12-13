@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseArtifact } from './index.js';
 
 describe('the Traces to line of a Ticket', () => {
-  it('returns the User stories the Ticket implements', () => {
+  it('returns the User stories the Ticket traces to', () => {
     const parsed = parseArtifact(
       'payments.T3\n\nTraces to: payments/S3, payments/S4\n\n## What to build\n\nRefund an invoice.',
       'ticket',
@@ -13,14 +13,14 @@ describe('the Traces to line of a Ticket', () => {
         kind: 'traces-to',
         targets: [
           {
-            kind: 'user-story',
+            kind: 'user-story-reference',
             id: 'payments/S3',
             feature: 'payments',
             number: 3,
             place: { line: 3, column: 12, length: 11 },
           },
           {
-            kind: 'user-story',
+            kind: 'user-story-reference',
             id: 'payments/S4',
             feature: 'payments',
             number: 4,
@@ -39,17 +39,45 @@ describe('the Traces to line of a Ticket', () => {
     expect(parsed.lines).toEqual([]);
   });
 
-  it('reads one target, more space after the colon and around the commas, and leading zeros', () => {
-    const parsed = parseArtifact('payments.T3\nTraces to:  payments/S03 ,payments/S4  ', 'ticket');
+  const otherWaysToWriteTheTargets: { name: string; line: string; targets: object[] }[] = [
+    {
+      name: 'one target',
+      line: 'Traces to: payments/S3',
+      targets: [{ id: 'payments/S3', place: { line: 2, column: 12, length: 11 } }],
+    },
+    {
+      name: 'more than one space after the colon',
+      line: 'Traces to:   payments/S3',
+      targets: [{ id: 'payments/S3', place: { line: 2, column: 14, length: 11 } }],
+    },
+    {
+      name: 'a space that does not break after the colon',
+      line: 'Traces to:\u00a0payments/S3',
+      targets: [{ id: 'payments/S3', place: { line: 2, column: 12, length: 11 } }],
+    },
+    {
+      name: 'space before a comma and none after it',
+      line: 'Traces to: payments/S3 ,payments/S4',
+      targets: [
+        { id: 'payments/S3', place: { line: 2, column: 12, length: 11 } },
+        { id: 'payments/S4', place: { line: 2, column: 25, length: 11 } },
+      ],
+    },
+    {
+      name: 'a number with leading zeros',
+      line: 'Traces to: payments/S03',
+      targets: [{ id: 'payments/S3', place: { line: 2, column: 12, length: 12 } }],
+    },
+  ];
+
+  it.each(otherWaysToWriteTheTargets)('reads a line with $name', ({ line, targets }) => {
+    const parsed = parseArtifact(`payments.T3\n${line}`, 'ticket');
 
     expect(parsed.lines).toEqual([
       {
         kind: 'traces-to',
-        targets: [
-          expect.objectContaining({ id: 'payments/S3', place: { line: 2, column: 13, length: 12 } }),
-          expect.objectContaining({ id: 'payments/S4', place: { line: 2, column: 27, length: 11 } }),
-        ],
-        place: { line: 2, column: 1, length: 37 },
+        targets: targets.map((target) => expect.objectContaining(target)),
+        place: { line: 2, column: 1, length: line.length },
       },
     ]);
     expect(parsed.problems).toEqual([]);

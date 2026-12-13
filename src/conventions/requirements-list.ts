@@ -1,5 +1,5 @@
 import { NUMBER } from './id-forms.js';
-import { placeOf } from './text-positions.js';
+import { LIST_MARKER, placeOf } from './text-positions.js';
 import type { ArtifactFindings, ArtifactText, RequirementId } from './types.js';
 
 /**
@@ -8,7 +8,7 @@ import type { ArtifactFindings, ArtifactText, RequirementId } from './types.js';
  * that is only cited further along a line is not declared there.
  */
 const REQUIREMENT_DECLARATION = new RegExp(
-  `^([^\\S\\n]*(?:(?:[-*+]|\\d+[.)]|#{1,6})[^\\S\\n]+|\\|[^\\S\\n]*)?[*_~\\[]*)(REQ-(${NUMBER}))(?![\\p{L}\\p{N}-])`,
+  `^([^\\S\\n]*(?:${LIST_MARKER}|#{1,6}[^\\S\\n]+|\\|[^\\S\\n]*)?[*_~\\[]*)(REQ-(${NUMBER}))(?![\\p{L}\\p{N}-])`,
   'gmu',
 );
 
