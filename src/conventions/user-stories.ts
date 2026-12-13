@@ -20,8 +20,13 @@ const REMOVED = '(removed)';
  * Reads the User stories of a Spec. They are found in the readable text, and their own text is
  * taken from the Spec as it is written, so that code in it stays part of it.
  */
-export function readUserStories({ written: text, readable }: ArtifactText): ArtifactFindings {
-  const ids: UserStory[] = [];
+export function readUserStories(text: ArtifactText): ArtifactFindings {
+  return { ids: findUserStories(text) };
+}
+
+/** Finds the User stories of a Spec, in the order they are written. */
+export function findUserStories({ written: text, readable }: ArtifactText): UserStory[] {
+  const userStories: UserStory[] = [];
   for (const match of readable.matchAll(USER_STORY_LINE)) {
     const [line, before, id, digits, upToText] = match as unknown as [
       string,
@@ -38,7 +43,7 @@ export function readUserStories({ written: text, readable }: ArtifactText): Arti
     const userStoryText = text
       .slice(start + id.length + upToText.length, match.index + line.length)
       .trim();
-    ids.push({
+    userStories.push({
       kind: 'user-story',
       id: `S${number}`,
       number,
@@ -47,7 +52,7 @@ export function readUserStories({ written: text, readable }: ArtifactText): Arti
       place: placeOf(text, start, id.length),
     });
   }
-  return { ids, problems: [] };
+  return userStories;
 }
 
 /**
