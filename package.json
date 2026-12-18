@@ -15,11 +15,14 @@
       "default": "./dist/index.js"
     }
   },
+  "bin": {
+    "agent-factory": "./dist/cli/bin.js"
+  },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.cli.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
