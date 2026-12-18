@@ -2,6 +2,7 @@ export type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approva
 export { buildProjectSnapshot } from './build-project-snapshot.js';
 export type { ProjectSnapshotInput } from './build-project-snapshot.js';
 export { FEATURE_STATUS_NAMES } from './feature-status.js';
+export type { FeatureStatusProblem } from './feature-status.js';
 export { inventProject } from './invent-project.js';
 export type {
   InventedBreakdown,

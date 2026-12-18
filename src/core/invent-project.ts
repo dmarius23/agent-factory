@@ -54,6 +54,8 @@ export interface InventedFeature {
   title?: string;
   /** The whole text of the Feature record, for a record that is not written by the conventions. */
   record?: string;
+  /** Whether the Feature was dropped in the Tracker. Without it, it was not. */
+  dropped?: boolean;
   /** Without it, the Feature has no Spec. */
   spec?: InventedSpec;
   /** Who approved the Spec, each time it was approved. Without it, Ana Pop did. */
@@ -142,7 +144,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
       record: feature.record ?? `Feature: ${name}\n\n${title}.`,
       title,
       owner: ana(),
-      dropped: false,
+      dropped: feature.dropped ?? false,
       link,
     });
 

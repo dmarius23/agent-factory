@@ -33,6 +33,23 @@ describe('agent-factory status', () => {
       'shipping   Needs info',
       'returns    Spec in progress',
       'loyalty    Spec awaiting approval',
+      'search     Ready (0 of 2 Tickets done)',
+      '  search.T1  ready-for-agent  Search products by name',
+      '  search.T2  ready-for-human  Filter products by price',
+      'basket     In build (1 of 3 Tickets done)',
+      '  basket.T1  done             Add a product to the basket',
+      '  basket.T2  in build         Change the quantity of a product',
+      '  basket.T3  ready-for-agent  Empty the basket',
+      'checkout   In review (1 of 2 Tickets done)',
+      '  checkout.T1  done       Choose a delivery address',
+      '  checkout.T2  in review  Confirm the order',
+      'reviews    Shipped (2 of 2 Tickets done)',
+      '  reviews.T1  done     Write a review',
+      '  reviews.T2  done     Show the reviews of a product',
+      '  reviews.T3  wontfix  Import reviews from the old shop',
+      '',
+      'Dropped, left out of every count:',
+      'vouchers   Dropped',
     ]);
   });
 });

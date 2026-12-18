@@ -4,7 +4,7 @@ import { buildProjectSnapshot, sampleProject } from './index.js';
 const now = new Date('2026-12-18T09:30:00Z');
 
 describe('the sample project that ships with the package', () => {
-  it('has a Feature at every Feature status up to the approval of the Spec', () => {
+  it('has a Feature at every Feature status from Needs info to Shipped', () => {
     const snapshot = buildProjectSnapshot({ ...sampleProject(), now });
 
     expect(
@@ -16,6 +16,33 @@ describe('the sample project that ships with the package', () => {
       ['shipping', 'Shipping and tracking', 'needs-info'],
       ['returns', 'Returns and refunds', 'spec-in-progress'],
       ['loyalty', 'Loyalty points', 'spec-awaiting-approval'],
+      ['search', 'Product search', 'ready'],
+      ['basket', 'Shopping basket', 'in-build'],
+      ['checkout', 'Checkout', 'in-review'],
+      ['reviews', 'Product reviews', 'shipped'],
+    ]);
+  });
+
+  it('has one Dropped Feature, listed apart', () => {
+    const snapshot = buildProjectSnapshot({ ...sampleProject(), now });
+
+    expect(
+      snapshot.droppedFeatures.map((feature) => [feature.name, feature.title, feature.status]),
+    ).toEqual([['vouchers', 'Gift vouchers', 'dropped']]);
+  });
+
+  it('has Features of which some Tickets are done, one with a Ticket closed as wontfix', () => {
+    const snapshot = buildProjectSnapshot({ ...sampleProject(), now });
+
+    expect(
+      snapshot.features
+        .filter((feature) => feature.breakdownApproval !== undefined)
+        .map((feature) => [feature.name, feature.ticketsDone, feature.ticketsTotal]),
+    ).toEqual([
+      ['search', 0, 2],
+      ['basket', 1, 3],
+      ['checkout', 1, 2],
+      ['reviews', 2, 2],
     ]);
   });
 
