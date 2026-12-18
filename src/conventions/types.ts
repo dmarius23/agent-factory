@@ -139,13 +139,13 @@ export interface DependsOnLine {
   place: Place;
 }
 
-/** A target of a line that another feature registered: the text as it is written, which passed the check of the line. */
+/** A target of a line that another Feature registered: the text as it is written, which passed the check of the line. */
 export interface RegisteredTarget {
   value: string;
   place: Place;
 }
 
-/** A line that another feature registered with the parser, such as `Area:`. */
+/** A line that another Feature of the extension registered with the parser, such as `Area:`. */
 export interface RegisteredLine {
   kind: 'registered';
   /** The key the line was registered with. */
@@ -157,35 +157,41 @@ export interface RegisteredLine {
   place: Place;
 }
 
-/** A line that links artifacts. */
+/** A line the parser reads on an artifact: a key, a colon and its targets. */
 export type ArtifactLine = TracesToLine | DependsOnLine | RegisteredLine;
 
-/** How another feature describes a line it registers with the parser. */
-export interface LineDefinition {
+/** How a line is written: what the lines of the conventions and the registered lines have in common. */
+export interface LineSyntax {
   /** The key as it has to be written, without the colon: one or more words, such as `Area` or `Decided by`. */
   key: string;
-  /** The kinds of artifact the line may stand on. */
+  /** The kinds of artifact the line is read on. */
   artifacts: readonly ArtifactKind[];
   /** How the value is written, for the messages of problems, such as `<folder>, <folder>`. */
   valueForm: string;
   /** What stands between two targets. With `none`, the whole value is one target. */
   separator: ',' | ';' | 'none';
+}
+
+/** How another Feature of the extension describes a line it registers with the parser. */
+export interface LineDefinition extends LineSyntax {
   /**
    * Checks one target. Returns nothing when it is valid. Otherwise returns what is wrong and how
    * to fix it, as the rest of a sentence that opens with the target in quotes, such as
    * `is not a folder. Name folders of the repository.`
    *
-   * The check also tells a near miss from ordinary text: a misspelled key and a missing colon are
-   * reported only when what follows passes the check.
+   * Leave it out for a line whose targets are any text. The check also tells a near miss from
+   * ordinary text: a key without its colon is reported only when what follows passes the check,
+   * and never for a line without a check.
    */
-  check: (target: string) => string | undefined;
+  check?: (target: string) => string | undefined;
 }
 
 /** A parser that knows the lines of the conventions and the lines registered with it. */
 export interface Parser {
   /**
-   * Makes the parser read a further line. Throws when the key is not written as a key, or when a
-   * line with that key exists already, whatever its capitals.
+   * Makes the parser read a further line. Throws when the key is not written as a key, when the
+   * line names no kind of artifact, or when a line exists already whose key is the same or one
+   * letter away, whatever its capitals.
    */
   registerLine: (definition: LineDefinition) => void;
   /** Turns the text of an artifact into its IDs, its lines and its problems. */

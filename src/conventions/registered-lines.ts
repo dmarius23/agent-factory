@@ -1,3 +1,4 @@
+import { editDistance } from './linking-lines.js';
 import type { LineForm, LinkingLine } from './linking-lines.js';
 import type {
   ArtifactFindings,
@@ -14,30 +15,42 @@ import { userStoryAboveIn } from './user-stories.js';
 const KEY = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
 
 /**
- * Turns the description of a line that another feature registers into a line the parser reads.
- * Throws when the key is not written as a key, or when it is among the existing keys, whatever
- * its capitals.
+ * Turns the description of a line that another Feature registers into a line the parser reads.
+ * Throws when the line cannot be registered next to the lines with the existing keys.
  */
-export function lineFormOf(definition: LineDefinition, existingKeys: readonly string[]): LineForm {
-  const { key, artifacts, valueForm, separator, check } = definition;
+export function validatedLineForm(
+  definition: LineDefinition,
+  existingKeys: readonly string[],
+): LineForm {
+  const { key, artifacts, check } = definition;
+  const refuse = (why: string): never => {
+    throw new Error(`Cannot register the line "${key}:": ${why}`);
+  };
   if (!KEY.test(key)) {
-    throw new Error(
-      `Cannot register the line "${key}:": a key is one or more words of letters with one space between them, such as "Decided by".`,
+    refuse(
+      'a key is one or more words of letters with one space between them, such as "Decided by".',
     );
   }
-  const existing = existingKeys.find((other) => other.toLowerCase() === key.toLowerCase());
-  if (existing !== undefined) {
-    throw new Error(
-      `Cannot register the line "${key}:": the line "${existing}:" already exists.`,
-    );
+  if (artifacts.length === 0) {
+    refuse('it names no kind of artifact to stand on.');
+  }
+  for (const existing of existingKeys) {
+    const lettersThatDiffer = editDistance(existing.toLowerCase(), key.toLowerCase());
+    if (lettersThatDiffer === 0) {
+      refuse(`the line "${existing}:" already exists.`);
+    }
+    if (lettersThatDiffer === 1) {
+      refuse(
+        `it is one letter away from the line "${existing}:", so a misspelled key could not be told from it.`,
+      );
+    }
   }
   return {
-    key,
-    artifacts,
-    valueForm,
-    separator,
-    problemElsewhere: true,
-    looksLikeATarget: (written) => written !== '' && check(written) === undefined,
+    ...definition,
+    reportedWhereNotRead: true,
+    ...(check === undefined
+      ? {}
+      : { looksLikeATarget: (written: string) => check(written) === undefined }),
     read: (lines, text, kind) => readRegisteredLines(definition, lines, text, kind),
   };
 }
@@ -54,7 +67,7 @@ function readRegisteredLines(
   for (const line of found) {
     const targets: RegisteredTarget[] = [];
     for (const { written, place } of line.targets) {
-      const whatIsWrong = check(written);
+      const whatIsWrong = check?.(written);
       if (whatIsWrong === undefined) {
         targets.push({ value: written, place });
       } else {

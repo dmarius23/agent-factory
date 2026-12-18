@@ -36,7 +36,7 @@ export const TRACES_TO: LineForm = {
   artifacts: ['ticket', 'spec'],
   valueForm: '<target>, <target>',
   separator: ',',
-  problemElsewhere: false,
+  reportedWhereNotRead: false,
   looksLikeATarget: (written) =>
     [ON_A_TICKET, UNDER_A_USER_STORY].some((rule) => rule.read(written) !== undefined),
   read: (lines, text, kind) =>

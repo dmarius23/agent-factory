@@ -1,8 +1,10 @@
+import { ARTIFACT_KINDS } from './artifact-kinds.js';
 import { LIST_MARKER, placeOf } from './text-positions.js';
 import type {
   ArtifactFindings,
   ArtifactKind,
   ArtifactText,
+  LineSyntax,
   Place,
   Problem,
   ProblemCode,
@@ -10,26 +12,19 @@ import type {
 
 /**
  * A kind of linking line: a line of text that is written as a key, a colon, a space and the
- * targets. `Traces to:` and `Depends on:` are two, and other features register more.
+ * targets. `Traces to:` and `Depends on:` are two, and other Features register more.
  */
-export interface LineForm {
-  /** The key as it has to be written, such as `Traces to`. */
-  key: string;
-  /** The kinds of artifact the line is read on. */
-  artifacts: readonly ArtifactKind[];
-  /** How the value is written, for the messages of problems. */
-  valueForm: string;
-  /** What stands between two targets. With `none`, the whole value is one target. */
-  separator: TargetSeparator;
-  /** Whether the text can only be meant as a target of this line. It tells a near miss from ordinary text. */
-  looksLikeATarget: (written: string) => boolean;
-  /** Whether the line is a problem when it stands on a kind of artifact it is not read on. */
-  problemElsewhere: boolean;
+export interface LineForm extends LineSyntax {
+  /**
+   * Whether the text can only be meant as a target of this line. It tells a near miss from
+   * ordinary text. Without it, any text can be a target.
+   */
+  looksLikeATarget?: (written: string) => boolean;
+  /** Whether the line is a problem when it stands in a document it is not read in. */
+  reportedWhereNotRead: boolean;
   /** Turns the lines found on one artifact into what the parser returns for them. */
   read: (lines: readonly LinkingLine[], text: ArtifactText, kind: ArtifactKind) => ArtifactFindings;
 }
-
-export type TargetSeparator = ',' | ';' | 'none';
 
 /** A linking line as it is found in the text, with each of its targets. */
 export interface LinkingLine {
@@ -58,7 +53,7 @@ export function readLinkingLines(
   forms: readonly LineForm[],
 ): ArtifactFindings {
   const { written, readable } = text;
-  const formsHere = forms.filter((form) => form.artifacts.includes(kind));
+  const formsReadHere = forms.filter((form) => form.artifacts.includes(kind));
   const found = new Map<LineForm, LinkingLine[]>();
   const problems: Problem[] = [];
   let lineStart = 0;
@@ -66,21 +61,18 @@ export function readLinkingLines(
     const keyStart = lineStart + (BEFORE_THE_KEY.exec(lineOfText)?.[0].length ?? 0);
     const lineEnd = lineStart + lineOfText.trimEnd().length;
     const fromKey = readable.slice(keyStart, lineEnd);
-    const form = formsHere.find((candidate) => opensWithTheKey(fromKey, candidate));
-    if (form !== undefined) {
+    const form = forms.find((candidate) => opensWithTheKey(fromKey, candidate));
+    if (form === undefined) {
+      const nearMiss = nearMissProblem(fromKey, formsReadHere, written, keyStart);
+      problems.push(...(nearMiss === undefined ? [] : [nearMiss]));
+    } else if (formsReadHere.includes(form)) {
       const targetsStart = keyStart + form.key.length + 1;
       const { targets, missing } = splitTargets(written, targetsStart, lineEnd, form.separator);
       const line = { targets, place: placeOf(written, keyStart, lineEnd - keyStart) };
       found.set(form, [...(found.get(form) ?? []), line]);
       problems.push(...missing.map((place) => targetMissing(form, place)));
-    } else {
-      const formElsewhere = forms.find((candidate) => opensWithTheKey(fromKey, candidate));
-      if (formElsewhere === undefined) {
-        problems.push(...nearMissProblems(fromKey, formsHere, placeOf(written, keyStart, 0)));
-      } else if (formElsewhere.problemElsewhere) {
-        const place = placeOf(written, keyStart, lineEnd - keyStart);
-        problems.push(onWrongArtifact(formElsewhere, kind, place));
-      }
+    } else if (form.reportedWhereNotRead && ARTIFACT_KINDS[kind].markdown) {
+      problems.push(notReadHere(form, kind, placeOf(written, keyStart, lineEnd - keyStart)));
     }
     lineStart += lineOfText.length + 1;
   }
@@ -96,46 +88,37 @@ function opensWithTheKey(fromKey: string, { key }: LineForm): boolean {
   return new RegExp(`^${key}:(?:[ \\t\\u00a0]|$)`).test(fromKey);
 }
 
-/** Where a line stands when it stands on an artifact of each kind, as the messages say it. */
-const WHERE: Record<ArtifactKind, string> = {
-  'feature-record': 'on a Feature record',
-  spec: 'in a Spec',
-  ticket: 'on a Ticket',
-  question: 'on a Question',
-  'requirements-list': 'in the requirements list',
-  'commit-message': 'in a commit message',
-  'branch-name': 'in a branch name',
-  'pull-request-title': 'in a pull request title',
-};
-
-function onWrongArtifact({ key, artifacts }: LineForm, kind: ArtifactKind, place: Place): Problem {
-  const whereItBelongs = artifacts.map((artifact) => WHERE[artifact]);
-  const last = whereItBelongs.pop() ?? 'nowhere';
-  const allPlaces = whereItBelongs.length === 0 ? last : `${whereItBelongs.join(', ')} or ${last}`;
+function notReadHere({ key, artifacts }: LineForm, kind: ArtifactKind, place: Place): Problem {
+  const whereItIsRead = artifacts.map((artifact) => ARTIFACT_KINDS[artifact].where);
+  const last = whereItIsRead.pop() ?? '';
+  const everywhere = whereItIsRead.length === 0 ? last : `${whereItIsRead.join(', ')} or ${last}`;
   return {
     code: 'line-on-wrong-artifact',
     severity: 'error',
-    message: `The line "${key}:" is not read ${WHERE[kind]}. Write it ${allPlaces}, or remove it here.`,
+    message: `The line "${key}:" is not read ${ARTIFACT_KINDS[kind].where}. Write it ${everywhere}, or remove it here.`,
     place,
   };
 }
 
 /** The first near miss of one of the forms, as a problem at the place where the key would start. */
-function nearMissProblems(fromKey: string, forms: readonly LineForm[], start: Place): Problem[] {
+function nearMissProblem(
+  fromKey: string,
+  forms: readonly LineForm[],
+  text: string,
+  keyStart: number,
+): Problem | undefined {
   for (const form of forms) {
     const nearMiss = findNearMiss(fromKey, form);
     if (nearMiss !== undefined) {
-      return [
-        {
-          code: nearMiss.code,
-          severity: 'warning',
-          message: `"${nearMiss.written}" looks like the line "${form.key}:", ${WHAT_IS_WRONG[nearMiss.code]}. Write the line as "${form.key}: ${form.valueForm}".`,
-          place: { ...start, length: nearMiss.written.length },
-        },
-      ];
+      return {
+        code: nearMiss.code,
+        severity: 'warning',
+        message: `"${nearMiss.written}" looks like the line "${form.key}:", ${WHAT_IS_WRONG[nearMiss.code]}. Write the line as "${form.key}: ${form.valueForm}".`,
+        place: placeOf(text, keyStart, nearMiss.written.length),
+      };
     }
   }
-  return [];
+  return undefined;
 }
 
 /**
@@ -146,7 +129,7 @@ function splitTargets(
   text: string,
   start: number,
   end: number,
-  separator: TargetSeparator,
+  separator: LineSyntax['separator'],
 ): { targets: WrittenTarget[]; missing: Place[] } {
   const targets: WrittenTarget[] = [];
   const missing: Place[] = [];
@@ -164,7 +147,7 @@ function splitTargets(
   return { targets, missing };
 }
 
-function splitAt(separator: TargetSeparator, value: string): string[] {
+function splitAt(separator: LineSyntax['separator'], value: string): string[] {
   return separator === 'none' ? [value] : value.split(separator);
 }
 
@@ -207,13 +190,14 @@ interface NearMiss {
 const BEFORE_THE_COLON = /^([A-Za-z][A-Za-z _-]*):(.*)$/;
 
 /**
- * Judges text that does not open with the key written exactly. A misspelled key and a missing
- * colon count only when a target follows, so that ordinary text with similar words is left alone.
+ * Judges text that does not open with the key written exactly. A misspelled key counts only when a
+ * target follows its colon. A key without its colon counts only when what follows can only be a
+ * target, so never for a line whose targets are any text: ordinary sentences open with such words.
  */
 function findNearMiss(fromKey: string, form: LineForm): NearMiss | undefined {
-  const { key } = form;
-  const namesATarget = (targets: string): boolean =>
-    splitAt(form.separator, targets).some((target) => form.looksLikeATarget(target.trim()));
+  const { key, looksLikeATarget } = form;
+  const targetsIn = (value: string): string[] =>
+    splitAt(form.separator, value).map((target) => target.trim());
 
   const emphasised = new RegExp(`^[*_]{1,3}${key}[*_]{0,3}:[*_]{0,3}`).exec(fromKey)?.[0];
   if (emphasised !== undefined) {
@@ -231,20 +215,25 @@ function findNearMiss(fromKey: string, form: LineForm): NearMiss | undefined {
     if (lettersThatDiffer === 0) {
       return { code: 'line-key-capitals', written: beforeTheColon };
     }
-    if (lettersThatDiffer === 1 && namesATarget(afterTheColon)) {
+    const namesATarget = targetsIn(afterTheColon).some(
+      (target) => target !== '' && (looksLikeATarget?.(target) ?? true),
+    );
+    if (lettersThatDiffer === 1 && namesATarget) {
       return { code: 'line-key-misspelled', written: beforeTheColon };
     }
     return undefined;
   }
   const keyWithoutColon = new RegExp(`^${key}[ \\t]`, 'i').test(fromKey);
-  if (keyWithoutColon && namesATarget(fromKey.slice(key.length))) {
+  const canOnlyBeTargets =
+    looksLikeATarget !== undefined && targetsIn(fromKey.slice(key.length)).some(looksLikeATarget);
+  if (keyWithoutColon && canOnlyBeTargets) {
     return { code: 'line-colon-missing', written: fromKey.slice(0, key.length) };
   }
   return undefined;
 }
 
 /** The number of letters to add, remove or replace to turn one text into the other. */
-function editDistance(one: string, other: string): number {
+export function editDistance(one: string, other: string): number {
   let distances = Array.from({ length: other.length + 1 }, (_, index) => index);
   for (let i = 1; i <= one.length; i += 1) {
     const next = [i];

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createParser, parseArtifact } from './index.js';
 import type { ArtifactKind, LineDefinition, ProblemCode } from './index.js';
 
-/** Invented lines, so that these tests depend on no other feature. */
+/** Invented lines, so that these tests depend on no other Feature. */
 const REVIEWED_BY: LineDefinition = {
   key: 'Reviewed by',
   artifacts: ['ticket', 'spec'],
@@ -19,7 +19,6 @@ const SEEN_IN: LineDefinition = {
   artifacts: ['spec'],
   valueForm: '<place>; <place>',
   separator: ';',
-  check: () => undefined,
 };
 
 const MOOD: LineDefinition = {
@@ -27,10 +26,9 @@ const MOOD: LineDefinition = {
   artifacts: ['question'],
   valueForm: '<a few words>',
   separator: 'none',
-  check: () => undefined,
 };
 
-describe('a line that another feature registers', () => {
+describe('a line that another Feature registers', () => {
   it('is returned among the lines of an artifact it was registered for', () => {
     const parser = createParser();
     parser.registerLine(REVIEWED_BY);
@@ -66,10 +64,18 @@ describe('a line that another feature registers', () => {
 
   it('is unknown to a parser it was not registered with', () => {
     createParser().registerLine(REVIEWED_BY);
-    const text = 'payments.T3\n\nReviewed by: Ana, Ion\n';
 
-    expect(createParser().parseArtifact(text, 'ticket').lines).toEqual([]);
-    expect(parseArtifact(text, 'ticket').lines).toEqual([]);
+    const parsed = createParser().parseArtifact('payments.T3\n\nReviewed by: Ana, Ion\n', 'ticket');
+
+    expect(parsed.lines).toEqual([]);
+  });
+
+  it('is unknown to the parser that reads the lines of the conventions only', () => {
+    createParser().registerLine(REVIEWED_BY);
+
+    const parsed = parseArtifact('payments.T3\n\nReviewed by: Ana, Ion\n', 'ticket');
+
+    expect(parsed.lines).toEqual([]);
   });
 
   it('takes its targets between semicolons when it is registered so', () => {
@@ -229,16 +235,46 @@ describe('text that is almost a registered line', () => {
 
     expect(parsed.problems).toEqual([]);
   });
+
+  it('is left alone when the line has no check and the key has no colon, as in a sentence', () => {
+    const parser = createParser();
+    parser.registerLine(SEEN_IN);
+
+    const parsed = parser.parseArtifact('Seen in the manual, on page 4.', 'spec');
+
+    expect(parsed.problems).toEqual([]);
+  });
+
+  it('is reported for a misspelled key also when the line has no check', () => {
+    const parser = createParser();
+    parser.registerLine(SEEN_IN);
+
+    const parsed = parser.parseArtifact('Seen inn: the manual', 'spec');
+
+    expect(parsed.problems).toEqual([
+      expect.objectContaining({
+        code: 'line-key-misspelled',
+        place: { line: 1, column: 1, length: 8 },
+      }),
+    ]);
+  });
 });
 
 describe('a registered line on a kind of artifact it was not registered for', () => {
-  const misplaced: { definition: LineDefinition; kind: ArtifactKind; text: string; message: string }[] = [
+  const misplaced: {
+    definition: LineDefinition;
+    kind: ArtifactKind;
+    text: string;
+    message: string;
+    length: number;
+  }[] = [
     {
       definition: REVIEWED_BY,
       kind: 'question',
       text: 'payments.Q2\nReviewed by: Ana',
       message:
         'The line "Reviewed by:" is not read on a Question. Write it on a Ticket or in a Spec, or remove it here.',
+      length: 16,
     },
     {
       definition: REVIEWED_BY,
@@ -246,6 +282,7 @@ describe('a registered line on a kind of artifact it was not registered for', ()
       text: 'Feature: payments\nReviewed by: Ana',
       message:
         'The line "Reviewed by:" is not read on a Feature record. Write it on a Ticket or in a Spec, or remove it here.',
+      length: 16,
     },
     {
       definition: SEEN_IN,
@@ -253,6 +290,7 @@ describe('a registered line on a kind of artifact it was not registered for', ()
       text: 'payments.T3\nSeen in: the manual',
       message:
         'The line "Seen in:" is not read on a Ticket. Write it in a Spec, or remove it here.',
+      length: 19,
     },
     {
       definition: MOOD,
@@ -260,10 +298,11 @@ describe('a registered line on a kind of artifact it was not registered for', ()
       text: '- REQ-1: Invoices.\nMood: calm',
       message:
         'The line "Mood:" is not read in the requirements list. Write it on a Question, or remove it here.',
+      length: 10,
     },
   ];
 
-  it.each(misplaced)('is a problem: $definition.key in a $kind', ({ definition, kind, text, message }) => {
+  it.each(misplaced)('is a problem: $definition.key in a $kind', ({ definition, kind, text, message, length }) => {
     const parser = createParser();
     parser.registerLine(definition);
 
@@ -275,9 +314,21 @@ describe('a registered line on a kind of artifact it was not registered for', ()
         code: 'line-on-wrong-artifact',
         severity: 'error',
         message,
-        place: { line: 2, column: 1, length: text.split('\n')[1]?.length },
+        place: { line: 2, column: 1, length },
       },
     ]);
+  });
+});
+
+describe('a registered line in a commit message', () => {
+  it('is no problem, because a commit message is not written by the conventions', () => {
+    const parser = createParser();
+    parser.registerLine(REVIEWED_BY);
+
+    const parsed = parser.parseArtifact('payments.T3 Refund an invoice\n\nReviewed by: Ana', 'commit-message');
+
+    expect(parsed.lines).toEqual([]);
+    expect(parsed.problems).toEqual([]);
   });
 });
 
@@ -321,6 +372,26 @@ describe('registering a line whose key already exists', () => {
     const parsed = parser.parseArtifact('payments.T3\nReviewed by: Ana', 'ticket');
 
     expect(parsed.lines.map((line) => line.kind)).toEqual(['registered']);
+  });
+});
+
+describe('registering a line whose key is one letter away from an existing key', () => {
+  it.each([
+    { key: 'Trace to', existing: 'Traces to' },
+    { key: 'Depend on', existing: 'Depends on' },
+    { key: 'Features', existing: 'Feature' },
+  ])('is refused for $key, which a misspelled $existing could not be told from', ({ key, existing }) => {
+    expect(() => createParser().registerLine({ ...REVIEWED_BY, key })).toThrow(
+      `Cannot register the line "${key}:": it is one letter away from the line "${existing}:", so a misspelled key could not be told from it.`,
+    );
+  });
+});
+
+describe('registering a line for no kind of artifact', () => {
+  it('is refused', () => {
+    expect(() => createParser().registerLine({ ...REVIEWED_BY, artifacts: [] })).toThrow(
+      'Cannot register the line "Reviewed by:": it names no kind of artifact to stand on.',
+    );
   });
 });
 

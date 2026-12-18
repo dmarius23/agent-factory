@@ -10,6 +10,7 @@ export type {
   FeatureId,
   LegacyEntryPoint,
   LineDefinition,
+  LineSyntax,
   NumberedKind,
   ParsedArtifact,
   Parser,

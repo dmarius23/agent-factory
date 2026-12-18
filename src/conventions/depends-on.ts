@@ -21,7 +21,7 @@ export const DEPENDS_ON: LineForm = {
   artifacts: ['feature-record'],
   valueForm: '<short name>@<stage>, <short name>@<stage>',
   separator: ',',
-  problemElsewhere: false,
+  reportedWhereNotRead: false,
   looksLikeATarget: (written) => FEATURE_AT_STAGE.test(written),
   read: readDependsOn,
 };
