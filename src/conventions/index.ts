@@ -1,5 +1,5 @@
 export { nextFreeNumber } from './next-free-number.js';
-export { parseArtifact } from './parse-artifact.js';
+export { createParser, parseArtifact } from './parse-artifact.js';
 export type {
   ArtifactId,
   ArtifactKind,
@@ -9,12 +9,17 @@ export type {
   DependsOnLine,
   FeatureId,
   LegacyEntryPoint,
+  LineDefinition,
+  LineSyntax,
   NumberedKind,
   ParsedArtifact,
+  Parser,
   Place,
   Problem,
   ProblemCode,
   QuestionId,
+  RegisteredLine,
+  RegisteredTarget,
   RequirementId,
   TicketId,
   TraceTarget,

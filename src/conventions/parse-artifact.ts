@@ -1,56 +1,73 @@
+import { ARTIFACT_KINDS } from './artifact-kinds.js';
 import { readCitedTicketIds } from './cited-ticket-ids.js';
-import { readDependsOn } from './depends-on.js';
-import { readFeatureRecord } from './feature-record.js';
+import { DEPENDS_ON } from './depends-on.js';
+import { FEATURE_KEY, readFeatureRecord } from './feature-record.js';
+import { readLinkingLines } from './linking-lines.js';
+import type { LineForm } from './linking-lines.js';
 import { blankOutCode } from './markdown-code.js';
+import { validatedLineForm } from './registered-lines.js';
 import { readRequirements } from './requirements-list.js';
 import { readQuestion, readTicket } from './ticket-and-question.js';
-import { readTracesToOfSpec, readTracesToOfTicket } from './traces-to.js';
+import { TRACES_TO } from './traces-to.js';
 import type {
   ArtifactFindings,
   ArtifactKind,
   ArtifactText,
   ParsedArtifact,
+  Parser,
   Place,
 } from './types.js';
 import { readUserStories, readUserStoryReferences } from './user-stories.js';
 
 type Reader = (text: ArtifactText) => ArtifactFindings;
 
-interface ArtifactReading {
-  /** Whether the artifact is written in markdown, where text inside code is never read. */
-  markdown: boolean;
-  readers: readonly Reader[];
-}
-
-const READING: Record<ArtifactKind, ArtifactReading> = {
-  'feature-record': {
-    markdown: true,
-    readers: [readFeatureRecord, readUserStoryReferences, readDependsOn],
-  },
-  spec: {
-    markdown: true,
-    readers: [readUserStories, readUserStoryReferences, readTracesToOfSpec],
-  },
-  ticket: {
-    markdown: true,
-    readers: [readTicket, readUserStoryReferences, readTracesToOfTicket],
-  },
-  question: { markdown: true, readers: [readQuestion, readUserStoryReferences] },
-  'requirements-list': { markdown: true, readers: [readRequirements, readUserStoryReferences] },
-  'commit-message': { markdown: false, readers: [readCitedTicketIds] },
-  'branch-name': { markdown: false, readers: [readCitedTicketIds] },
-  'pull-request-title': { markdown: false, readers: [readCitedTicketIds] },
+/** What reads the IDs of each kind of artifact. Its lines are read apart, for every kind. */
+const READERS: Record<ArtifactKind, readonly Reader[]> = {
+  'feature-record': [readFeatureRecord, readUserStoryReferences],
+  spec: [readUserStories, readUserStoryReferences],
+  ticket: [readTicket, readUserStoryReferences],
+  question: [readQuestion, readUserStoryReferences],
+  'requirements-list': [readRequirements, readUserStoryReferences],
+  'commit-message': [readCitedTicketIds],
+  'branch-name': [readCitedTicketIds],
+  'pull-request-title': [readCitedTicketIds],
 };
+
+/** The lines of the conventions themselves. */
+const OWN_LINE_FORMS: readonly LineForm[] = [TRACES_TO, DEPENDS_ON];
 
 /**
  * Turns the text of an artifact into the IDs and lines it carries and the problems found in it,
  * each in the order they stand in the text. Reads no file and calls no network: the caller passes
- * the text in.
+ * the text in. It knows the lines of the conventions only; for the lines that other Features of
+ * the extension register, see `createParser`.
  */
 export function parseArtifact(text: string, kind: ArtifactKind): ParsedArtifact {
-  const { markdown, readers } = READING[kind];
-  const artifactText = { written: text, readable: markdown ? blankOutCode(text) : text };
-  const findings = readers.map((read) => read(artifactText));
+  return parse(text, kind, OWN_LINE_FORMS);
+}
+
+/**
+ * Creates a parser with which other Features of the extension register further lines. What is
+ * registered with one parser is unknown to every other parser and to `parseArtifact`.
+ */
+export function createParser(): Parser {
+  const forms: LineForm[] = [...OWN_LINE_FORMS];
+  return {
+    registerLine: (definition) => {
+      const existingKeys = [FEATURE_KEY, ...forms.map((form) => form.key)];
+      forms.push(validatedLineForm(definition, existingKeys));
+    },
+    parseArtifact: (text, kind) => parse(text, kind, forms),
+  };
+}
+
+function parse(text: string, kind: ArtifactKind, forms: readonly LineForm[]): ParsedArtifact {
+  const readable = ARTIFACT_KINDS[kind].markdown ? blankOutCode(text) : text;
+  const artifactText = { written: text, readable };
+  const findings = [
+    ...READERS[kind].map((read) => read(artifactText)),
+    readLinkingLines(artifactText, kind, forms),
+  ];
   return {
     ids: findings.flatMap((found) => found.ids ?? []).sort(byPlace),
     lines: findings.flatMap((found) => found.lines ?? []).sort(byPlace),

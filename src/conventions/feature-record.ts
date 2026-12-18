@@ -2,7 +2,10 @@ import { isShortName, MAX_SHORT_NAME_LENGTH } from './id-forms.js';
 import { firstLineOf, placeOf } from './text-positions.js';
 import type { ArtifactFindings, ArtifactText } from './types.js';
 
-const FEATURE_LINE = /^Feature:[^\S\n]+(\S.*)$/;
+/** The key of the line that opens a Feature record. */
+export const FEATURE_KEY = 'Feature';
+
+const FEATURE_LINE = new RegExp(`^${FEATURE_KEY}:[^\\S\\n]+(\\S.*)$`);
 
 /**
  * Reads the short name of a Feature from the `Feature:` line that opens its record. The line is

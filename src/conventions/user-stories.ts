@@ -1,6 +1,12 @@
 import { isShortName, NUMBER, SHORT_NAME } from './id-forms.js';
 import { LIST_MARKER, placeOf } from './text-positions.js';
-import type { ArtifactFindings, ArtifactText, UserStory, UserStoryReference } from './types.js';
+import type {
+  ArtifactFindings,
+  ArtifactText,
+  Place,
+  UserStory,
+  UserStoryReference,
+} from './types.js';
 
 const EMPHASIS = '(?:\\*\\*|__|\\*|_)';
 
@@ -52,6 +58,24 @@ export function findUserStories({ written: text, readable }: ArtifactText): User
     });
   }
   return userStories;
+}
+
+const HEADING = /^[ \t]*#{1,6}[ \t]/;
+
+/**
+ * Prepares the answer to "which User story does this place stand under?" for one Spec: the nearest
+ * User story above the place. A heading ends the User story above it.
+ */
+export function userStoryAboveIn(text: ArtifactText): (place: Place) => UserStory | undefined {
+  const userStories = findUserStories(text);
+  const linesOfText = text.readable.split('\n');
+  return ({ line }) => {
+    const userStory = userStories.filter((candidate) => candidate.place.line < line).at(-1);
+    const headingBetween =
+      userStory !== undefined &&
+      linesOfText.slice(userStory.place.line, line - 1).some((between) => HEADING.test(between));
+    return headingBetween ? undefined : userStory;
+  };
 }
 
 /**

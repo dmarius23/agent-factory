@@ -1,7 +1,6 @@
 import { findShortName } from './feature-record.js';
 import { isShortName, SHORT_NAME } from './id-forms.js';
-import { findLinkingLines } from './linking-lines.js';
-import type { LinkingLineForm, WrittenTarget } from './linking-lines.js';
+import type { LineForm, LinkingLine, WrittenTarget } from './linking-lines.js';
 import type {
   ArtifactFindings,
   ArtifactText,
@@ -16,22 +15,26 @@ const STAGES: readonly DependencyStage[] = ['spec-approved', 'breakdown-approved
 /** The short name of a Feature, an at sign and a stage, which is then checked against the stages. */
 const FEATURE_AT_STAGE = new RegExp(`^(${SHORT_NAME})@([^@\\s]+)$`);
 
-const DEPENDS_ON: LinkingLineForm = {
+/** The `Depends on:` line of a Feature record. */
+export const DEPENDS_ON: LineForm = {
   key: 'Depends on',
-  targetsForm: '<short name>@<stage>, <short name>@<stage>',
+  artifacts: ['feature-record'],
+  valueForm: '<short name>@<stage>, <short name>@<stage>',
+  separator: ',',
+  reportedWhereNotRead: false,
   looksLikeATarget: (written) => FEATURE_AT_STAGE.test(written),
+  read: readDependsOn,
 };
 
 /**
  * Reads the `Depends on:` lines of a Feature record: the Features that the Feature waits for, each
  * up to a stage.
  */
-export function readDependsOn(text: ArtifactText): ArtifactFindings {
-  const found = findLinkingLines(text, DEPENDS_ON);
+function readDependsOn(found: readonly LinkingLine[], text: ArtifactText): ArtifactFindings {
   const ownShortName = findShortName(text);
   const lines: DependsOnLine[] = [];
-  const problems: Problem[] = [...found.problems];
-  for (const line of found.lines) {
+  const problems: Problem[] = [];
+  for (const line of found) {
     const targets: Dependency[] = [];
     for (const target of line.targets) {
       const read = readDependency(target, ownShortName);
