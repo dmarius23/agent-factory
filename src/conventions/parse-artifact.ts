@@ -7,6 +7,7 @@ import type { LineForm } from './linking-lines.js';
 import { blankOutCode } from './markdown-code.js';
 import { validatedLineForm } from './registered-lines.js';
 import { readRequirements } from './requirements-list.js';
+import { byPlace } from './text-positions.js';
 import { readQuestion, readTicket } from './ticket-and-question.js';
 import { TRACES_TO } from './traces-to.js';
 import type {
@@ -15,7 +16,6 @@ import type {
   ArtifactText,
   ParsedArtifact,
   Parser,
-  Place,
 } from './types.js';
 import { readUserStories, readUserStoryReferences } from './user-stories.js';
 
@@ -73,8 +73,4 @@ function parse(text: string, kind: ArtifactKind, forms: readonly LineForm[]): Pa
     lines: findings.flatMap((found) => found.lines ?? []).sort(byPlace),
     problems: findings.flatMap((found) => found.problems ?? []).sort(byPlace),
   };
-}
-
-function byPlace(one: { place: Place }, other: { place: Place }): number {
-  return one.place.line - other.place.line || one.place.column - other.place.column;
 }

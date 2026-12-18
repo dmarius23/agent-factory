@@ -1,5 +1,18 @@
 export { nextFreeNumber } from './next-free-number.js';
 export { createParser, parseArtifact } from './parse-artifact.js';
+export { parseProjectConfiguration } from './project-configuration.js';
+export type {
+  Code,
+  ConfigurationFile,
+  ConfigurationProblem,
+  ParsedProjectConfiguration,
+  Person,
+  ProjectConfiguration,
+  ProjectConfigurationFiles,
+  SpecStore,
+  TicketStatus,
+  Tracker,
+} from './configuration-types.js';
 export type {
   ArtifactId,
   ArtifactKind,

@@ -20,3 +20,8 @@ export function firstLineOf(text: string): { content: string; offset: number } {
   const end = text.indexOf('\n', offset);
   return { content: text.slice(offset, end === -1 ? undefined : end).trimEnd(), offset };
 }
+
+/** Orders what was found in a text by where it stands. */
+export function byPlace(one: { place: Place }, other: { place: Place }): number {
+  return one.place.line - other.place.line || one.place.column - other.place.column;
+}

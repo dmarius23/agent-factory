@@ -230,7 +230,16 @@ export type ProblemCode =
   | 'ticket-id-lower-case-t'
   | 'ticket-id-capital-in-feature'
   | 'ticket-id-number-zero'
-  | 'ticket-id-feature-too-long';
+  | 'ticket-id-feature-too-long'
+  | 'configuration-block-missing'
+  | 'configuration-block-not-closed'
+  | 'configuration-block-unreadable'
+  | 'configuration-key-missing'
+  | 'configuration-key-unknown'
+  | 'configuration-key-secret'
+  | 'configuration-value-wrong-kind'
+  | 'configuration-value-unknown'
+  | 'configuration-person-without-account';
 
 export interface ParsedArtifact {
   ids: ArtifactId[];
