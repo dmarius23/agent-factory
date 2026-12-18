@@ -2,28 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { parseProjectConfiguration } from './index.js';
 import type { ProjectConfigurationFiles } from './index.js';
 
-/** The three files of this project, as `/setup-agent-factory` would write them. */
+/** The three files of an invented project, as `/setup-agent-factory` would write them. */
 const JIRA_WITH_CONFLUENCE: ProjectConfigurationFiles = {
   issueTracker: `---
 tracker:
   kind: jira
-  site: she-cluj.atlassian.net
-  project: AF
+  site: example.atlassian.net
+  project: SHOP
 spec-store:
   kind: confluence
-  site: she-cluj.atlassian.net
-  space: AgentFacto
-  parent-page: 692322305
-  requirements-page: 692420700
+  site: example.atlassian.net
+  space: SHOPDOCS
+  parent-page: 1001
+  requirements-page: 1002
 code:
   git-host: github
-  repository: dmarius23/agent-factory
+  repository: acme/shop
   default-branch: main
 ---
 
-# Issue tracker: Jira (project AF) with specs in Confluence (space AgentFacto)
+# Issue tracker: Jira (project SHOP) with specs in Confluence (space SHOPDOCS)
 
-Tickets live in Jira project **AF**.
+Tickets live in Jira project **SHOP**.
 `,
   triageLabels: `---
 ticket-statuses:
@@ -106,15 +106,15 @@ describe('the Project configuration', () => {
     const parsed = parseProjectConfiguration(JIRA_WITH_CONFLUENCE);
 
     expect(parsed.configuration).toEqual({
-      tracker: { kind: 'jira', site: 'she-cluj.atlassian.net', project: 'AF' },
+      tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'SHOP' },
       specStore: {
         kind: 'confluence',
-        site: 'she-cluj.atlassian.net',
-        space: 'AgentFacto',
-        parentPage: '692322305',
-        requirementsPage: '692420700',
+        site: 'example.atlassian.net',
+        space: 'SHOPDOCS',
+        parentPage: '1001',
+        requirementsPage: '1002',
       },
-      code: { gitHost: 'github', repository: 'dmarius23/agent-factory', defaultBranch: 'main' },
+      code: { gitHost: 'github', repository: 'acme/shop', defaultBranch: 'main' },
       ticketStatusNames: {
         'needs-triage': 'Draft',
         'needs-info': 'Needs info',
@@ -251,15 +251,43 @@ describe('a configuration block that cannot be read', () => {
       mistake: 'a tab indents a key',
       block: 'ticket-statuses:\n\tdone: Done',
       message:
-        'The configuration block of docs/agents/triage-labels.md is not valid YAML: Tabs are not allowed as indentation. Correct the block at this place.',
+        'The configuration block of docs/agents/triage-labels.md is not valid YAML: Tabs are not allowed as indentation. Correct the block at or before this place.',
       place: { line: 3, column: 1, length: 1 },
     },
     {
       mistake: 'a key stands twice',
       block: 'ticket-statuses:\n  done: Done\n  done: Closed',
       message:
-        'The configuration block of docs/agents/triage-labels.md is not valid YAML: Map keys must be unique. Correct the block at this place.',
+        'The configuration block of docs/agents/triage-labels.md is not valid YAML: Map keys must be unique. Correct the block at or before this place.',
       place: { line: 4, column: 3, length: 1 },
+    },
+    {
+      mistake: 'a list is never closed, at the last line of the block',
+      block: 'ticket-statuses:\n  done: [Done, Closed',
+      message:
+        'The configuration block of docs/agents/triage-labels.md is not valid YAML: Flow sequence in block collection must be sufficiently indented and end with a ]. Correct the block at or before this place.',
+      place: { line: 3, column: 1, length: 21 },
+    },
+    {
+      mistake: 'a value is an alias of another',
+      block: 'ticket-statuses: &names\n  done: Done\nother: *names',
+      message:
+        'The configuration block of docs/agents/triage-labels.md uses the alias "*names", which is not read here. Write the value out where it is used.',
+      place: { line: 4, column: 8, length: 6 },
+    },
+    {
+      mistake: 'a value is an alias of what it stands in',
+      block: 'ticket-statuses: &names\n  done: *names',
+      message:
+        'The configuration block of docs/agents/triage-labels.md uses the alias "*names", which is not read here. Write the value out where it is used.',
+      place: { line: 3, column: 9, length: 6 },
+    },
+    {
+      mistake: 'a key is not a plain text',
+      block: '? [password]\n: hunter2',
+      message:
+        'The configuration block of docs/agents/triage-labels.md has a key that is not a plain word. Write every key as lower-case words joined by hyphens, followed by a colon.',
+      place: { line: 2, column: 3, length: 10 },
     },
     {
       mistake: 'it holds a list and no keys',
@@ -594,6 +622,16 @@ describe('a kind of store that is not known', () => {
   );
 });
 
+describe('the keys of a store whose kind is not known', () => {
+  it('are not judged, because nothing says which keys belong to it', () => {
+    const parsed = parseProjectConfiguration(
+      withBlock('issueTracker', `tracker:\n  kind: trello\n  board: shop\n${SPEC_STORE_AND_CODE}`),
+    );
+
+    expect(parsed.problems.map((problem) => problem.key)).toEqual(['tracker.kind']);
+  });
+});
+
 describe('a key the parser does not know', () => {
   it.each([
     {
@@ -662,19 +700,9 @@ describe('a key the parser does not know', () => {
 });
 
 describe('a key whose name suggests a password or a token', () => {
-  it.each([
-    { key: 'password', written: 'password' },
-    { key: 'api-token', written: 'api-token' },
-    { key: 'jira_api_token', written: 'jira_api_token' },
-    { key: 'githubToken', written: 'githubToken' },
-    { key: 'client-secret', written: 'client-secret' },
-    { key: 'API-KEY', written: 'API-KEY' },
-    { key: 'private-key', written: 'private-key' },
-    { key: 'credentials', written: 'credentials' },
-    { key: 'passwd', written: 'passwd' },
-  ])('is an error: $key', ({ key, written }) => {
+  it('is an error that says to remove it', () => {
     const parsed = parseProjectConfiguration(
-      withBlock('issueTracker', `${JIRA.block}\n  ${written}: hunter2\n${SPEC_STORE_AND_CODE}`),
+      withBlock('issueTracker', `${JIRA.block}\n  api-token: hunter2\n${SPEC_STORE_AND_CODE}`),
     );
 
     expect(parsed.problems).toEqual([
@@ -682,11 +710,40 @@ describe('a key whose name suggests a password or a token', () => {
         code: 'configuration-key-secret',
         severity: 'error',
         file: 'docs/agents/issue-tracker.md',
-        key: `tracker.${key}`,
-        message: `The key "tracker.${key}" in docs/agents/issue-tracker.md looks like a password or a token. Remove it with its value: the file is committed, and no secret is part of the Project configuration. Each person keeps their credentials on their own machine.`,
-        place: { line: 6, column: 3, length: written.length },
+        key: 'tracker.api-token',
+        message:
+          'The key "tracker.api-token" in docs/agents/issue-tracker.md looks like a password or a token. Remove it with its value: the file is committed, and no secret is part of the Project configuration. Each person keeps their credentials on their own machine.',
+        place: { line: 6, column: 3, length: 9 },
       },
     ]);
+  });
+
+  it.each([
+    'password',
+    'jira_api_token',
+    'githubToken',
+    'accesstoken',
+    'APIToken',
+    'client-secret',
+    'clientsecret',
+    'API-KEY',
+    'apikey',
+    'private-key',
+    'secretkey',
+    'ssh-key',
+    'credentials',
+    'creds',
+    'passwd',
+    'pwd',
+    'passphrase',
+    'bearer',
+    'token-limit',
+  ])('is seen in the key %s', (key) => {
+    const parsed = parseProjectConfiguration(
+      withBlock('triageLabels', `${TICKET_STATUSES_BLOCK}\n${key}: hunter2`),
+    );
+
+    expect(parsed.problems.map((problem) => problem.code)).toEqual(['configuration-key-secret']);
   });
 
   it.each([
@@ -732,16 +789,20 @@ describe('a key whose name suggests a password or a token', () => {
     expect(parsed.problems.filter((problem) => problem.message.includes('hunter2'))).toEqual([]);
   });
 
-  it.each(['tracker-account', 'ticket-movers', 'site', 'key-of-the-project'])(
-    'is not seen in the ordinary key %s',
-    (key) => {
-      const parsed = parseProjectConfiguration(
-        withBlock('triageLabels', `${TICKET_STATUSES_BLOCK}\n${key}: abc`),
-      );
+  it.each([
+    'tracker-account',
+    'ticket-movers',
+    'site',
+    'key-of-the-project',
+    'passenger',
+    'keyboard',
+  ])('is not seen in the ordinary key %s', (key) => {
+    const parsed = parseProjectConfiguration(
+      withBlock('triageLabels', `${TICKET_STATUSES_BLOCK}\n${key}: abc`),
+    );
 
-      expect(parsed.problems.map((problem) => problem.code)).toEqual(['configuration-key-unknown']);
-    },
-  );
+    expect(parsed.problems.map((problem) => problem.code)).toEqual(['configuration-key-unknown']);
+  });
 });
 
 describe('a person without an account', () => {
@@ -761,6 +822,13 @@ describe('a person without an account', () => {
         place: { line: 11, column: 5, length: 14 },
       },
     ]);
+  });
+
+  it('leaves out the list the person stands in', () => {
+    const parsed = parseProjectConfiguration(
+      withBlock('agentFactory', `${EVERYBODY_IS_ANA}\n  - name: Ion Radu`),
+    );
+
     expect(parsed.configuration.ticketMovers).toBeUndefined();
   });
 
@@ -796,12 +864,67 @@ describe('the block as YAML', () => {
   it('may end its lines the way Windows does', () => {
     const parsed = parseProjectConfiguration({
       ...JIRA_WITH_CONFLUENCE,
-      triageLabels: `---\r\n${TICKET_STATUSES_BLOCK.replaceAll('\n', '\r\n')}\r\nextra: 1\r\n---\r\n\r\n# Triage Labels\r\n`,
+      triageLabels: `---\r\n${TICKET_STATUSES_BLOCK.replaceAll('\n', '\r\n')}\r\n---\r\n\r\n# Triage Labels\r\n`,
     });
 
     expect(parsed.configuration.ticketStatusNames?.done).toBe('Done');
-    expect(parsed.problems.map((problem) => [problem.key, problem.place])).toEqual([
-      ['extra', { line: 11, column: 1, length: 5 }],
+  });
+
+  it('gives places that leave out the end of a line, also the way Windows ends it', () => {
+    const parsed = parseProjectConfiguration({
+      ...JIRA_WITH_CONFLUENCE,
+      agentFactory: `---\r\n${EVERYBODY_IS_ANA.replaceAll('\n', '\r\n')}\r\n  - name: Ion Radu\r\n---\r\n`,
+    });
+
+    expect(parsed.problems.map((problem) => problem.place)).toEqual([
+      { line: 11, column: 5, length: 14 },
+    ]);
+  });
+
+  it('may follow a byte order mark', () => {
+    const parsed = parseProjectConfiguration({
+      ...JIRA_WITH_CONFLUENCE,
+      triageLabels: `\uFEFF---\n${TICKET_STATUSES_BLOCK}\n---\n`,
+    });
+
+    expect(parsed.configuration.ticketStatusNames?.done).toBe('Done');
+  });
+
+  it.each([
+    { written: 'only spaces in quotes', value: '"  "' },
+    { written: 'the tilde that stands for nothing in YAML', value: '~' },
+    { written: 'the word null', value: 'null' },
+  ])('reads $written as an empty value', ({ value }) => {
+    const parsed = parseProjectConfiguration(
+      withBlock(
+        'issueTracker',
+        `tracker:\n  kind: jira\n  site: ${value}\n  project: SHOP\n${SPEC_STORE_AND_CODE}`,
+      ),
+    );
+
+    expect(parsed.problems.map((problem) => problem.message)).toEqual([
+      'The key "tracker.site" in docs/agents/issue-tracker.md is empty, and it has to be a text. Write it as the address of the Jira site, such as "example.atlassian.net".',
+    ]);
+  });
+
+  it('takes a text of several lines for a value of the wrong kind', () => {
+    const parsed = parseProjectConfiguration(
+      withBlock(
+        'issueTracker',
+        `tracker:\n  kind: jira\n  site: |\n    a.atlassian.net\n    b.atlassian.net\n  project: SHOP\n${SPEC_STORE_AND_CODE}`,
+      ),
+    );
+
+    expect(parsed.problems).toEqual([
+      {
+        code: 'configuration-value-wrong-kind',
+        severity: 'error',
+        file: 'docs/agents/issue-tracker.md',
+        key: 'tracker.site',
+        message:
+          'The key "tracker.site" in docs/agents/issue-tracker.md is a text of several lines, and it has to be a text of one line. Write it as the address of the Jira site, such as "example.atlassian.net".',
+        place: { line: 4, column: 3, length: 4 },
+      },
     ]);
   });
 });

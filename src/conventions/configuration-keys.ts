@@ -1,3 +1,4 @@
+import { itemOf, keyUnder } from './configuration-block.js';
 import type { ConfigurationEntry, ConfigurationValue } from './configuration-block.js';
 import type { ConfigurationFile, ConfigurationProblem } from './configuration-types.js';
 import { suggestsASecret } from './configuration-secrets.js';
@@ -30,7 +31,7 @@ export interface KeyReader {
    * What `readItem` reads from each group of keys that a key lists. The key has to be there and to
    * list at least one. Gives nothing when the list or one of its items is in error.
    */
-  groups: <Item>(
+  listOfGroups: <Item>(
     key: string,
     holds: { list: string; item: string },
     readItem: (item: KeyReader) => Item,
@@ -63,6 +64,10 @@ const A_VALUE_OF_KIND: Record<ValueKind, string> = {
   group: 'a group of keys',
 };
 
+/**
+ * A reader of the keys of `group`, which stands in the block of `file`. Every problem goes to
+ * `report` as it is found.
+ */
 export function keyReader(
   group: KeyGroup,
   file: ConfigurationFile,
@@ -74,7 +79,7 @@ export function keyReader(
   /** Whether a kind could not be read, so that nothing says which keys belong here. */
   let kindUnknown = false;
   const groupsUnder: KeyReader[] = [];
-  const pathOf = (key: string): string => (group.path === '' ? key : `${group.path}.${key}`);
+  const pathOf = (key: string): string => keyUnder(group.path, key);
   const error = (code: ProblemCode, path: string, message: string, place: Place): undefined => {
     errors += 1;
     report({ code, severity: 'error', file, key: path, message, place });
@@ -125,13 +130,20 @@ export function keyReader(
     const empty =
       (value.kind === 'text' && value.text === '') ||
       (value.kind === 'list' && value.items.length === 0);
-    if (value.kind === kind && !empty) {
+    const severalLines = value.kind === 'text' && value.text.includes('\n');
+    if (value.kind === kind && !empty && !severalLines) {
       return value as ConfigurationValue & { kind: Kind };
     }
+    const whatItIs = empty
+      ? 'empty'
+      : severalLines
+        ? 'a text of several lines'
+        : A_VALUE_OF_KIND[value.kind];
+    const whatItHasToBe = severalLines ? 'a text of one line' : A_VALUE_OF_KIND[kind];
     return error(
       'configuration-value-wrong-kind',
       path,
-      `The key "${path}" in ${file} is ${empty ? 'empty' : A_VALUE_OF_KIND[value.kind]}, and it has to be ${A_VALUE_OF_KIND[kind]}. Write it as ${holds}.`,
+      `The key "${path}" in ${file} is ${whatItIs}, and it has to be ${whatItHasToBe}. Write it as ${holds}.`,
       place,
     );
   };
@@ -159,7 +171,7 @@ export function keyReader(
       const value = read(key, 'group', holds, OR_SET_UP);
       return value && under(value.entries, pathOf(key), placeOfKey(group, key));
     },
-    groups: <Item>(
+    listOfGroups: <Item>(
       key: string,
       holds: { list: string; item: string },
       readItem: (item: KeyReader) => Item,
@@ -167,7 +179,7 @@ export function keyReader(
       const errorsBefore = errors;
       const list = read(key, 'list', holds.list, OR_SET_UP);
       const items = (list?.items ?? []).flatMap((item, index) => {
-        const path = `${pathOf(key)}[${index + 1}]`;
+        const path = itemOf(pathOf(key), index);
         const itemGroup = ofKind(item, 'group', path, item.place, holds.item);
         return itemGroup ? [readItem(under(itemGroup.entries, path, item.place))] : [];
       });

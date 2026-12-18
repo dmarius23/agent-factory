@@ -58,7 +58,7 @@ export type SpecStore =
     };
 
 /** Where a Project keeps its code. */
-export interface Code {
+export interface CodeStore {
   gitHost: 'github';
   /** The repository as owner and name, such as `acme/shop`. */
   repository: string;
@@ -66,7 +66,7 @@ export interface Code {
 }
 
 /**
- * Where a Ticket stands: the triage states of the framework, then in build, in review and done as
+ * A Ticket status: one of the triage roles of the framework, then in build, in review and done as
  * seen in the repository.
  */
 export type TicketStatus =
@@ -94,12 +94,12 @@ export interface Person {
 
 /**
  * The Project configuration as far as it could be read. A part is left out when its file has no
- * readable block, or when one of its keys is an error; the problems say which.
+ * readable block, or when a key it is read from is missing or wrong; the problems say which.
  */
 export interface ProjectConfiguration {
   tracker?: Tracker;
   specStore?: SpecStore;
-  code?: Code;
+  code?: CodeStore;
   /** The name the Tracker uses for each Ticket status. */
   ticketStatusNames?: Record<TicketStatus, string>;
   /** Who may approve Specs. */

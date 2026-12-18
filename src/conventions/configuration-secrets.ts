@@ -1,39 +1,27 @@
+import { itemOf, keyUnder } from './configuration-block.js';
 import type { ConfigurationEntry, ConfigurationValue } from './configuration-block.js';
 import type { ConfigurationFile, ConfigurationProblem } from './configuration-types.js';
 
-const SECRET_WORDS = new Set([
-  'password',
-  'passwords',
-  'passwd',
-  'pwd',
-  'passphrase',
-  'secret',
-  'secrets',
-  'token',
-  'tokens',
-  'credential',
-  'credentials',
-  'apikey',
-]);
+/** What suggests a secret wherever it stands in the letters of a key, as in `clientSecret` or `api-key`. */
+const SECRET_IN_LETTERS =
+  /password|passwd|passphrase|secret|token|credential|creds|bearer|apikey|privatekey|accesskey|sshkey/;
 
-/** Words that suggest a secret when they stand before `key`, as in `api-key`. */
-const WORDS_BEFORE_KEY = new Set(['api', 'private', 'access', 'secret']);
+/** What suggests a secret only as a word of its own. */
+const SECRET_WORD = /(?:^|[^a-z0-9])pwd(?:$|[^a-z0-9])/;
 
-/** Whether the name of a key suggests that its value is a password or a token. */
+/**
+ * Whether the name of a key suggests that its value is a password or a token. Errs on the side of
+ * yes: a key that only counts tokens, such as `token-limit`, is taken for a secret too.
+ */
 export function suggestsASecret(key: string): boolean {
-  const words = key
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .toLowerCase()
-    .split(/[^a-z0-9]+/);
-  return words.some(
-    (word, index) =>
-      SECRET_WORDS.has(word) || (word === 'key' && WORDS_BEFORE_KEY.has(words[index - 1] ?? '')),
-  );
+  const lowerCase = key.toLowerCase();
+  return SECRET_IN_LETTERS.test(lowerCase.replace(/[^a-z0-9]/g, '')) || SECRET_WORD.test(lowerCase);
 }
 
 /**
  * The keys of a block whose names suggest a password or a token, wherever they stand, as errors:
- * no secret is part of the Project configuration. What stands under such a key is not looked at.
+ * no secret is part of the Project configuration. What stands under such a key is not looked at,
+ * and its value is never repeated.
  */
 export function findSecretKeys(
   entries: readonly ConfigurationEntry[],
@@ -41,7 +29,7 @@ export function findSecretKeys(
   path = '',
 ): ConfigurationProblem[] {
   return entries.flatMap(({ key, place, value }): ConfigurationProblem[] => {
-    const pathOfKey = path === '' ? key : `${path}.${key}`;
+    const pathOfKey = keyUnder(path, key);
     if (!suggestsASecret(key)) {
       return findSecretKeysIn(value, file, pathOfKey);
     }
@@ -70,7 +58,7 @@ function findSecretKeysIn(
       return findSecretKeys(value.entries, file, path);
     case 'list':
       return value.items.flatMap((item, index) =>
-        findSecretKeysIn(item, file, `${path}[${index + 1}]`),
+        findSecretKeysIn(item, file, itemOf(path, index)),
       );
   }
 }

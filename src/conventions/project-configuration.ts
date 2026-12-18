@@ -3,7 +3,7 @@ import { keyReader } from './configuration-keys.js';
 import { findSecretKeys } from './configuration-secrets.js';
 import type { KeyReader } from './configuration-keys.js';
 import type {
-  Code,
+  CodeStore,
   ConfigurationFile,
   ConfigurationProblem,
   ParsedProjectConfiguration,
@@ -23,15 +23,15 @@ import { byPlace } from './text-positions.js';
 export function parseProjectConfiguration(
   files: ProjectConfigurationFiles,
 ): ParsedProjectConfiguration {
-  const issueTracker = readFile('docs/agents/issue-tracker.md', files.issueTracker, (block) => ({
+  const issueTracker = readPartIn('docs/agents/issue-tracker.md', files.issueTracker, (block) => ({
     tracker: readTracker(block),
     specStore: readSpecStore(block),
-    code: readCode(block),
+    code: readCodeStore(block),
   }));
-  const triageLabels = readFile('docs/agents/triage-labels.md', files.triageLabels, (block) => ({
+  const triageLabels = readPartIn('docs/agents/triage-labels.md', files.triageLabels, (block) => ({
     ticketStatusNames: readTicketStatusNames(block),
   }));
-  const agentFactory = readFile('docs/agents/agent-factory.md', files.agentFactory, (block) => ({
+  const agentFactory = readPartIn('docs/agents/agent-factory.md', files.agentFactory, (block) => ({
     specApprovers: readPeople(block, 'spec-approvers', 'may approve Specs'),
     breakdownApprovers: readPeople(block, 'breakdown-approvers', 'may approve Ticket breakdowns'),
     ticketMovers: readPeople(
@@ -50,18 +50,18 @@ export function parseProjectConfiguration(
   };
 }
 
-/** Reads the part of the Project configuration that one file carries, as far as it can be read. */
-function readFile<Part extends object>(
+/** Reads the part of the Project configuration that the block of one file carries, as far as it can be read. */
+function readPartIn<Part extends object>(
   file: ConfigurationFile,
   text: string,
   readPart: (block: KeyReader) => Part,
 ): { part: Partial<Part>; problems: ConfigurationProblem[] } {
-  const block = readConfigurationBlock(text, file);
-  if ('code' in block) {
-    return { part: {}, problems: [block] };
+  const read = readConfigurationBlock(text, file);
+  if ('problem' in read) {
+    return { part: {}, problems: [read.problem] };
   }
-  const problems = findSecretKeys(block.entries, file);
-  const reader = keyReader({ ...block, path: '' }, file, (problem) => problems.push(problem));
+  const problems = findSecretKeys(read.block.entries, file);
+  const reader = keyReader({ ...read.block, path: '' }, file, (problem) => problems.push(problem));
   const part = readPart(reader);
   reader.reportUnknownKeys();
   return { part, problems: problems.sort(byPlace) };
@@ -136,7 +136,7 @@ function readSpecStore(block: KeyReader): SpecStore | undefined {
   }
 }
 
-function readCode(block: KeyReader): Code | undefined {
+function readCodeStore(block: KeyReader): CodeStore | undefined {
   const code = block.group('code', 'the keys that say where the code is');
   const gitHost = code?.choice('git-host', 'git host', ['github']);
   if (code === undefined || gitHost === undefined) {
@@ -160,7 +160,7 @@ function readTicketStatusNames(block: KeyReader): Record<TicketStatus, string> |
   if (names === undefined) {
     return undefined;
   }
-  const nameOf = (status: string, example: string): string =>
+  const nameOf = (status: TicketStatus, example: string): string =>
     names.text(status, {
       what: `the name your Tracker uses for the Ticket status ${status}`,
       example,
@@ -179,7 +179,7 @@ function readTicketStatusNames(block: KeyReader): Record<TicketStatus, string> |
 
 /** The people that one key of the block lists. `whatTheyMayDo` completes "the people who …". */
 function readPeople(block: KeyReader, key: string, whatTheyMayDo: string): Person[] | undefined {
-  return block.groups(
+  return block.listOfGroups(
     key,
     {
       list: `the list of people who ${whatTheyMayDo}, each with a name and an account`,
