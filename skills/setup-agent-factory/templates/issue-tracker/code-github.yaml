@@ -1,0 +1,5 @@
+# The code: the repository as owner and name, and the branch that finished work is merged into.
+code:
+  git-host: github
+  repository: acme/shop
+  default-branch: main

@@ -1,0 +1,10 @@
+# The name the Tracker uses for each of the eight Ticket statuses.
+ticket-statuses:
+  needs-triage: needs-triage
+  needs-info: needs-info
+  ready-for-agent: ready-for-agent
+  ready-for-human: ready-for-human
+  wontfix: wontfix
+  in-build: in-build
+  in-review: in-review
+  done: done
