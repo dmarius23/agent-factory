@@ -30,6 +30,9 @@ describe('agent-factory status <feature>', () => {
       '  customers.T2  needs-triage     Let a customer sign in',
       '  Spec: version 1 approved by Ana Pop on 2026-12-03 at 09:00 UTC',
       '  Breakdown: not approved',
+      '  User stories:',
+      '    customers/S1  As a customer, I want customer accounts, so that the shop works for me.',
+      '      Tickets: customers.T1, customers.T2',
     ]);
   });
 
@@ -40,6 +43,9 @@ describe('agent-factory status <feature>', () => {
       'payments  Spec awaiting approval',
       '  Spec: not approved',
       '  Breakdown: not approved',
+      '  User stories:',
+      '    payments/S1  As a customer, I want invoices and payments, so that the shop works for me.',
+      '      Tickets: none',
     ]);
   });
 
@@ -50,6 +56,9 @@ describe('agent-factory status <feature>', () => {
       'loyalty  Spec awaiting approval',
       '  Spec: version 1 approved by Ana Pop on 2026-12-03 at 09:00 UTC, edited since',
       '  Breakdown: not approved',
+      '  User stories:',
+      '    loyalty/S1  As a customer, I want loyalty points, so that the shop works for me.',
+      '      Tickets: none',
     ]);
   });
 

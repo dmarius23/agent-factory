@@ -1,6 +1,15 @@
 import type { Problem, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
+import type { SameIdProblem } from './same-id.js';
 import type { TicketStatusProblem } from './ticket-status.js';
+import type {
+  Commit,
+  Requirement,
+  SnapshotLegacyEntryPoint,
+  SnapshotUserStory,
+  TicketLinks,
+  TraceProblem,
+} from './trace-links.js';
 
 /** Where a Feature stands, worked out from its Questions, its Spec and its Tickets. */
 export type FeatureStatus =
@@ -9,8 +18,11 @@ export type FeatureStatus =
   | 'spec-awaiting-approval'
   | 'breakdown-awaiting-approval';
 
-/** One Ticket in the project snapshot. */
-export interface Ticket {
+/**
+ * One Ticket in the project snapshot, with its links: the User stories it traces to, the commits
+ * that cite it and the Tickets that block it.
+ */
+export interface Ticket extends TicketLinks {
   /** The Ticket ID, such as `payments.T3`. */
   id: string;
   title: string;
@@ -30,6 +42,8 @@ export interface Feature {
   status: FeatureStatus;
   /** The Tickets of the Feature, in the order the Tracker gives them. Empty while none exist yet. */
   tickets: Ticket[];
+  /** The User stories of the Spec of the Feature, in the order the Spec gives them. Empty while it has no Spec. */
+  userStories: SnapshotUserStory[];
   /**
    * The approval of the current version of the Spec. When the Spec was edited after its last
    * approval, that last approval, which says which version was approved. Left out while the Spec
@@ -55,17 +69,21 @@ export interface SnapshotProblem extends Problem {
 
 /**
  * Something that is wrong in the project and that `core` found by its own rules, not the parser
- * of `conventions`: in the Ticket status of a Ticket, or in the approvals of a Feature.
+ * of `conventions`: in the Ticket status of a Ticket, in the approvals of a Feature, or in the
+ * links between the artifacts.
  */
 export interface RuleProblem<Code extends string> {
   /** Stable across versions, so that callers can filter and count by it. */
   code: Code;
   severity: 'error' | 'warning';
-  /** The artifact the problem is about: the Ticket ID of a Ticket, or the short name of a Feature. */
+  /**
+   * The artifact the problem is about, by its ID: the Ticket ID of a Ticket, the short name of a
+   * Feature, a User story as it is cited from outside its Spec.
+   */
   artifact: string;
   /** Says what is wrong and how to fix it. */
   message: string;
-  /** Where to look: the link of the Ticket in the Tracker, or the link of the approval. */
+  /** Where to look: the link of the artifact in its store, of the approval, or of the commit. */
   link: string;
 }
 
@@ -78,10 +96,23 @@ export interface ProjectSnapshot {
   features: Feature[];
   /**
    * Every problem found on the way: those of the text of the Features first, then of the Tickets,
-   * then of the Questions, then those of the approvals, Feature by Feature, then those of the work
-   * in git.
+   * of the Questions, of the requirements list and of the Specs, then those of the Ticket statuses,
+   * then those of the approvals, Feature by Feature, then those of the work in git, then those of
+   * the links between the artifacts.
    */
-  problems: (SnapshotProblem | TicketStatusProblem | ApprovalProblem)[];
+  problems: (
+    | SnapshotProblem
+    | TicketStatusProblem
+    | ApprovalProblem
+    | SameIdProblem
+    | TraceProblem
+  )[];
+  /** The Requirements that the requirements list declares, in its order, each with the User stories that trace to it. */
+  requirements: Requirement[];
+  /** The legacy entry points that User stories trace to, each with those User stories. */
+  legacyEntryPoints: SnapshotLegacyEntryPoint[];
+  /** The commits of the code, in the order the code gives them, each with the Tickets it cites. */
+  commits: Commit[];
   /** The time the snapshot was built: the current time that was passed in, as ISO 8601 in UTC. */
   builtAt: string;
 }

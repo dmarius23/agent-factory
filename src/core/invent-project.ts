@@ -1,5 +1,7 @@
 import type { ProjectConfiguration } from '../conventions/index.js';
 import type { PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
+import { inventedRequirementsList, inventedSpecText } from './invent-spec.js';
+import type { InventedUserStory } from './invent-spec.js';
 import { workInventor } from './invent-work.js';
 import type { InventedWork } from './invent-work.js';
 
@@ -38,6 +40,13 @@ export interface InventedTicket {
   status?: string;
   /** The work in git that cites the Ticket. Without it, none does. */
   work?: InventedWork[];
+  /**
+   * What the `Traces to:` line of the Ticket names, as it is written, such as
+   * `payments/S1, payments/S2`. Without it, the first User story of the Feature.
+   */
+  tracesTo?: string;
+  /** The Ticket IDs of the Tickets that block it, of any Feature of the project. Without them, nothing blocks it. */
+  blockedBy?: string[];
   /** The whole text of the Ticket, for a Ticket that is not written by the conventions. */
   text?: string;
 }
@@ -56,6 +65,8 @@ export interface InventedFeature {
   record?: string;
   /** Without it, the Feature has no Spec. */
   spec?: InventedSpec;
+  /** The User stories of the Spec. Without them, the Spec has one User story, S1. */
+  userStories?: InventedUserStory[];
   /** Who approved the Spec, each time it was approved. Without it, Ana Pop did. */
   specApprovedBy?: PersonFacts;
   /** Without it, the breakdown is not approved. */
@@ -70,6 +81,8 @@ export interface InventedFeature {
 export interface ProjectBuilder {
   /** Adds a Feature with the given short name. */
   feature: (name: string, feature?: InventedFeature) => ProjectBuilder;
+  /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
+  requirements: (...ids: string[]) => ProjectBuilder;
   /** The project as far as it was described. Every call gives new facts, so they can be changed freely. */
   build: () => InventedProject;
 }
@@ -86,12 +99,23 @@ const ana = (): PersonFacts => ({ name: 'Ana Pop', account: ANA_ACCOUNT });
  */
 export function inventProject(): ProjectBuilder {
   const features: { name: string; feature: InventedFeature }[] = [];
+  let requirements: string[] | undefined;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
       return builder;
     },
-    build: () => ({ configuration: inventedConfiguration(), sources: inventedSources(features) }),
+    requirements: (...ids) => {
+      requirements = ids;
+      return builder;
+    },
+    build: () => {
+      const sources = inventedSources(features);
+      if (requirements !== undefined) {
+        sources.specStore.requirements = inventedRequirementsList(SITE, requirements);
+      }
+      return { configuration: inventedConfiguration(), sources };
+    },
   };
   return builder;
 }
@@ -134,6 +158,8 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
   let issues = 0;
   const nextIssue = (): string => `${SITE}/browse/SHOP-${++issues}`;
   const inventWork = workInventor(sources.code);
+  const linkOfTicket = new Map<string, string>();
+  const blockers: { blocked: string[]; by: readonly string[] }[] = [];
 
   features.forEach(({ name, feature }, index) => {
     const title = feature.title ?? titleFrom(name);
@@ -148,13 +174,18 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
 
     (feature.tickets ?? []).forEach((ticket, ticketIndex) => {
       const ticketTitle = ticket.title ?? `Part ${ticketIndex + 1} of ${title.toLowerCase()}`;
+      const ticketLink = nextIssue();
+      const blockedBy: string[] = [];
+      linkOfTicket.set(`${name}.T${ticketIndex + 1}`, ticketLink);
+      blockers.push({ blocked: blockedBy, by: ticket.blockedBy ?? [] });
       sources.tracker.tickets.push({
         text:
-          ticket.text ?? `${name}.T${ticketIndex + 1}\n\nTraces to: ${name}/S1\n\n${ticketTitle}.`,
+          ticket.text ??
+          `${name}.T${ticketIndex + 1}\n\nTraces to: ${ticket.tracesTo ?? `${name}/S1`}\n\n${ticketTitle}.`,
         title: ticketTitle,
         status: ticket.status ?? 'Ready for agent',
-        blockedBy: [],
-        link: nextIssue(),
+        blockedBy,
+        link: ticketLink,
       });
       inventWork(`${name}.T${ticketIndex + 1}`, ticketTitle, ticket.work ?? []);
     });
@@ -175,7 +206,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     const edited = spec === 'approved-then-edited' || spec === 'approved-again';
     sources.specStore.specs.push({
       feature: name,
-      text: `# ${title}\n\n## User stories\n\n- S1: As a customer, I want ${title.toLowerCase()}, so that the shop works for me.\n`,
+      text: inventedSpecText(title, feature.userStories),
       version: edited ? '2' : '1',
       editedAt: edited ? '2026-12-05T09:00:00Z' : '2026-12-01T09:00:00Z',
       editedBy: ana(),
@@ -198,6 +229,9 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
           : [],
     });
   });
+  for (const { blocked, by } of blockers) {
+    blocked.push(...by.flatMap((id) => linkOfTicket.get(id) ?? []));
+  }
   return sources;
 }
 
