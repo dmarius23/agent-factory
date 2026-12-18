@@ -1,4 +1,5 @@
-import type { Problem } from '../conventions/index.js';
+import type { Problem, TicketStatus } from '../conventions/index.js';
+import type { TicketStatusProblem } from './ticket-status.js';
 
 /** Where a Feature stands, worked out from its Questions, its Spec and its Tickets. */
 export type FeatureStatus =
@@ -12,6 +13,11 @@ export interface Ticket {
   /** The Ticket ID, such as `payments.T3`. */
   id: string;
   title: string;
+  /**
+   * The Ticket status, worked out from the Tracker and from the work in git that cites the Ticket.
+   * Unknown when it cannot be worked out from the facts: it is never a guess.
+   */
+  status: TicketStatus | 'unknown';
   link: string;
 }
 
@@ -42,8 +48,11 @@ export interface SnapshotProblem extends Problem {
 export interface ProjectSnapshot {
   /** The Features, in the order the Tracker gives them. */
   features: Feature[];
-  /** Every problem found on the way: those of the Features first, then of the Tickets, then of the Questions. */
-  problems: SnapshotProblem[];
+  /**
+   * Every problem found on the way: those of the Features first, then of the Tickets, then of the
+   * Questions, then of the work in git.
+   */
+  problems: (SnapshotProblem | TicketStatusProblem)[];
   /** The time the snapshot was built: the current time that was passed in, as ISO 8601 in UTC. */
   builtAt: string;
 }

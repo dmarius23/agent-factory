@@ -1,4 +1,9 @@
-import { buildProjectSnapshot, FEATURE_STATUS_NAMES, sampleProject } from '../core/index.js';
+import {
+  buildProjectSnapshot,
+  FEATURE_STATUS_NAMES,
+  sampleProject,
+  TICKET_STATUS_NAMES,
+} from '../core/index.js';
 import type { Feature, ProjectSnapshot } from '../core/index.js';
 
 /** Where the command-line tool prints: the standard output and the standard error of its process, line by line. */
@@ -30,12 +35,29 @@ export function run(args: readonly string[], output: Output): number {
   return 0;
 }
 
-/** One line per Feature: its short name and its Feature status, in two columns. */
+/**
+ * One line per Feature: its short name and its Feature status, in two columns. Under it, one line
+ * per Ticket of the Feature.
+ */
 function statusLines(snapshot: ProjectSnapshot): string[] {
   const width = Math.max(0, ...snapshot.features.map((feature) => feature.name.length));
-  return snapshot.features.map(
-    (feature) =>
-      `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}`,
+  return snapshot.features.flatMap((feature) => [
+    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}`,
+    ...ticketLines(feature),
+  ]);
+}
+
+/** One line per Ticket of the Feature: its Ticket ID, its Ticket status and its title, in three columns. */
+function ticketLines(feature: Feature): string[] {
+  const rows = feature.tickets.map((ticket) => ({
+    id: ticket.id,
+    status: TICKET_STATUS_NAMES[ticket.status],
+    title: ticket.title,
+  }));
+  const idWidth = Math.max(0, ...rows.map((row) => row.id.length));
+  const statusWidth = Math.max(0, ...rows.map((row) => row.status.length));
+  return rows.map(
+    (row) => `  ${row.id.padEnd(idWidth)}  ${row.status.padEnd(statusWidth)}  ${row.title}`,
   );
 }
 

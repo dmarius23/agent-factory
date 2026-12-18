@@ -2,7 +2,9 @@ import { parseArtifact } from '../conventions/index.js';
 import type { ArtifactKind, ParsedArtifact, ProjectConfiguration } from '../conventions/index.js';
 import type { Sources, TrackerFacts } from './facts.js';
 import { featureStatusOf } from './feature-status.js';
-import type { Feature, ProjectSnapshot, SnapshotProblem, Ticket } from './snapshot.js';
+import type { Feature, ProjectSnapshot, Ticket } from './snapshot.js';
+import { ticketStatusRules } from './ticket-status.js';
+import type { TicketStatusOf } from './ticket-status.js';
 
 /** What the project snapshot is built from. */
 export interface ProjectSnapshotInput {
@@ -20,21 +22,26 @@ type ReadArtifact = (text: string, kind: ArtifactKind, link: string) => ParsedAr
  * between calls, changes nothing it is given, and gives the same snapshot for the same facts.
  */
 export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapshot {
-  const { tracker, specStore, approvals } = input.sources;
-  const problems: SnapshotProblem[] = [];
+  const { tracker, specStore, approvals, code } = input.sources;
+  const problems: ProjectSnapshot['problems'] = [];
   const read: ReadArtifact = (text, kind, link) => {
     const parsed = parseArtifact(text, kind);
     problems.push(...parsed.problems.map((problem) => ({ ...problem, link })));
     return parsed;
   };
 
+  const { statusOf, problemsOfTheWork } = ticketStatusRules(input.configuration, code);
   const records = tracker.features.flatMap((facts) => {
     const id = read(facts.record, 'feature-record', facts.link).ids.find(
       (found) => found.kind === 'feature',
     );
     return id === undefined ? [] : [{ name: id.id, facts }];
   });
-  const tickets = ticketsByFeature(tracker, read);
+  const tickets = ticketsByFeature(tracker, read, (id, facts) => {
+    const standing = statusOf(id, facts);
+    problems.push(...standing.problems);
+    return standing;
+  });
   const withOpenQuestion = featuresWithAnOpenQuestion(tracker, read);
 
   const features = records.map(({ name, facts }): Feature => {
@@ -52,17 +59,23 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
       link: facts.link,
     };
   });
+  problems.push(...problemsOfTheWork);
   return { features, problems, builtAt: input.now.toISOString() };
 }
 
 /** The Tickets of each Feature, by the short name that the Ticket ID names. */
-function ticketsByFeature(tracker: TrackerFacts, read: ReadArtifact): Map<string, Ticket[]> {
+function ticketsByFeature(
+  tracker: TrackerFacts,
+  read: ReadArtifact,
+  statusOf: TicketStatusOf,
+): Map<string, Ticket[]> {
   const tickets = new Map<string, Ticket[]>();
   for (const facts of tracker.tickets) {
     const id = read(facts.text, 'ticket', facts.link).ids.find((found) => found.kind === 'ticket');
     if (id === undefined) continue;
     const ofFeature = tickets.get(id.feature) ?? [];
-    ofFeature.push({ id: id.id, title: facts.title, link: facts.link });
+    const { status } = statusOf(id.id, facts);
+    ofFeature.push({ id: id.id, title: facts.title, status, link: facts.link });
     tickets.set(id.feature, ofFeature);
   }
   return tickets;

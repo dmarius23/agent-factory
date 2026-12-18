@@ -11,7 +11,10 @@ export function sampleProject(): InventedProject {
     .feature('customers', {
       title: 'Customer accounts',
       spec: 'approved',
-      tickets: [{ title: 'Register a customer' }, { title: 'Let a customer sign in' }],
+      tickets: [
+        { title: 'Register a customer' },
+        { title: 'Let a customer sign in', status: 'Draft' },
+      ],
     })
     .feature('catalogue', { title: 'Product catalogue', spec: 'approved' })
     .feature('payments', { title: 'Invoices and payments', spec: 'submitted' })
