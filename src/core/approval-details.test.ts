@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildProjectSnapshot, inventProject } from './index.js';
-import type { Feature, InventedFeature, ProjectSnapshot } from './index.js';
+import type { Feature, InventedFeature, InventedTicket, ProjectSnapshot } from './index.js';
 
 const now = new Date('2026-12-18T09:30:00Z');
+
+/** The Tickets of a Feature whose breakdown is approved: without one, the approved breakdown is itself a problem. */
+const oneTicket: InventedTicket[] = [{ title: 'Send an invoice' }];
 
 /** The snapshot of a project that has only the Feature `payments`. */
 function snapshotOf(payments: InventedFeature): ProjectSnapshot {
@@ -116,11 +119,11 @@ describe('the approval of the breakdown of a Feature', () => {
   const specsAfterTheBreakdownWasApproved: { spec: string; payments: InventedFeature }[] = [
     {
       spec: 'was edited afterwards',
-      payments: { spec: 'approved-then-edited', breakdown: 'approved' },
+      payments: { spec: 'approved-then-edited', breakdown: 'approved', tickets: oneTicket },
     },
     {
       spec: 'was edited afterwards and approved again',
-      payments: { spec: 'approved-again', breakdown: 'approved' },
+      payments: { spec: 'approved-again', breakdown: 'approved', tickets: oneTicket },
     },
   ];
 
@@ -180,8 +183,12 @@ describe('an approval by a person who is not among the approvers of the Project 
 
   it('is reported as a problem of the breakdown approval', () => {
     expect(
-      snapshotOf({ spec: 'approved', breakdown: 'approved', breakdownApprovedBy: danIlie })
-        .problems,
+      snapshotOf({
+        spec: 'approved',
+        breakdown: 'approved',
+        tickets: oneTicket,
+        breakdownApprovedBy: danIlie,
+      }).problems,
     ).toEqual([
       {
         code: 'breakdown-approver-not-listed',
@@ -204,7 +211,7 @@ describe('an approval by a person who is not among the approvers of the Project 
 
   it('is reported for the breakdown when the person may approve Specs only', () => {
     const project = inventProject()
-      .feature('payments', { spec: 'approved', breakdown: 'approved' })
+      .feature('payments', { spec: 'approved', breakdown: 'approved', tickets: oneTicket })
       .build();
     project.configuration.breakdownApprovers = [{ name: 'Ion Radu', gitHostAccount: 'ionradu' }];
 
@@ -229,6 +236,7 @@ describe('an approval by a person who is among the approvers of the Project conf
         spec: 'approved',
         specApprovedBy: anaPop,
         breakdown: 'approved',
+        tickets: oneTicket,
         breakdownApprovedBy: anaPop,
       }).problems,
     ).toEqual([]);
@@ -238,7 +246,7 @@ describe('an approval by a person who is among the approvers of the Project conf
 describe('an approval in a project whose Project configuration gives no list of approvers', () => {
   it('is not reported, because nobody can say whether the person is on the list', () => {
     const project = inventProject()
-      .feature('payments', { spec: 'approved', breakdown: 'approved' })
+      .feature('payments', { spec: 'approved', breakdown: 'approved', tickets: oneTicket })
       .build();
     delete project.configuration.specApprovers;
     delete project.configuration.breakdownApprovers;

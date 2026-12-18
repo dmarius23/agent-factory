@@ -32,9 +32,10 @@ export function run(args: readonly string[], output: Output): number {
     return 2;
   }
   const snapshot = buildProjectSnapshot({ ...sampleProject(), now: new Date() });
-  const feature = snapshot.features.find((candidate) => candidate.name === featureName);
+  const everyFeature = [...snapshot.features, ...snapshot.droppedFeatures];
+  const feature = everyFeature.find((candidate) => candidate.name === featureName);
   if (featureName !== undefined && feature === undefined) {
-    const names = snapshot.features.map((candidate) => candidate.name).join(', ');
+    const names = everyFeature.map((candidate) => candidate.name).join(', ');
     output.printError(
       `"${featureName}" is not a Feature of the project. Its Features are: ${names}.`,
     );
@@ -43,21 +44,33 @@ export function run(args: readonly string[], output: Output): number {
   output.print('Sample project: invented data that ships with agent-factory.');
   output.print('');
   if (feature !== undefined) {
-    statusLines({ ...snapshot, features: [feature] }).forEach(output.print);
+    statusLines([feature], feature.name.length).forEach(output.print);
     approvalLines(feature).forEach(output.print);
     return 0;
   }
-  statusLines(snapshot).forEach(output.print);
+  projectLines(snapshot).forEach(output.print);
   return 0;
 }
 
+/** The Features of the project, and apart from them, under a line of their own, the Dropped Features. */
+function projectLines(snapshot: ProjectSnapshot): string[] {
+  const { features, droppedFeatures } = snapshot;
+  const width = Math.max(0, ...[...features, ...droppedFeatures].map(({ name }) => name.length));
+  if (droppedFeatures.length === 0) return statusLines(features, width);
+  return [
+    ...statusLines(features, width),
+    '',
+    'Dropped, left out of every count:',
+    ...statusLines(droppedFeatures, width),
+  ];
+}
+
 /**
- * One line per Feature: its short name and its Feature status, in two columns. Under it, one line
- * per Ticket of the Feature.
+ * One line per Feature: its short name and its Feature status, in two columns, the first as wide
+ * as given. Under it, one line per Ticket of the Feature.
  */
-function statusLines(snapshot: ProjectSnapshot): string[] {
-  const width = Math.max(0, ...snapshot.features.map((feature) => feature.name.length));
-  return snapshot.features.flatMap((feature) => [
+function statusLines(features: readonly Feature[], width: number): string[] {
+  return features.flatMap((feature) => [
     `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}`,
     ...ticketLines(feature),
   ]);
@@ -77,8 +90,16 @@ function ticketLines(feature: Feature): string[] {
   );
 }
 
-/** What stands beside the Feature status: for a breakdown that waits for approval, whether its Tickets exist. */
+/**
+ * What stands beside the Feature status: for a breakdown that waits for approval, whether its
+ * Tickets exist; once the breakdown is approved, how many of the Tickets are done, not counting
+ * those closed as wontfix. Nothing for a Dropped Feature, which is left out of every count.
+ */
 function note(feature: Feature): string {
-  if (feature.status !== 'breakdown-awaiting-approval') return '';
-  return feature.tickets.length > 0 ? ' (Tickets exist)' : ' (no Tickets yet)';
+  if (feature.status === 'dropped') return '';
+  if (feature.status === 'breakdown-awaiting-approval') {
+    return feature.tickets.length > 0 ? ' (Tickets exist)' : ' (no Tickets yet)';
+  }
+  if (feature.breakdownApproval === undefined) return '';
+  return ` (${feature.ticketsDone} of ${feature.ticketsTotal} Tickets done)`;
 }

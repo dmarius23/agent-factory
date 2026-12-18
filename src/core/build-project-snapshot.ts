@@ -2,7 +2,7 @@ import { parseArtifact } from '../conventions/index.js';
 import type { ArtifactKind, ParsedArtifact, ProjectConfiguration } from '../conventions/index.js';
 import { approvalsOf } from './approvals.js';
 import type { Sources, TrackerFacts } from './facts.js';
-import { featureStatusOf } from './feature-status.js';
+import { approvedBreakdownProblems, featureStatusOf, ticketsDoneOf } from './feature-status.js';
 import type { Feature, ProjectSnapshot, Ticket } from './snapshot.js';
 import { ticketStatusRules } from './ticket-status.js';
 import type { TicketStatusOf } from './ticket-status.js';
@@ -46,6 +46,8 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   const withOpenQuestion = featuresWithAnOpenQuestion(tracker, read);
 
   const features = records.map(({ name, facts }): Feature => {
+    const ticketsOfFeature = tickets.get(name) ?? [];
+    const ticketStatuses = ticketsOfFeature.map((ticket) => ticket.status);
     const approved = approvals.features.find((entry) => entry.feature === name);
     const spec = specStore.specs.find((entry) => entry.feature === name);
     const { approvals: featureApprovals, problems: approvalProblems } = approvalsOf({
@@ -55,22 +57,39 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
       configuration: input.configuration,
     });
     problems.push(...approvalProblems);
+    problems.push(
+      ...approvedBreakdownProblems({
+        feature: name,
+        dropped: facts.dropped,
+        breakdownApproval: featureApprovals.breakdownApproval,
+        tickets: ticketsOfFeature,
+      }),
+    );
     return {
       name,
       title: facts.title,
       status: featureStatusOf({
+        dropped: facts.dropped,
         questionOpen: withOpenQuestion.has(name),
         specExists: spec !== undefined,
         specSubmitted: approved?.specSubmitted !== undefined,
         specApproved: featureApprovals.specApproval?.ofCurrentVersion === true,
+        breakdownApproved: featureApprovals.breakdownApproval !== undefined,
+        ticketStatuses,
       }),
-      tickets: tickets.get(name) ?? [],
+      tickets: ticketsOfFeature,
+      ...ticketsDoneOf(ticketStatuses),
       ...featureApprovals,
       link: facts.link,
     };
   });
   problems.push(...problemsOfTheWork);
-  return { features, problems, builtAt: input.now.toISOString() };
+  return {
+    features: features.filter((feature) => feature.status !== 'dropped'),
+    droppedFeatures: features.filter((feature) => feature.status === 'dropped'),
+    problems,
+    builtAt: input.now.toISOString(),
+  };
 }
 
 /** The Tickets of each Feature, by the short name that the Ticket ID names. */

@@ -1,13 +1,23 @@
 import type { Problem, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
+import type { FeatureStatusProblem } from './feature-status.js';
 import type { TicketStatusProblem } from './ticket-status.js';
 
-/** Where a Feature stands, worked out from its Questions, its Spec and its Tickets. */
+/**
+ * Where a Feature stands, worked out from its Questions, its Spec and its Tickets. Unknown when a
+ * fact that its row needs is missing: it is never a guess.
+ */
 export type FeatureStatus =
   | 'needs-info'
   | 'spec-in-progress'
   | 'spec-awaiting-approval'
-  | 'breakdown-awaiting-approval';
+  | 'breakdown-awaiting-approval'
+  | 'ready'
+  | 'in-build'
+  | 'in-review'
+  | 'shipped'
+  | 'dropped'
+  | 'unknown';
 
 /** One Ticket in the project snapshot. */
 export interface Ticket {
@@ -30,6 +40,10 @@ export interface Feature {
   status: FeatureStatus;
   /** The Tickets of the Feature, in the order the Tracker gives them. Empty while none exist yet. */
   tickets: Ticket[];
+  /** How many of its Tickets are done. */
+  ticketsDone: number;
+  /** How many Tickets it has, not counting those closed as wontfix. */
+  ticketsTotal: number;
   /**
    * The approval of the current version of the Spec. When the Spec was edited after its last
    * approval, that last approval, which says which version was approved. Left out while the Spec
@@ -74,14 +88,19 @@ export interface RuleProblem<Code extends string> {
  * on the way, worked out from the facts of the sources at one moment. Nothing of it is stored.
  */
 export interface ProjectSnapshot {
-  /** The Features, in the order the Tracker gives them. */
+  /** The Features, in the order the Tracker gives them. A Dropped Feature is not among them. */
   features: Feature[];
   /**
-   * Every problem found on the way: those of the text of the Features first, then of the Tickets,
-   * then of the Questions, then those of the approvals, Feature by Feature, then those of the work
-   * in git.
+   * The Dropped Features, in the order the Tracker gives them. They are listed apart so that every
+   * count over the Features leaves them out.
    */
-  problems: (SnapshotProblem | TicketStatusProblem | ApprovalProblem)[];
+  droppedFeatures: Feature[];
+  /**
+   * Every problem found on the way: those of the text of the Features first, then of the Tickets,
+   * then of the Questions, then those of the approvals and of an approved breakdown with no
+   * Tickets, Feature by Feature, then those of the work in git.
+   */
+  problems: (SnapshotProblem | TicketStatusProblem | ApprovalProblem | FeatureStatusProblem)[];
   /** The time the snapshot was built: the current time that was passed in, as ISO 8601 in UTC. */
   builtAt: string;
 }

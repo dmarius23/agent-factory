@@ -59,7 +59,7 @@ describe('agent-factory status <feature>', () => {
     expect(exitCode).toBe(2);
     expect(printed).toEqual([]);
     expect(errors).toEqual([
-      '"paymnts" is not a Feature of the project. Its Features are: customers, catalogue, payments, shipping, returns, loyalty.',
+      '"paymnts" is not a Feature of the project. Its Features are: customers, catalogue, payments, shipping, returns, loyalty, search, basket, checkout, reviews, vouchers.',
     ]);
   });
 });

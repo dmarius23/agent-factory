@@ -162,9 +162,12 @@ describe('building the project snapshot only computes', () => {
           title: 'Customers',
           status: 'spec-in-progress',
           tickets: [],
+          ticketsDone: 0,
+          ticketsTotal: 0,
           link: 'https://example.atlassian.net/browse/SHOP-1',
         },
       ],
+      droppedFeatures: [],
       problems: [],
       builtAt: '2026-12-18T09:30:00.000Z',
     });
