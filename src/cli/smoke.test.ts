@@ -32,6 +32,7 @@ describe('agent-factory status', () => {
       'payments   Spec awaiting approval',
       'shipping   Needs info',
       'returns    Spec in progress',
+      'loyalty    Spec awaiting approval',
     ]);
   });
 });
@@ -47,8 +48,9 @@ describe('agent-factory with a command it does not know', () => {
     expect(printed).toEqual([]);
     expect(errors).toEqual([
       firstLine,
-      'Usage: agent-factory status',
-      '  status  Print every Feature with its Feature status.',
+      'Usage: agent-factory status [feature]',
+      '  status            Print every Feature with its Feature status.',
+      '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when.',
     ]);
   });
 });

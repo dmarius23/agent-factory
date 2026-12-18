@@ -1,7 +1,7 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { ArtifactKind, ProjectConfiguration, TicketStatus } from '../conventions/index.js';
 import type { CodeFacts, TicketFacts } from './facts.js';
-import type { SnapshotProblem, Ticket } from './snapshot.js';
+import type { RuleProblem, SnapshotProblem, Ticket } from './snapshot.js';
 
 /** The name of each Ticket status as people read it, in the words of the glossary. */
 export const TICKET_STATUS_NAMES: Readonly<Record<Ticket['status'], string>> = {
@@ -16,21 +16,13 @@ export const TICKET_STATUS_NAMES: Readonly<Record<Ticket['status'], string>> = {
   unknown: 'Unknown',
 };
 
-/** Something that is wrong with the Ticket status of one Ticket. */
-export interface TicketStatusProblem {
-  /** Stable across versions, so that callers can filter and count by it. */
-  code:
-    | 'ticket-status-name-unknown'
-    | 'ticket-status-differs-from-git'
-    | 'work-cites-wontfix-ticket';
-  severity: 'error' | 'warning';
-  /** The Ticket ID of the Ticket the problem is about. */
-  artifact: string;
-  /** Says what is wrong and how to fix it. */
-  message: string;
-  /** The link of the Ticket in the Tracker. */
-  link: string;
-}
+/**
+ * Something that is wrong with the Ticket status of one Ticket. Its artifact is the Ticket ID, its
+ * link the link of the Ticket in the Tracker.
+ */
+export type TicketStatusProblem = RuleProblem<
+  'ticket-status-name-unknown' | 'ticket-status-differs-from-git' | 'work-cites-wontfix-ticket'
+>;
 
 /** Where one Ticket stands, and what is wrong with it. */
 export interface TicketStanding {

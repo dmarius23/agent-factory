@@ -5,6 +5,7 @@ import {
   TICKET_STATUS_NAMES,
 } from '../core/index.js';
 import type { Feature, ProjectSnapshot } from '../core/index.js';
+import { approvalLines } from './approval-lines.js';
 
 /** Where the command-line tool prints: the standard output and the standard error of its process, line by line. */
 export interface Output {
@@ -13,24 +14,39 @@ export interface Output {
 }
 
 const USAGE = [
-  'Usage: agent-factory status',
-  '  status  Print every Feature with its Feature status.',
+  'Usage: agent-factory status [feature]',
+  '  status            Print every Feature with its Feature status.',
+  '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when.',
 ];
 
 /**
  * Runs `agent-factory <args>` and returns its exit code: 0 when all is well, 2 when the tool could
- * not run. Until real stores can be read, it runs on the sample project.
+ * not run, which includes a name that no Feature has. Until real stores can be read, it runs on
+ * the sample project.
  */
 export function run(args: readonly string[], output: Output): number {
-  const [command] = args;
+  const [command, featureName] = args;
   if (command !== 'status') {
     output.printError(command === undefined ? 'Name a command.' : `"${command}" is not a command.`);
     USAGE.forEach(output.printError);
     return 2;
   }
   const snapshot = buildProjectSnapshot({ ...sampleProject(), now: new Date() });
+  const feature = snapshot.features.find((candidate) => candidate.name === featureName);
+  if (featureName !== undefined && feature === undefined) {
+    const names = snapshot.features.map((candidate) => candidate.name).join(', ');
+    output.printError(
+      `"${featureName}" is not a Feature of the project. Its Features are: ${names}.`,
+    );
+    return 2;
+  }
   output.print('Sample project: invented data that ships with agent-factory.');
   output.print('');
+  if (feature !== undefined) {
+    statusLines({ ...snapshot, features: [feature] }).forEach(output.print);
+    approvalLines(feature).forEach(output.print);
+    return 0;
+  }
   statusLines(snapshot).forEach(output.print);
   return 0;
 }

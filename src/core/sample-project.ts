@@ -24,5 +24,6 @@ export function sampleProject(): InventedProject {
       questions: [{ open: true }],
     })
     .feature('returns', { title: 'Returns and refunds' })
+    .feature('loyalty', { title: 'Loyalty points', spec: 'approved-then-edited' })
     .build();
 }

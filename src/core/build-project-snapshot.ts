@@ -1,5 +1,6 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { ArtifactKind, ParsedArtifact, ProjectConfiguration } from '../conventions/index.js';
+import { approvalsOf } from './approvals.js';
 import type { Sources, TrackerFacts } from './facts.js';
 import { featureStatusOf } from './feature-status.js';
 import type { Feature, ProjectSnapshot, Ticket } from './snapshot.js';
@@ -46,16 +47,25 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
 
   const features = records.map(({ name, facts }): Feature => {
     const approved = approvals.features.find((entry) => entry.feature === name);
+    const spec = specStore.specs.find((entry) => entry.feature === name);
+    const { approvals: featureApprovals, problems: approvalProblems } = approvalsOf({
+      feature: name,
+      spec,
+      approvals: approved,
+      configuration: input.configuration,
+    });
+    problems.push(...approvalProblems);
     return {
       name,
       title: facts.title,
       status: featureStatusOf({
         questionOpen: withOpenQuestion.has(name),
-        specExists: specStore.specs.some((spec) => spec.feature === name),
+        specExists: spec !== undefined,
         specSubmitted: approved?.specSubmitted !== undefined,
-        specApproved: approved !== undefined && approved.specApprovals.length > 0,
+        specApproved: featureApprovals.specApproval?.ofCurrentVersion === true,
       }),
       tickets: tickets.get(name) ?? [],
+      ...featureApprovals,
       link: facts.link,
     };
   });
