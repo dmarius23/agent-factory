@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Agent Factory"
+  short_description: "Add conventions and configuration to a repo"
+policy:
+  allow_implicit_invocation: false
