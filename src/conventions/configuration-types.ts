@@ -1,0 +1,128 @@
+import type { Problem } from './types.js';
+
+/** The files in `docs/agents/` that carry the Project configuration, as paths from the root of the repository. */
+export type ConfigurationFile =
+  | 'docs/agents/issue-tracker.md'
+  | 'docs/agents/triage-labels.md'
+  | 'docs/agents/agent-factory.md';
+
+/** The text of each file that carries the Project configuration. The caller reads the files. */
+export interface ProjectConfigurationFiles {
+  /** `docs/agents/issue-tracker.md`, which the framework's setup wrote: the Tracker, the Spec store and the code. */
+  issueTracker: string;
+  /** `docs/agents/triage-labels.md`, which the framework's setup wrote: the Tracker's names for the Ticket statuses. */
+  triageLabels: string;
+  /** `docs/agents/agent-factory.md`, the file of the extension: the approvers and who may move a Ticket. */
+  agentFactory: string;
+}
+
+/** Where a Project keeps its Features, Tickets and Questions. */
+export type Tracker =
+  | {
+      kind: 'jira';
+      /** The address of the Jira site, such as `example.atlassian.net`. */
+      site: string;
+      /** The key of the Jira project, such as `AF`. */
+      project: string;
+    }
+  | {
+      kind: 'github-issues';
+      /** The repository whose issues are the Tracker, as owner and name, such as `acme/shop`. */
+      repository: string;
+    }
+  | {
+      kind: 'local-markdown';
+      /** The folder with one folder per Feature, as the framework lays it out, such as `.scratch`. */
+      folder: string;
+    };
+
+/** Where a Project keeps its Specs and its list of Requirements. */
+export type SpecStore =
+  | {
+      kind: 'confluence';
+      /** The address of the Confluence site, such as `example.atlassian.net`. */
+      site: string;
+      /** The key of the space. */
+      space: string;
+      /** The ID of the page under which the Specs are, one page per Feature. */
+      parentPage: string;
+      /** The ID of the page with the list of Requirements, when the Project has one. */
+      requirementsPage?: string;
+    }
+  | {
+      kind: 'repository-files';
+      /** The folder with the Specs, one markdown file per Feature, such as `docs/specs`. */
+      folder: string;
+      /** The file with the list of Requirements, when the Project has one. */
+      requirementsFile?: string;
+    };
+
+/** Where a Project keeps its code. */
+export interface CodeStore {
+  gitHost: 'github';
+  /** The repository as owner and name, such as `acme/shop`. */
+  repository: string;
+  defaultBranch: string;
+}
+
+/**
+ * A Ticket status: one of the triage roles of the framework, then in build, in review and done as
+ * seen in the repository.
+ */
+export type TicketStatus =
+  | 'needs-triage'
+  | 'needs-info'
+  | 'ready-for-agent'
+  | 'ready-for-human'
+  | 'wontfix'
+  | 'in-build'
+  | 'in-review'
+  | 'done';
+
+/**
+ * A person the Project configuration lists, with at least one account, so that an approval found
+ * in the Tracker or on the git host can be matched to the list.
+ */
+export interface Person {
+  /** The name to show. */
+  name: string;
+  /** The account the person uses in the Tracker. */
+  trackerAccount?: string;
+  /** The account the person uses on the git host. */
+  gitHostAccount?: string;
+}
+
+/**
+ * The Project configuration as far as it could be read. A part is left out when its file has no
+ * readable block, or when a key it is read from is missing or wrong; the problems say which.
+ */
+export interface ProjectConfiguration {
+  tracker?: Tracker;
+  specStore?: SpecStore;
+  code?: CodeStore;
+  /** The name the Tracker uses for each Ticket status. */
+  ticketStatusNames?: Record<TicketStatus, string>;
+  /** Who may approve Specs. */
+  specApprovers?: Person[];
+  /** Who may approve Ticket breakdowns. */
+  breakdownApprovers?: Person[];
+  /** Who may move a Ticket from one Ticket status to another. */
+  ticketMovers?: Person[];
+}
+
+/** Something that is wrong in the Project configuration. Its place is the place in its file. */
+export interface ConfigurationProblem extends Problem {
+  file: ConfigurationFile;
+  /**
+   * The key the problem is about, from the top of the block down, such as `tracker.site`. The
+   * people of a list are counted from 1, as lines are: `spec-approvers[2].name`. Left out when
+   * the problem is about the block as a whole.
+   */
+  key?: string;
+}
+
+export interface ParsedProjectConfiguration {
+  configuration: ProjectConfiguration;
+  /** The problems of all files, file by file, each file's in the order they stand in it. */
+  problems: ConfigurationProblem[];
+}
