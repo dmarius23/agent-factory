@@ -1,17 +1,37 @@
 import { LIST_MARKER, placeOf } from './text-positions.js';
-import type { ArtifactText, Place, Problem, ProblemCode } from './types.js';
+import type {
+  ArtifactFindings,
+  ArtifactKind,
+  ArtifactText,
+  Place,
+  Problem,
+  ProblemCode,
+} from './types.js';
 
-/** A kind of line that links artifacts, as the reader of that line describes it. */
-export interface LinkingLineForm {
+/**
+ * A kind of linking line: a line of text that is written as a key, a colon, a space and the
+ * targets. `Traces to:` and `Depends on:` are two, and other features register more.
+ */
+export interface LineForm {
   /** The key as it has to be written, such as `Traces to`. */
   key: string;
-  /** How the targets are written, for the messages of problems. */
-  targetsForm: string;
+  /** The kinds of artifact the line is read on. */
+  artifacts: readonly ArtifactKind[];
+  /** How the value is written, for the messages of problems. */
+  valueForm: string;
+  /** What stands between two targets. With `none`, the whole value is one target. */
+  separator: TargetSeparator;
   /** Whether the text can only be meant as a target of this line. It tells a near miss from ordinary text. */
   looksLikeATarget: (written: string) => boolean;
+  /** Whether the line is a problem when it stands on a kind of artifact it is not read on. */
+  problemElsewhere: boolean;
+  /** Turns the lines found on one artifact into what the parser returns for them. */
+  read: (lines: readonly LinkingLine[], text: ArtifactText, kind: ArtifactKind) => ArtifactFindings;
 }
 
-/** A linking line as it is found in the text, with each target between its commas. */
+export type TargetSeparator = ',' | ';' | 'none';
+
+/** A linking line as it is found in the text, with each of its targets. */
 export interface LinkingLine {
   /** The targets as they are written, each without the space around it. An empty one is left out. */
   targets: WrittenTarget[];
@@ -27,53 +47,111 @@ export interface WrittenTarget {
 const BEFORE_THE_KEY = new RegExp(`^[ \\t]*(?:${LIST_MARKER})?`);
 
 /**
- * Finds the linking lines of one form. A linking line stands at the start of a line of text,
- * written as the key, a colon, a space and the targets, with commas between them. It is looked for
- * in the readable text, so a line inside code is not found, and its targets are taken as they are
- * written. Text that looks like the line but is not written as one is reported.
+ * Reads the linking lines of an artifact. A linking line stands at the start of a line of text. It
+ * is looked for in the readable text, so a line inside code is not found, and its targets are taken
+ * as they are written. Text that looks like a line of this kind of artifact but is not written as
+ * one is reported.
  */
-export function findLinkingLines(
-  { written: text, readable }: ArtifactText,
-  form: LinkingLineForm,
-): { lines: LinkingLine[]; problems: Problem[] } {
-  const exactly = new RegExp(`^${form.key}:(?:[ \\t\\u00a0]|$)`);
-  const lines: LinkingLine[] = [];
+export function readLinkingLines(
+  text: ArtifactText,
+  kind: ArtifactKind,
+  forms: readonly LineForm[],
+): ArtifactFindings {
+  const { written, readable } = text;
+  const formsHere = forms.filter((form) => form.artifacts.includes(kind));
+  const found = new Map<LineForm, LinkingLine[]>();
   const problems: Problem[] = [];
   let lineStart = 0;
   for (const lineOfText of readable.split('\n')) {
     const keyStart = lineStart + (BEFORE_THE_KEY.exec(lineOfText)?.[0].length ?? 0);
     const lineEnd = lineStart + lineOfText.trimEnd().length;
     const fromKey = readable.slice(keyStart, lineEnd);
-    if (exactly.test(fromKey)) {
-      const { targets, missing } = splitTargets(text, keyStart + form.key.length + 1, lineEnd);
-      lines.push({ targets, place: placeOf(text, keyStart, lineEnd - keyStart) });
+    const form = formsHere.find((candidate) => opensWithTheKey(fromKey, candidate));
+    if (form !== undefined) {
+      const targetsStart = keyStart + form.key.length + 1;
+      const { targets, missing } = splitTargets(written, targetsStart, lineEnd, form.separator);
+      const line = { targets, place: placeOf(written, keyStart, lineEnd - keyStart) };
+      found.set(form, [...(found.get(form) ?? []), line]);
       problems.push(...missing.map((place) => targetMissing(form, place)));
     } else {
-      const nearMiss = findNearMiss(fromKey, form);
-      if (nearMiss !== undefined) {
-        problems.push({
-          code: nearMiss.code,
-          severity: 'warning',
-          message: `"${nearMiss.written}" looks like the line "${form.key}:", ${WHAT_IS_WRONG[nearMiss.code]}. Write the line as "${form.key}: ${form.targetsForm}".`,
-          place: placeOf(text, keyStart, nearMiss.written.length),
-        });
+      const formElsewhere = forms.find((candidate) => opensWithTheKey(fromKey, candidate));
+      if (formElsewhere === undefined) {
+        problems.push(...nearMissProblems(fromKey, formsHere, placeOf(written, keyStart, 0)));
+      } else if (formElsewhere.problemElsewhere) {
+        const place = placeOf(written, keyStart, lineEnd - keyStart);
+        problems.push(onWrongArtifact(formElsewhere, kind, place));
       }
     }
     lineStart += lineOfText.length + 1;
   }
-  return { lines, problems };
+  const read = [...found].map(([form, lines]) => form.read(lines, text, kind));
+  return {
+    lines: read.flatMap((findings) => findings.lines ?? []),
+    problems: [...problems, ...read.flatMap((findings) => findings.problems ?? [])],
+  };
 }
 
-/** Splits what follows the colon at its commas. A target with nothing in it is reported as missing. */
+/** Whether the text opens with the key of the form, written exactly, its colon and a space or nothing. */
+function opensWithTheKey(fromKey: string, { key }: LineForm): boolean {
+  return new RegExp(`^${key}:(?:[ \\t\\u00a0]|$)`).test(fromKey);
+}
+
+/** Where a line stands when it stands on an artifact of each kind, as the messages say it. */
+const WHERE: Record<ArtifactKind, string> = {
+  'feature-record': 'on a Feature record',
+  spec: 'in a Spec',
+  ticket: 'on a Ticket',
+  question: 'on a Question',
+  'requirements-list': 'in the requirements list',
+  'commit-message': 'in a commit message',
+  'branch-name': 'in a branch name',
+  'pull-request-title': 'in a pull request title',
+};
+
+function onWrongArtifact({ key, artifacts }: LineForm, kind: ArtifactKind, place: Place): Problem {
+  const whereItBelongs = artifacts.map((artifact) => WHERE[artifact]);
+  const last = whereItBelongs.pop() ?? 'nowhere';
+  const allPlaces = whereItBelongs.length === 0 ? last : `${whereItBelongs.join(', ')} or ${last}`;
+  return {
+    code: 'line-on-wrong-artifact',
+    severity: 'error',
+    message: `The line "${key}:" is not read ${WHERE[kind]}. Write it ${allPlaces}, or remove it here.`,
+    place,
+  };
+}
+
+/** The first near miss of one of the forms, as a problem at the place where the key would start. */
+function nearMissProblems(fromKey: string, forms: readonly LineForm[], start: Place): Problem[] {
+  for (const form of forms) {
+    const nearMiss = findNearMiss(fromKey, form);
+    if (nearMiss !== undefined) {
+      return [
+        {
+          code: nearMiss.code,
+          severity: 'warning',
+          message: `"${nearMiss.written}" looks like the line "${form.key}:", ${WHAT_IS_WRONG[nearMiss.code]}. Write the line as "${form.key}: ${form.valueForm}".`,
+          place: { ...start, length: nearMiss.written.length },
+        },
+      ];
+    }
+  }
+  return [];
+}
+
+/**
+ * Splits what follows the colon at the separator of the form. A target with nothing in it is
+ * reported as missing.
+ */
 function splitTargets(
   text: string,
   start: number,
   end: number,
+  separator: TargetSeparator,
 ): { targets: WrittenTarget[]; missing: Place[] } {
   const targets: WrittenTarget[] = [];
   const missing: Place[] = [];
   let slotStart = start;
-  for (const slot of text.slice(start, end).split(',')) {
+  for (const slot of splitAt(separator, text.slice(start, end))) {
     const written = slot.trim();
     if (written === '') {
       missing.push(placeOf(text, slotStart, 0));
@@ -86,11 +164,15 @@ function splitTargets(
   return { targets, missing };
 }
 
-function targetMissing({ key, targetsForm }: LinkingLineForm, place: Place): Problem {
+function splitAt(separator: TargetSeparator, value: string): string[] {
+  return separator === 'none' ? [value] : value.split(separator);
+}
+
+function targetMissing({ key, valueForm }: LineForm, place: Place): Problem {
   return {
     code: 'line-target-missing',
     severity: 'error',
-    message: `A target is missing on this "${key}:" line. Write the line as "${key}: ${targetsForm}", or remove it.`,
+    message: `A target is missing on this "${key}:" line. Write the line as "${key}: ${valueForm}", or remove it.`,
     place,
   };
 }
@@ -128,10 +210,10 @@ const BEFORE_THE_COLON = /^([A-Za-z][A-Za-z _-]*):(.*)$/;
  * Judges text that does not open with the key written exactly. A misspelled key and a missing
  * colon count only when a target follows, so that ordinary text with similar words is left alone.
  */
-function findNearMiss(fromKey: string, form: LinkingLineForm): NearMiss | undefined {
+function findNearMiss(fromKey: string, form: LineForm): NearMiss | undefined {
   const { key } = form;
   const namesATarget = (targets: string): boolean =>
-    targets.split(',').some((target) => form.looksLikeATarget(target.trim()));
+    splitAt(form.separator, targets).some((target) => form.looksLikeATarget(target.trim()));
 
   const emphasised = new RegExp(`^[*_]{1,3}${key}[*_]{0,3}:[*_]{0,3}`).exec(fromKey)?.[0];
   if (emphasised !== undefined) {
@@ -154,8 +236,8 @@ function findNearMiss(fromKey: string, form: LinkingLineForm): NearMiss | undefi
     }
     return undefined;
   }
-  const opensWithTheKey = new RegExp(`^${key}[ \\t]`, 'i').test(fromKey);
-  if (opensWithTheKey && namesATarget(fromKey.slice(key.length))) {
+  const keyWithoutColon = new RegExp(`^${key}[ \\t]`, 'i').test(fromKey);
+  if (keyWithoutColon && namesATarget(fromKey.slice(key.length))) {
     return { code: 'line-colon-missing', written: fromKey.slice(0, key.length) };
   }
   return undefined;

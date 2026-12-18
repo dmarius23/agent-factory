@@ -139,8 +139,58 @@ export interface DependsOnLine {
   place: Place;
 }
 
+/** A target of a line that another feature registered: the text as it is written, which passed the check of the line. */
+export interface RegisteredTarget {
+  value: string;
+  place: Place;
+}
+
+/** A line that another feature registered with the parser, such as `Area:`. */
+export interface RegisteredLine {
+  kind: 'registered';
+  /** The key the line was registered with. */
+  key: string;
+  /** In a Spec: the number of the User story the line stands under, when it stands under one. */
+  userStory?: number;
+  /** The valid targets, in the order they are written. An invalid one is a problem. */
+  targets: RegisteredTarget[];
+  place: Place;
+}
+
 /** A line that links artifacts. */
-export type ArtifactLine = TracesToLine | DependsOnLine;
+export type ArtifactLine = TracesToLine | DependsOnLine | RegisteredLine;
+
+/** How another feature describes a line it registers with the parser. */
+export interface LineDefinition {
+  /** The key as it has to be written, without the colon: one or more words, such as `Area` or `Decided by`. */
+  key: string;
+  /** The kinds of artifact the line may stand on. */
+  artifacts: readonly ArtifactKind[];
+  /** How the value is written, for the messages of problems, such as `<folder>, <folder>`. */
+  valueForm: string;
+  /** What stands between two targets. With `none`, the whole value is one target. */
+  separator: ',' | ';' | 'none';
+  /**
+   * Checks one target. Returns nothing when it is valid. Otherwise returns what is wrong and how
+   * to fix it, as the rest of a sentence that opens with the target in quotes, such as
+   * `is not a folder. Name folders of the repository.`
+   *
+   * The check also tells a near miss from ordinary text: a misspelled key and a missing colon are
+   * reported only when what follows passes the check.
+   */
+  check: (target: string) => string | undefined;
+}
+
+/** A parser that knows the lines of the conventions and the lines registered with it. */
+export interface Parser {
+  /**
+   * Makes the parser read a further line. Throws when the key is not written as a key, or when a
+   * line with that key exists already, whatever its capitals.
+   */
+  registerLine: (definition: LineDefinition) => void;
+  /** Turns the text of an artifact into its IDs, its lines and its problems. */
+  parseArtifact: (text: string, kind: ArtifactKind) => ParsedArtifact;
+}
 
 /** Something that is wrong in the text, in a form the command-line tool and the dashboard show unchanged. */
 export interface Problem {
@@ -164,6 +214,8 @@ export type ProblemCode =
   | 'line-space-missing'
   | 'line-space-before-colon'
   | 'line-target-missing'
+  | 'line-target-invalid'
+  | 'line-on-wrong-artifact'
   | 'traces-to-target-invalid'
   | 'traces-to-without-user-story'
   | 'depends-on-target-invalid'

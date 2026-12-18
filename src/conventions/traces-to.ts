@@ -1,6 +1,5 @@
 import { readNumberedId } from './id-forms.js';
-import { findLinkingLines } from './linking-lines.js';
-import type { LinkingLine, LinkingLineForm } from './linking-lines.js';
+import type { LineForm, LinkingLine } from './linking-lines.js';
 import type {
   ArtifactFindings,
   ArtifactText,
@@ -8,7 +7,7 @@ import type {
   TraceTarget,
   TracesToLine,
 } from './types.js';
-import { findUserStories } from './user-stories.js';
+import { userStoryAboveIn } from './user-stories.js';
 
 /** A target before it is known where it stands. */
 type Unplaced<Target> = Target extends unknown ? Omit<Target, 'place'> : never;
@@ -31,45 +30,39 @@ const UNDER_A_USER_STORY: TargetRule = {
     'is not a Requirement or a legacy entry point. Under a User story, "Traces to:" names Requirements such as "REQ-12" and legacy entry points such as "legacy:GET /invoices".',
 };
 
-const TRACES_TO: LinkingLineForm = {
+/** The `Traces to:` line: on a Ticket and under a User story of a Spec. */
+export const TRACES_TO: LineForm = {
   key: 'Traces to',
-  targetsForm: '<target>, <target>',
+  artifacts: ['ticket', 'spec'],
+  valueForm: '<target>, <target>',
+  separator: ',',
+  problemElsewhere: false,
   looksLikeATarget: (written) =>
     [ON_A_TICKET, UNDER_A_USER_STORY].some((rule) => rule.read(written) !== undefined),
+  read: (lines, text, kind) =>
+    kind === 'spec' ? readTracesToOfSpec(lines, text) : readTracesToOfTicket(lines),
 };
 
 /** Reads the `Traces to:` lines of a Ticket: the User stories the Ticket traces to. */
-export function readTracesToOfTicket(text: ArtifactText): ArtifactFindings {
-  const found = findLinkingLines(text, TRACES_TO);
-  const read = found.lines.map((line) => readTracesTo(line, ON_A_TICKET));
+function readTracesToOfTicket(found: readonly LinkingLine[]): ArtifactFindings {
+  const read = found.map((line) => readTracesTo(line, ON_A_TICKET));
   return {
     lines: read.map(({ line }) => line),
-    problems: [...found.problems, ...read.flatMap(({ problems }) => problems)],
+    problems: read.flatMap(({ problems }) => problems),
   };
 }
 
-const HEADING = /^[ \t]*#{1,6}[ \t]/;
-
 /**
  * Reads the `Traces to:` lines of a Spec: the Requirements and legacy entry points that the User
- * story above each line traces to. A heading ends the User story above it.
+ * story above each line traces to.
  */
-export function readTracesToOfSpec(text: ArtifactText): ArtifactFindings {
-  const found = findLinkingLines(text, TRACES_TO);
-  const userStories = findUserStories(text);
-  const linesOfText = text.readable.split('\n');
+function readTracesToOfSpec(found: readonly LinkingLine[], text: ArtifactText): ArtifactFindings {
+  const userStoryAbove = userStoryAboveIn(text);
   const lines: TracesToLine[] = [];
-  const problems: Problem[] = [...found.problems];
-  for (const line of found.lines) {
-    const userStory = userStories
-      .filter((candidate) => candidate.place.line < line.place.line)
-      .at(-1);
-    const headingBetween =
-      userStory !== undefined &&
-      linesOfText
-        .slice(userStory.place.line, line.place.line - 1)
-        .some((between) => HEADING.test(between));
-    if (userStory === undefined || headingBetween) {
+  const problems: Problem[] = [];
+  for (const line of found) {
+    const userStory = userStoryAbove(line.place);
+    if (userStory === undefined) {
       problems.push({
         code: 'traces-to-without-user-story',
         severity: 'error',
