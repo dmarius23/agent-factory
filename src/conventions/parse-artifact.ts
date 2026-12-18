@@ -1,8 +1,10 @@
 import { readCitedTicketIds } from './cited-ticket-ids.js';
+import { readDependsOn } from './depends-on.js';
 import { readFeatureRecord } from './feature-record.js';
 import { blankOutCode } from './markdown-code.js';
 import { readRequirements } from './requirements-list.js';
 import { readQuestion, readTicket } from './ticket-and-question.js';
+import { readTracesToOfSpec, readTracesToOfTicket } from './traces-to.js';
 import type {
   ArtifactFindings,
   ArtifactKind,
@@ -21,9 +23,18 @@ interface ArtifactReading {
 }
 
 const READING: Record<ArtifactKind, ArtifactReading> = {
-  'feature-record': { markdown: true, readers: [readFeatureRecord, readUserStoryReferences] },
-  spec: { markdown: true, readers: [readUserStories, readUserStoryReferences] },
-  ticket: { markdown: true, readers: [readTicket, readUserStoryReferences] },
+  'feature-record': {
+    markdown: true,
+    readers: [readFeatureRecord, readUserStoryReferences, readDependsOn],
+  },
+  spec: {
+    markdown: true,
+    readers: [readUserStories, readUserStoryReferences, readTracesToOfSpec],
+  },
+  ticket: {
+    markdown: true,
+    readers: [readTicket, readUserStoryReferences, readTracesToOfTicket],
+  },
   question: { markdown: true, readers: [readQuestion, readUserStoryReferences] },
   'requirements-list': { markdown: true, readers: [readRequirements, readUserStoryReferences] },
   'commit-message': { markdown: false, readers: [readCitedTicketIds] },
@@ -41,9 +52,9 @@ export function parseArtifact(text: string, kind: ArtifactKind): ParsedArtifact 
   const artifactText = { written: text, readable: markdown ? blankOutCode(text) : text };
   const findings = readers.map((read) => read(artifactText));
   return {
-    ids: findings.flatMap((found) => found.ids).sort(byPlace),
-    lines: [],
-    problems: findings.flatMap((found) => found.problems).sort(byPlace),
+    ids: findings.flatMap((found) => found.ids ?? []).sort(byPlace),
+    lines: findings.flatMap((found) => found.lines ?? []).sort(byPlace),
+    problems: findings.flatMap((found) => found.problems ?? []).sort(byPlace),
   };
 }
 

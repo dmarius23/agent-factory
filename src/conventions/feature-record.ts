@@ -42,3 +42,8 @@ export function readFeatureRecord({ written: text }: ArtifactText): ArtifactFind
   }
   return { ids: [{ kind: 'feature', id: shortName, place }], problems: [] };
 }
+
+/** The short name of the Feature whose record this is, when its `Feature:` line gives a valid one. */
+export function findShortName(text: ArtifactText): string | undefined {
+  return readFeatureRecord(text).ids?.find((id) => id.kind === 'feature')?.id;
+}

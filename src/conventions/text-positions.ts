@@ -1,5 +1,8 @@
 import type { Place } from './types.js';
 
+/** What opens a list item in markdown, to build patterns from: a bullet or a number, then space. */
+export const LIST_MARKER = '(?:[-*+]|\\d+[.)])[^\\S\\n]+';
+
 /** The place of `length` characters that start at `offset` in `text`. */
 export function placeOf(text: string, offset: number, length: number): Place {
   const before = text.slice(0, offset);

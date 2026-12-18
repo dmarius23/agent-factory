@@ -65,7 +65,7 @@ export interface UserStory {
   place: Place;
 }
 
-/** A User story cited from outside its Spec, such as `payments/S3`. */
+/** A User story cited from outside its Spec, such as `payments/S3`, in text or by a `Traces to:` line. */
 export interface UserStoryReference {
   kind: 'user-story-reference';
   /** The reference in its written form, without leading zeros. */
@@ -76,7 +76,7 @@ export interface UserStoryReference {
   place: Place;
 }
 
-/** A Requirement such as `REQ-12`, declared in the requirements list. */
+/** A Requirement such as `REQ-12`: declared in the requirements list, or named by a `Traces to:` line. */
 export interface RequirementId {
   kind: 'requirement';
   /** The ID in its written form, without leading zeros. */
@@ -94,8 +94,53 @@ export type ArtifactId =
   | UserStoryReference
   | RequirementId;
 
-/** A line that links artifacts. No kind of artifact read so far carries one. */
-export type ArtifactLine = never;
+/** A legacy entry point that a `Traces to:` line names, such as `legacy:GET /invoices`. */
+export interface LegacyEntryPoint {
+  kind: 'legacy-entry-point';
+  /** `legacy:` and the name. */
+  id: string;
+  /** The name of the entry point: what follows `legacy:`, up to the next comma or the end of the line. */
+  name: string;
+  place: Place;
+}
+
+/**
+ * What a `Traces to:` line names: on a Ticket, User stories cited from outside their Spec; under a
+ * User story, Requirements and legacy entry points.
+ */
+export type TraceTarget = UserStoryReference | RequirementId | LegacyEntryPoint;
+
+/** A `Traces to:` line: the artifacts that the artifact it stands on traces to. */
+export interface TracesToLine {
+  kind: 'traces-to';
+  /** In a Spec: the number of the User story the line stands under. */
+  userStory?: number;
+  /** The valid targets, in the order they are written. An invalid one is a problem. */
+  targets: TraceTarget[];
+  place: Place;
+}
+
+/** The stage a Feature has to reach before a Feature that depends on it can go on. */
+export type DependencyStage = 'spec-approved' | 'breakdown-approved' | 'shipped';
+
+/** A Feature that a `Depends on:` line names, with the stage it has to reach, such as `payments@spec-approved`. */
+export interface Dependency {
+  /** The short name of the Feature that is waited for. */
+  feature: string;
+  stage: DependencyStage;
+  place: Place;
+}
+
+/** A `Depends on:` line of a Feature record: the Features that the Feature waits for. */
+export interface DependsOnLine {
+  kind: 'depends-on';
+  /** The valid targets, in the order they are written. An invalid one is a problem. */
+  targets: Dependency[];
+  place: Place;
+}
+
+/** A line that links artifacts. */
+export type ArtifactLine = TracesToLine | DependsOnLine;
 
 /** Something that is wrong in the text, in a form the command-line tool and the dashboard show unchanged. */
 export interface Problem {
@@ -112,6 +157,18 @@ export type ProblemCode =
   | 'feature-short-name-invalid'
   | 'ticket-first-line-not-id'
   | 'question-first-line-not-id'
+  | 'line-key-capitals'
+  | 'line-key-misspelled'
+  | 'line-key-emphasis'
+  | 'line-colon-missing'
+  | 'line-space-missing'
+  | 'line-space-before-colon'
+  | 'line-target-missing'
+  | 'traces-to-target-invalid'
+  | 'traces-to-without-user-story'
+  | 'depends-on-target-invalid'
+  | 'depends-on-stage-unknown'
+  | 'depends-on-self'
   | 'ticket-id-lower-case-t'
   | 'ticket-id-capital-in-feature'
   | 'ticket-id-number-zero'
@@ -138,4 +195,4 @@ export interface ArtifactText {
 }
 
 /** What one reader finds in the text of an artifact. */
-export type ArtifactFindings = Pick<ParsedArtifact, 'ids' | 'problems'>;
+export type ArtifactFindings = Partial<ParsedArtifact>;
