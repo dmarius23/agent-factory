@@ -12,7 +12,7 @@ The extension is set up in a repository that already uses mattpocock/skills, aft
 npx skills@latest add dmarius23/agent-factory --skill setup-agent-factory
 ```
 
-The skill asks where the project keeps its Tickets, its Specs and its code and who approves, then writes the Project configuration and the conventions document into `docs/agents/`.
+The skill asks where the project keeps its Tickets, its Specs and its code and who approves, then writes the Project configuration and the conventions document into `docs/agents/` and points the project's agent instructions to them.
 
 ## Development
 

@@ -13,8 +13,8 @@ Give this repository what the agent factory tools and agents read, on top of wha
 
 This is a prompt-driven skill. Explore, ask, show the difference, then write. Two rules hold in every step:
 
-- **Add only.** The prose the framework wrote in its files stays as it is, byte for byte, and so does every skill of the framework.
-- **Addresses and account names only.** Credentials stay on each person's own machine. When the developer offers a password, a token or a key, leave it out of every file and tell them it was left out.
+- **Add only.** The prose the framework wrote in its files stays as it is, byte for byte, and so does every skill of the framework. That prose is the developer's to change: when an answer differs from what it says, tell them that the framework's skills follow the prose. A changed name they edit in its table. A changed Tracker they switch with `/setup-matt-pocock-skills`, and then run this skill again, which restores the block.
+- **Addresses and account names only.** That is all this skill asks for and all it writes. Credentials stay on each person's own machine. When the developer offers a password, a token or a key, or an earlier block holds one, leave it out of every file and tell them it was left out.
 
 ## Process
 
@@ -22,14 +22,14 @@ This is a prompt-driven skill. Explore, ask, show the difference, then write. Tw
 
 Read what the repository holds now:
 
-- **The framework's setup**: `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and the `## Agent skills` section in `CLAUDE.md` or `AGENTS.md`. When one of the three is missing, stop. Name what is missing and ask the developer to run `/setup-matt-pocock-skills` first. That skill writes `triage-labels.md` only when the framework's `triage` skill is installed.
-- **An earlier run of this skill**: a block at the top of either framework file, or `docs/agents/agent-factory.md`. The values found there are this run's proposals.
+- **The framework's setup**: `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and the `## Agent skills` section in `CLAUDE.md` or `AGENTS.md`. When one of the three is missing, stop. Name what is missing and ask the developer to run `/setup-matt-pocock-skills` first. That skill writes `triage-labels.md` only when the framework's `triage` skill is installed, so a missing `triage-labels.md` means: install `triage`, then run the framework's setup.
+- **An earlier run of this skill**: a block at the top of either framework file, or `docs/agents/agent-factory.md`.
 - **The Tracker in use**: the prose of `issue-tracker.md` says where the framework's skills record issues.
 - **The names in use**: the "Label in our tracker" column of the table in `triage-labels.md`.
-- **The code**: `git remote -v` for the git host and the repository, `git symbolic-ref --short refs/remotes/origin/HEAD` for the default branch.
+- **The code**: `git remote -v` for the git host and the repository, `git symbolic-ref --short refs/remotes/origin/HEAD` for the default branch, which is the name after `origin/`.
 - **The ignored files**: `.gitignore`.
 
-Done when the framework's setup is found complete, or you have stopped and said what is missing.
+Done when you have read all six and found the framework's setup complete, or you have stopped and said what is missing.
 
 ### 2. Ask
 
@@ -43,7 +43,7 @@ Lead each section with a **proposal** so the developer can accept it in a word. 
 | --- | --- |
 | `jira` | The site as a host name, such as `example.atlassian.net`, and the project key |
 | `github-issues` | The repository as owner and name. Propose the one of the git remote |
-| `local-markdown` | The folder that holds one folder per Feature. Propose `.scratch` |
+| `local-markdown` | The folder that holds one folder per Feature. Propose the one the prose names |
 
 For any other Tracker, stop and say that this version reads these three kinds.
 
@@ -62,7 +62,7 @@ The place of the Requirements is optional: a project without such a list leaves 
 
 > Do you want to keep these names? (recommended: **yes**)
 
-Show all eight with the question. For `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`, propose the name the table in `triage-labels.md` gives, which by the framework's default equals the role. For `in-build`, `in-review` and `done`, propose the status itself. Collect only the names that differ. When the developer gives one of the five another name than the table holds, tell them that the framework's skills read the table, and that the table is theirs to change.
+Show all eight with the question. For `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`, propose the name the table in `triage-labels.md` gives, which by the framework's default equals the role. For `in-build`, `in-review` and `done`, propose the status itself. Collect only the names that differ.
 
 **Section E: People.** Three lists, each with at least one person:
 
@@ -76,22 +76,22 @@ Done when every key of the [templates](./templates/) for the chosen kinds has an
 
 ### 3. Draft and show the difference
 
-Draft the three files from the [templates](./templates/), which hold one folder per file. `<kind>` is the kind chosen in section A or B.
+Draft the three files from the [templates](./templates/), which hold one folder per file. `<tracker>` is the kind chosen in section A and `<spec-store>` the kind chosen in section B.
 
 | File | Block, from these YAML parts in this order | Prose below the block |
 | --- | --- | --- |
-| `docs/agents/issue-tracker.md` | `issue-tracker/tracker-<kind>.yaml`, `issue-tracker/spec-store-<kind>.yaml`, `issue-tracker/code-github.yaml` | What the file holds now |
+| `docs/agents/issue-tracker.md` | `issue-tracker/tracker-<tracker>.yaml`, `issue-tracker/spec-store-<spec-store>.yaml`, `issue-tracker/code-github.yaml` | What the file holds now |
 | `docs/agents/triage-labels.md` | `triage-labels/ticket-statuses.yaml` | What the file holds now |
-| `docs/agents/agent-factory.md` | `agent-factory/people.yaml` | `agent-factory/conventions.md`, `agent-factory/tracker-<kind>.md`, `agent-factory/spec-store-<kind>.md`, in this order |
+| `docs/agents/agent-factory.md` | `agent-factory/people.yaml` | `agent-factory/conventions.md`, `agent-factory/tracker-<tracker>.md`, `agent-factory/spec-store-<spec-store>.md`, in this order |
 
 - **A file** is a line `---`, the YAML parts, a line `---`, then each prose part after an empty line.
-- **In a YAML part**, put the developer's answer in place of every example value and keep the keys and the comments. Leave out the key of the Requirements place when the developer left it out.
+- **In a YAML part**, put the developer's answer in place of every example value and keep the keys and the comments. Write a key only when it has an answer: leave out the key of the Requirements place when the developer left it out, and the account key a person has no account for.
 - **A prose part** is copied as it is. Its examples, such as `payments`, serve every project.
-- **A file that already has a block** keeps every key and comment this skill does not write, because other tools add their own keys to the same block. Replace only the keys of the YAML parts above.
+- **A file that already has a block** gets each top-level key of its YAML parts replaced whole, with everything under it, so a changed kind leaves no key of the old kind behind. Every other top-level key stays as it is, with its comments: it belongs to another agent factory tool.
 
 Draft the two other additions:
 
-- In the `## Agent skills` section of the project's agent instructions, after its last sub-block, the pointer to the conventions document:
+- In the `## Agent skills` section of the project's agent instructions, after its last sub-section, the pointer to the conventions document:
 
   ```markdown
   ### Agent factory
@@ -110,11 +110,13 @@ Done when the developer has agreed to the difference you showed last. Until then
 Write the drafts exactly as agreed. Done when all of these hold:
 
 - Each of the three `docs/agents/` files has `---` as its first line.
-- `git diff` of the two framework files shows changed lines inside the block only.
-- The `## Agent skills` section holds one `### Agent factory` sub-block, and the rest of that file is unchanged.
+- In the two framework files, `git diff` shows no changed line below the empty line that follows the block.
+- The `## Agent skills` section holds one `### Agent factory` sub-section, and the rest of that file is unchanged.
 - `.gitignore` holds the line `.agent-factory/` once.
 - This run changed five files at most: the three `docs/agents/` files, the agent instructions file and `.gitignore`.
 
 ### 5. Done
 
 Tell the developer which files changed. Name the command that checks the result: `agent-factory check`, the check command of the agent factory command-line tool, reports every missing or wrong value of the Project configuration with its file and its key. To change a store or a person later, they run this skill again.
+
+Done when your message names the changed files and the command.
