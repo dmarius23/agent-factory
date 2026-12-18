@@ -5,9 +5,7 @@
 | Spec | One page per Feature, under the page that `spec-store.parent-page` names in `docs/agents/issue-tracker.md` |
 | Requirements | The page that `spec-store.requirements-page` names there |
 
-- The page of a Spec names its Feature in a `Feature:` line or in a Feature row of its header table, with the short name as plain text. The title of the page is free.
-- Each User story is a list item that starts with its number. Its `Traces to:` line stands on a line of its own directly under it.
-- Each Requirement is a list item or a table row that starts with its ID.
+The page of a Spec carries the short name of its Feature as plain text, in a `Feature:` line or in a Feature row of its header table, so that the page can be renamed.
 
 Part of a Spec:
 

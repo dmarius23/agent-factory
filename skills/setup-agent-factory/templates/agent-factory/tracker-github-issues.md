@@ -3,12 +3,11 @@
 | Artifact | In GitHub Issues | What opens its body |
 | --- | --- | --- |
 | Feature record | An issue labelled `feature` | The `Feature:` line, then the `Depends on:` lines |
-| Ticket | A sub-issue of the issue of its Feature | The Ticket ID, then the `Traces to:` line |
-| Question | A sub-issue of the issue of its Feature, labelled `question` | The Question ID |
+| Ticket | A sub-issue of the issue of its Feature | The Ticket ID alone on the first line, then the `Traces to:` line |
+| Question | A sub-issue of the issue of its Feature, labelled `question` | The Question ID alone on the first line |
 
 - A Ticket that blocks another is set as blocking it in the issue's dependencies.
-- A dropped Ticket gets the label that `docs/agents/triage-labels.md` names for `wontfix` and is closed as not planned.
-- The issue number, such as `#42`, is where the issue lives. In text, commits and branches, cite the ID.
+- A dropped Ticket gets the label that `docs/agents/triage-labels.md` names for `wontfix` and is closed.
 
 A Feature record:
 

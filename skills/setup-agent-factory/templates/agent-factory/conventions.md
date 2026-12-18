@@ -4,7 +4,7 @@ How this project names its artifacts and links them. Programs read the IDs and l
 
 ## IDs
 
-Every artifact has an ID that stays the same when the project moves to another Tracker or Spec store.
+Every Feature, User story, Ticket, Question and Requirement has an ID that stays the same when the project moves to another Tracker or Spec store.
 
 | Artifact | ID | Example |
 | --- | --- | --- |
@@ -16,17 +16,20 @@ Every artifact has an ID that stays the same when the project moves to another T
 | Legacy entry point | `legacy:<name>`, where the name runs to the next comma or the end of the line | `legacy:GET /invoices` |
 
 - **Choose a Feature's short name once.** It is unique in the project and never changes.
-- **Take the next free number**: the highest number ever used, plus one, starting from 1. User stories count inside their Spec, Tickets and Questions inside their Feature, Requirements across the project. Write the number without leading zeros.
+- **Take the next free number**: the highest number ever used, plus one, starting from 1. User stories count inside their Spec, Tickets and Questions inside their Feature, Requirements across the project.
+- **Write the number without leading zeros.** Numbers are compared as numbers, so `REQ-012` is read as `REQ-12`.
 - **A number is never reused**, so nothing is deleted to free one:
   - a removed User story keeps its line as `S4: (removed)`;
   - a dropped Ticket stays in the Tracker with the Ticket status wontfix;
-  - a dropped Requirement stays on the list as `REQ-7: (withdrawn)`.
-- **Cite the ID.** The Tracker's own key or number only says where an artifact lives, and changes when the project moves.
+  - a dropped Requirement stays on the list with its text, marked as in `REQ-13: (withdrawn)`.
+- **Refer to an artifact by its ID.** The Tracker's own key or number is only the place where the artifact lives, and it changes when the project moves.
+- A User story is a list item or a paragraph that starts with `S<n>:`.
+- A Requirement is a list item or a table row that starts with its ID.
 - A Spec has no ID of its own. Refer to it through its Feature, which has exactly one Spec.
 
 ## Lines
 
-Three lines link the artifacts. Each stands at the start of a line of text: the key with its capitals as shown, a colon, one space, the value. Several targets are separated by commas. Write each link once, on the artifact that comes later.
+Three lines link the artifacts: `Feature:`, `Depends on:` and `Traces to:`. Each stands at the start of a line of text: the key with its capitals as shown, a colon, one space, the value. Several targets are separated by commas. Write each link once, on the artifact that is written later: the Ticket names its User stories, the User story names its Requirement or its legacy entry point.
 
 | Line | Where it is written | Example |
 | --- | --- | --- |
@@ -36,9 +39,7 @@ Three lines link the artifacts. Each stands at the start of a line of text: the 
 | `Traces to: <Requirement>` or `Traces to: <legacy entry point>` | A Spec, on a line of its own directly under the User story | `Traces to: REQ-12`, `Traces to: legacy:GET /invoices` |
 
 - The stages are `spec-approved`, `breakdown-approved` and `shipped`. Name the earliest stage the Feature really waits for, so that work that can start early does start early.
-- A Feature that waits for several Features lists them in one `Depends on:` line or in several.
-- The ID of a Ticket or a Question stands alone on the first line of its text.
-- A User story is a list item or a paragraph that starts with `S<n>:`.
+- A Feature that waits for several Features lists them in one `Depends on:` line or in several. Each target is another Feature.
 
 ## Commits, branches and pull requests
 

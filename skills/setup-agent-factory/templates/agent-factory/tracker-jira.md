@@ -2,13 +2,12 @@
 
 | Artifact | In Jira | What opens its description |
 | --- | --- | --- |
-| Feature record | An Epic | The `Feature:` line, then the `Depends on:` lines |
-| Ticket | A Story under the Epic of its Feature | The Ticket ID, then the `Traces to:` line |
-| Question | A Question issue under the Epic of its Feature, or a Task labelled `question` where the project has no such issue type | The Question ID |
+| Feature record | A Jira Epic | The `Feature:` line, then the `Depends on:` lines |
+| Ticket | A Jira Story under the Epic of its Feature | The Ticket ID alone on the first line, then the `Traces to:` line |
+| Question | A Question issue under the Epic of its Feature, or a Task labelled `question` where the Jira project has no Question issue type | The Question ID alone on the first line |
 
 - A Ticket that blocks another carries the Blocks link to it.
 - A dropped Ticket moves to the status that `docs/agents/triage-labels.md` names for `wontfix`.
-- The Jira key, such as `SHOP-31`, is where the issue lives. In text, commits and branches, cite the ID.
 
 A Feature record:
 

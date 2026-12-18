@@ -1,5 +1,6 @@
 # The Spec store: where Specs and the list of Requirements are kept.
-# Pages are named by their ID. Leave requirements-page out when there is no such list.
+# parent-page and requirements-page hold the ID of a Confluence page.
+# Leave requirements-page out when there is no such list.
 spec-store:
   kind: confluence
   site: example.atlassian.net

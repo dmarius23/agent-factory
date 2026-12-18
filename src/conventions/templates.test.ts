@@ -1,110 +1,218 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseArtifact, parseProjectConfiguration } from './index.js';
-import type { ArtifactKind, ArtifactLine } from './index.js';
+import type { ArtifactKind, ParsedArtifact } from './index.js';
 
-/** The templates that `/setup-agent-factory` ships. They are read here as the skill reads them. */
+/**
+ * The templates that `/setup-agent-factory` ships. A file of `docs/agents/` is made of them like
+ * this: a line of three hyphens, the parts of its block, a second line of three hyphens, then the
+ * parts of its prose, each after an empty line.
+ */
 const TEMPLATES = new URL('../../skills/setup-agent-factory/templates/', import.meta.url);
 
 function template(path: string): string {
   return readFileSync(new URL(path, TEMPLATES), 'utf8');
 }
 
-/** A file of `docs/agents/`, put together the way the skill does it: the block, then the prose. */
-function withBlock(keys: readonly string[], prose: readonly string[] = []): string {
-  return ['---\n', ...keys, '---\n', ...prose.map((part) => `\n${part}`)].join('');
+function fileMadeOf(blockParts: readonly string[], proseParts: readonly string[]): string {
+  return ['---\n', ...blockParts, '---\n', ...proseParts.map((part) => `\n${part}`)].join('');
 }
 
-const TRACKERS = ['jira', 'github-issues', 'local-markdown'] as const;
-const SPEC_STORES = ['confluence', 'repository-files'] as const;
-const PAIRS = TRACKERS.flatMap((tracker) =>
-  SPEC_STORES.map((specStore) => ({ tracker, specStore })),
-);
-
-function agentFactoryFile(tracker: string, specStore: string): string {
-  return withBlock(
-    [template('agent-factory/people.yaml')],
-    [
-      template('agent-factory/conventions.md'),
-      template(`agent-factory/tracker-${tracker}.md`),
-      template(`agent-factory/spec-store-${specStore}.md`),
-    ],
-  );
-}
+const JIRA = {
+  name: 'jira',
+  read: { kind: 'jira', site: 'example.atlassian.net', project: 'SHOP' },
+};
+const GITHUB_ISSUES = {
+  name: 'github-issues',
+  read: { kind: 'github-issues', repository: 'acme/shop' },
+};
+const LOCAL_MARKDOWN = {
+  name: 'local-markdown',
+  read: { kind: 'local-markdown', folder: '.scratch' },
+};
+const CONFLUENCE = {
+  name: 'confluence',
+  read: {
+    kind: 'confluence',
+    site: 'example.atlassian.net',
+    space: 'SHOP',
+    parentPage: '1001',
+    requirementsPage: '1002',
+  },
+};
+const REPOSITORY_FILES = {
+  name: 'repository-files',
+  read: {
+    kind: 'repository-files',
+    folder: 'docs/specs',
+    requirementsFile: 'docs/requirements.md',
+  },
+};
+const ANA = { name: 'Ana Pop', trackerAccount: '712020:0a1b2c3d', gitHostAccount: 'anapop' };
 
 describe('the templates of the Project configuration, with their example values', () => {
-  it.each(PAIRS)(
-    'give a Project configuration without problems for $tracker with $specStore',
+  it.each([
+    { tracker: JIRA, specStore: CONFLUENCE },
+    { tracker: JIRA, specStore: REPOSITORY_FILES },
+    { tracker: GITHUB_ISSUES, specStore: CONFLUENCE },
+    { tracker: GITHUB_ISSUES, specStore: REPOSITORY_FILES },
+    { tracker: LOCAL_MARKDOWN, specStore: CONFLUENCE },
+    { tracker: LOCAL_MARKDOWN, specStore: REPOSITORY_FILES },
+  ])(
+    'give the Project configuration of $tracker.name with $specStore.name, without problems',
     ({ tracker, specStore }) => {
       const parsed = parseProjectConfiguration({
-        issueTracker: withBlock(
+        issueTracker: fileMadeOf(
           [
-            template(`issue-tracker/tracker-${tracker}.yaml`),
-            template(`issue-tracker/spec-store-${specStore}.yaml`),
+            template(`issue-tracker/tracker-${tracker.name}.yaml`),
+            template(`issue-tracker/spec-store-${specStore.name}.yaml`),
             template('issue-tracker/code-github.yaml'),
           ],
           ['# Issue tracker\n'],
         ),
-        triageLabels: withBlock(
+        triageLabels: fileMadeOf(
           [template('triage-labels/ticket-statuses.yaml')],
           ['# Triage Labels\n'],
         ),
-        agentFactory: agentFactoryFile(tracker, specStore),
+        agentFactory: fileMadeOf(
+          [template('agent-factory/people.yaml')],
+          [
+            template('agent-factory/conventions.md'),
+            template(`agent-factory/tracker-${tracker.name}.md`),
+            template(`agent-factory/spec-store-${specStore.name}.md`),
+          ],
+        ),
       });
 
-      expect(parsed.problems).toEqual([]);
-      expect(Object.keys(parsed.configuration)).toEqual([
-        'tracker',
-        'specStore',
-        'code',
-        'ticketStatusNames',
-        'specApprovers',
-        'breakdownApprovers',
-        'ticketMovers',
-      ]);
-      expect(parsed.configuration.tracker?.kind).toBe(tracker);
-      expect(parsed.configuration.specStore?.kind).toBe(specStore);
+      expect(parsed).toEqual({
+        configuration: {
+          tracker: tracker.read,
+          specStore: specStore.read,
+          code: { gitHost: 'github', repository: 'acme/shop', defaultBranch: 'main' },
+          ticketStatusNames: {
+            'needs-triage': 'needs-triage',
+            'needs-info': 'needs-info',
+            'ready-for-agent': 'ready-for-agent',
+            'ready-for-human': 'ready-for-human',
+            wontfix: 'wontfix',
+            'in-build': 'in-build',
+            'in-review': 'in-review',
+            done: 'done',
+          },
+          specApprovers: [ANA],
+          breakdownApprovers: [ANA],
+          ticketMovers: [ANA, { name: 'Ion Radu', gitHostAccount: 'ionradu' }],
+        },
+        problems: [],
+      });
     },
   );
 });
 
-const PARTS_OF_THE_DOCUMENT = readdirSync(new URL('agent-factory/', TEMPLATES)).filter((name) =>
-  name.endsWith('.md'),
-);
-
-const ARTIFACT_KINDS: readonly string[] = [
-  'feature-record',
-  'spec',
-  'ticket',
-  'question',
-  'requirements-list',
-  'commit-message',
-  'branch-name',
-  'pull-request-title',
-] satisfies ArtifactKind[];
-
-/** The examples of whole artifacts in a part: the fenced blocks that are labelled with a kind of artifact. */
-function exampleArtifacts(part: string): { kind: ArtifactKind; text: string }[] {
-  return [...template(`agent-factory/${part}`).matchAll(/^```([a-z-]+)\n([\s\S]*?)^```$/gm)]
-    .filter(([, label]) => ARTIFACT_KINDS.includes(label ?? ''))
-    .map(([, label, text]) => ({ kind: label as ArtifactKind, text: text ?? '' }));
+/** The whole artifacts that a part shows: its fenced blocks, each labelled with the kind of artifact it is. */
+function exampleArtifacts(part: string): ParsedArtifact[] {
+  return [...template(`agent-factory/${part}`).matchAll(/^```([a-z-]+)\n([\s\S]*?)^```$/gm)].map(
+    ([, kind, text]) => parseArtifact(text ?? '', kind as ArtifactKind),
+  );
 }
 
-/** The examples inside the sentences and tables of a part: its code spans, without the forms such as `<short name>.T<n>`. */
-function exampleSpans(part: string): string[] {
+const A_FEATURE_RECORD = ['payments'];
+const A_TICKET = ['payments.T3', 'payments/S3', 'payments/S4'];
+const A_QUESTION = ['payments.Q2'];
+const PART_OF_A_SPEC = ['S1', 'S2', 'S3', 'S4'];
+const A_REQUIREMENTS_LIST = ['REQ-11', 'REQ-12', 'REQ-13'];
+
+/** The parts of the conventions document, each with the IDs of the artifacts it shows, block by block. */
+const PARTS = [
+  { part: 'conventions.md', shows: [['payments.T3'], ['payments.T3'], ['payments.T3']] },
+  { part: 'tracker-jira.md', shows: [A_FEATURE_RECORD, A_TICKET, A_QUESTION] },
+  { part: 'tracker-github-issues.md', shows: [A_FEATURE_RECORD, A_TICKET, A_QUESTION] },
+  { part: 'tracker-local-markdown.md', shows: [A_FEATURE_RECORD, A_TICKET, A_QUESTION] },
+  { part: 'spec-store-confluence.md', shows: [PART_OF_A_SPEC, A_REQUIREMENTS_LIST] },
+  { part: 'spec-store-repository-files.md', shows: [PART_OF_A_SPEC, A_REQUIREMENTS_LIST] },
+];
+
+/** What a part names in code formatting that is no example of an ID or of a line. */
+const NAMED_IN_CODE = new Set([
+  // The keys of the lines, where the line is named and not shown.
+  'Feature:',
+  'Depends on:',
+  'Traces to:',
+  // What the framework writes.
+  'Status:',
+  'Blocked by:',
+  '/wayfinder',
+  '/to-spec',
+  '/to-tickets',
+  // Files, and keys of the Project configuration.
+  'docs/agents/issue-tracker.md',
+  'docs/agents/triage-labels.md',
+  'tracker.folder',
+  'spec-store.parent-page',
+  'spec-store.requirements-page',
+  'spec-store.folder',
+  'spec-store.requirements-file',
+  'feature.md',
+  'payments.md',
+  'issues/<number>-<title>.md',
+  'questions/<number>-<title>.md',
+  'issues/03-refund-card-payment.md',
+]);
+
+/** The code spans of the sentences and tables of a part, outside its fenced blocks. */
+function codeSpans(part: string): string[] {
   const prose = template(`agent-factory/${part}`).replace(/^```[\s\S]*?^```$/gm, '');
-  return [...prose.matchAll(/`([^`\n]+)`/g)]
-    .map(([, span]) => span ?? '')
-    .filter((span) => !span.includes('<'));
+  return [...prose.matchAll(/`([^`\n]+)`/g)].map(([, span]) => span ?? '');
 }
 
-function targetsOf(lines: readonly ArtifactLine[]): number {
-  return lines.reduce((count, line) => count + line.targets.length, 0);
+/** An example in place of a form: `<short name>.T<n>` becomes `payments.T3`. */
+function filledIn(form: string): string {
+  return form
+    .replaceAll('<short name>', 'payments')
+    .replaceAll('<n>', '3')
+    .replaceAll('<stage>', 'shipped')
+    .replaceAll('<User story>', 'payments/S3')
+    .replaceAll('<Requirement>', 'REQ-12')
+    .replaceAll('<legacy entry point>', 'legacy:GET /invoices')
+    .replaceAll('<name>', 'GET /invoices');
 }
+
+/** How many IDs and targets of lines are read from a text. Nothing, when a problem is found in it. */
+function readFrom(text: string, kind: ArtifactKind): { ids: number; targets: number } | undefined {
+  const { ids, lines, problems } = parseArtifact(text, kind);
+  const targets = lines.reduce((sum, line) => sum + line.targets.length, 0);
+  return problems.length === 0 ? { ids: ids.length, targets } : undefined;
+}
+
+const A_USER_STORY = 'S1: As a customer, I want to pay.';
+
+/** The places where an example of an ID or of a line can stand. An example has to read in one of them. */
+const PLACES_OF_AN_EXAMPLE: readonly ((example: string) => boolean)[] = [
+  // The lines of a Feature record.
+  (example) => readFrom(example, 'feature-record')?.ids === 1,
+  (example) => (readFrom(`Feature: shop\n${example}`, 'feature-record')?.targets ?? 0) > 0,
+  // The `Traces to:` line of a Ticket, and the one under a User story.
+  (example) => (readFrom(`shop.T1\n\n${example}`, 'ticket')?.targets ?? 0) > 0,
+  (example) => (readFrom(`${A_USER_STORY}\n${example}`, 'spec')?.targets ?? 0) > 0,
+  // An ID that opens its artifact: a Ticket, a Question, a Requirement, a User story.
+  (example) => readFrom(example, 'ticket')?.ids === 1,
+  (example) => readFrom(example, 'question')?.ids === 1,
+  (example) => readFrom(`- ${example}: A customer can pay online.`, 'requirements-list')?.ids === 1,
+  (example) => readFrom(example, 'spec')?.ids === 1,
+  (example) => readFrom(`${example}: As a customer, I want to pay.`, 'spec')?.ids === 1,
+  // The short name of a Feature, a User story cited from outside its Spec, a legacy entry point.
+  (example) => readFrom(`Feature: ${example}`, 'feature-record')?.ids === 1,
+  (example) => readFrom(`shop.T1\n\nSee ${example} for the reason.`, 'ticket')?.ids === 2,
+  (example) => readFrom(`${A_USER_STORY}\nTraces to: ${example}`, 'spec')?.targets === 1,
+];
 
 describe('the conventions document', () => {
   it('has a part that is the same for all, one per Tracker and one per Spec store', () => {
-    expect(PARTS_OF_THE_DOCUMENT).toEqual([
+    const parts = readdirSync(new URL('agent-factory/', TEMPLATES))
+      .filter((name) => name.endsWith('.md'))
+      .sort();
+
+    expect(parts).toEqual([
       'conventions.md',
       'spec-store-confluence.md',
       'spec-store-repository-files.md',
@@ -114,78 +222,38 @@ describe('the conventions document', () => {
     ]);
   });
 
-  it.each([
-    { part: 'conventions.md', kinds: ['commit-message', 'branch-name', 'pull-request-title'] },
-    { part: 'tracker-jira.md', kinds: ['feature-record', 'ticket', 'question'] },
-    { part: 'tracker-github-issues.md', kinds: ['feature-record', 'ticket', 'question'] },
-    { part: 'tracker-local-markdown.md', kinds: ['feature-record', 'ticket', 'question'] },
-    { part: 'spec-store-confluence.md', kinds: ['spec', 'requirements-list'] },
-    { part: 'spec-store-repository-files.md', kinds: ['spec', 'requirements-list'] },
-  ])('shows in $part an example of each artifact written there', ({ part, kinds }) => {
-    expect(exampleArtifacts(part).map((example) => example.kind)).toEqual(kinds);
+  it.each(PARTS)('shows in $part whole artifacts with the IDs $shows', ({ part, shows }) => {
+    const ids = exampleArtifacts(part).map((example) => example.ids.map((id) => id.id));
+
+    expect(ids).toEqual(shows);
   });
 
-  it.each(PARTS_OF_THE_DOCUMENT)(
-    'holds in %s only example artifacts that parse without problems',
-    (part) => {
-      const problems = exampleArtifacts(part).flatMap(
-        ({ kind, text }) => parseArtifact(text, kind).problems,
-      );
+  it.each(PARTS)('shows in $part only whole artifacts that parse without problems', ({ part }) => {
+    const problems = exampleArtifacts(part).flatMap((example) => example.problems);
 
-      expect(problems).toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  it.each(['spec-store-confluence.md', 'spec-store-repository-files.md'])(
+    'shows in %s how a removed User story keeps its line',
+    (part) => {
+      const removed = exampleArtifacts(part)
+        .flatMap((example) => example.ids)
+        .filter((id) => id.kind === 'user-story' && id.removed)
+        .map((id) => id.id);
+
+      expect(removed).toEqual(['S4']);
     },
   );
 
-  it.each(PARTS_OF_THE_DOCUMENT)(
-    'holds in %s only example artifacts in which an ID is found',
-    (part) => {
-      const withoutId = exampleArtifacts(part).filter(
-        ({ kind, text }) => parseArtifact(text, kind).ids.length === 0,
-      );
+  it.each(PARTS)(
+    'holds in the sentences and tables of $part only examples and forms that parse without problems',
+    ({ part }) => {
+      const notRead = codeSpans(part)
+        .filter((span) => !NAMED_IN_CODE.has(span))
+        .filter((span) => !PLACES_OF_AN_EXAMPLE.some((readsIn) => readsIn(filledIn(span))));
 
-      expect(withoutId).toEqual([]);
-    },
-  );
-
-  it.each(PARTS_OF_THE_DOCUMENT)(
-    'holds in %s only example lines that parse without problems',
-    (part) => {
-      // A key alone, such as `Feature:`, names the line and is no example of it.
-      const lines = exampleSpans(part).filter((span) =>
-        /^(Feature|Traces to|Depends on): ./.test(span),
-      );
-
-      const read = lines.map((line) => {
-        if (line.startsWith('Feature:')) {
-          const { ids, problems } = parseArtifact(line, 'feature-record');
-          return { line, found: ids.length, problems };
-        }
-        if (line.startsWith('Depends on:')) {
-          const { lines: found, problems } = parseArtifact(
-            `Feature: shop\n${line}`,
-            'feature-record',
-          );
-          return { line, found: targetsOf(found), problems };
-        }
-        const onATicket = parseArtifact(`shop.T1\n\n${line}`, 'ticket');
-        const underAUserStory = parseArtifact(`S1: As a customer, I want to pay.\n${line}`, 'spec');
-        const { lines: found, problems } =
-          onATicket.problems.length === 0 ? onATicket : underAUserStory;
-        return { line, found: targetsOf(found), problems };
-      });
-
-      expect(read.filter(({ found, problems }) => found === 0 || problems.length > 0)).toEqual([]);
-    },
-  );
-
-  it.each(PARTS_OF_THE_DOCUMENT)(
-    'holds in %s no example that the parser reports when it is cited',
-    (part) => {
-      const reported = exampleSpans(part).filter(
-        (span) => parseArtifact(`Start ${span} as agreed`, 'commit-message').problems.length > 0,
-      );
-
-      expect(reported).toEqual([]);
+      expect(notRead).toEqual([]);
     },
   );
 });

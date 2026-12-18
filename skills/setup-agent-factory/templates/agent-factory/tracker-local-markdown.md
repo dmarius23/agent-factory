@@ -5,12 +5,12 @@ Every Feature has a folder named by its short name, inside the folder that `trac
 | Artifact | File in the folder of its Feature | What opens the file |
 | --- | --- | --- |
 | Feature record | `feature.md` | The `Feature:` line, then the `Depends on:` lines |
-| Ticket | `issues/<NN>-<slug>.md`, where `<NN>` is the number of the Ticket in two digits | The Ticket ID, then the `Status:` and `Traces to:` lines |
-| Question | `questions/<NN>-<slug>.md`, where `<NN>` is the number of the Question in two digits | The Question ID |
+| Ticket | `issues/<number>-<title>.md`, with the number of the Ticket as the framework writes it, in at least two digits | The Ticket ID alone on the first line, then the `Status:` and `Traces to:` lines |
+| Question | `questions/<number>-<title>.md`, with the number of the Question in at least two digits | The Question ID alone on the first line |
 
 - The file `issues/03-refund-card-payment.md` of the Feature `payments` is the Ticket `payments.T3`.
-- A Ticket that is blocked names the numbers of its blockers in a `Blocked by:` line.
-- A dropped Ticket keeps its file, with the status that `docs/agents/triage-labels.md` names for `wontfix`.
+- A Ticket that is blocked names the file numbers of the Tickets that block it in a `Blocked by:` line, as the framework writes it.
+- A dropped Ticket keeps its file, and its `Status:` line carries the name that `docs/agents/triage-labels.md` gives for `wontfix`.
 
 A Feature record:
 

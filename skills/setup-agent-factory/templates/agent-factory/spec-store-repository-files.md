@@ -5,9 +5,6 @@
 | Spec | One markdown file per Feature, named by the short name, in the folder that `spec-store.folder` names in `docs/agents/issue-tracker.md`: the Spec of `payments` is `payments.md` |
 | Requirements | The file that `spec-store.requirements-file` names there |
 
-- Each User story is a list item that starts with its number. Its `Traces to:` line stands on a line of its own directly under it.
-- Each Requirement is a list item that starts with its ID.
-
 Part of a Spec:
 
 ```spec
