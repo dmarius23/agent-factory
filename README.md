@@ -13,4 +13,5 @@ npm install
 npm test          # all tests, with Vitest
 npm run typecheck
 npm run build     # writes dist/
+node dist/cli/bin.js status   # the command-line tool, on the built-in sample project
 ```

@@ -49,5 +49,21 @@ Where a **Ticket** stands: one of the framework's triage states (needs-triage, n
 _Avoid_: Column, state
 
 **Feature status**:
-Where a **Feature** stands, worked out from its **Questions**, **Spec** and **Tickets**: Needs info, Spec in progress, Spec awaiting approval, Breakdown awaiting approval, Ready, In build, In review or Shipped. A Feature is also Blocked while a **Dependency** has not reached its stage.
+Where a **Feature** stands, worked out from its **Questions**, **Spec** and **Tickets**: Needs info, Spec in progress, Spec awaiting approval, Breakdown awaiting approval, Ready, In build, In review or Shipped. Apart from this path it is **Dropped** or **Unknown**. **Blocked** is a mark beside the status, not one of the statuses.
 _Avoid_: Stage, phase, state
+
+**Blocked**:
+The mark a **Feature** carries while a **Dependency** of it has not reached its stage. It stands beside the **Feature status**, does not replace it, and prevents nobody from doing anything.
+_Avoid_: On hold, locked, waiting
+
+**Dropped**:
+The **Feature status** of a **Feature** that was given up in the **Tracker**. A Dropped Feature is shown apart and left out of all counts.
+_Avoid_: Cancelled, abandoned, wontfix (a **Ticket status**)
+
+**Unknown**:
+The **Feature status** or **Ticket status** shown when a fact it is worked out from could not be read. It is never replaced by a guess.
+_Avoid_: N/A, error, pending
+
+**Project snapshot**:
+Everything that is known about a **Project** at one moment, worked out from what its **Tracker**, the place where its **Specs** live and its repository say: every **Feature** with its **Feature status**, its **Tickets** and **Questions**, and every problem found on the way. It is never stored, and it is worked out again each time somebody looks.
+_Avoid_: Cache, report, view

@@ -1,0 +1,81 @@
+import { parseArtifact } from '../conventions/index.js';
+import type { ArtifactKind, ParsedArtifact, ProjectConfiguration } from '../conventions/index.js';
+import type { Sources, TrackerFacts } from './facts.js';
+import { featureStatusOf } from './feature-status.js';
+import type { Feature, ProjectSnapshot, SnapshotProblem, Ticket } from './snapshot.js';
+
+/** What the project snapshot is built from. */
+export interface ProjectSnapshotInput {
+  configuration: ProjectConfiguration;
+  sources: Sources;
+  /** The current time. `core` reads no clock. */
+  now: Date;
+}
+
+/** Reads the text of one artifact through the parser of `conventions` and keeps its problems. */
+type ReadArtifact = (text: string, kind: ArtifactKind, link: string) => ParsedArtifact;
+
+/**
+ * Builds the project snapshot from the facts of the sources. It only computes: it keeps nothing
+ * between calls, changes nothing it is given, and gives the same snapshot for the same facts.
+ */
+export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapshot {
+  const { tracker, specStore, approvals } = input.sources;
+  const problems: SnapshotProblem[] = [];
+  const read: ReadArtifact = (text, kind, link) => {
+    const parsed = parseArtifact(text, kind);
+    problems.push(...parsed.problems.map((problem) => ({ ...problem, link })));
+    return parsed;
+  };
+
+  const records = tracker.features.flatMap((facts) => {
+    const id = read(facts.record, 'feature-record', facts.link).ids.find(
+      (found) => found.kind === 'feature',
+    );
+    return id === undefined ? [] : [{ name: id.id, facts }];
+  });
+  const tickets = ticketsByFeature(tracker, read);
+  const withOpenQuestion = featuresWithAnOpenQuestion(tracker, read);
+
+  const features = records.map(({ name, facts }): Feature => {
+    const approved = approvals.features.find((entry) => entry.feature === name);
+    return {
+      name,
+      title: facts.title,
+      status: featureStatusOf({
+        questionOpen: withOpenQuestion.has(name),
+        specExists: specStore.specs.some((spec) => spec.feature === name),
+        specSubmitted: approved?.specSubmitted !== undefined,
+        specApproved: approved !== undefined && approved.specApprovals.length > 0,
+      }),
+      tickets: tickets.get(name) ?? [],
+      link: facts.link,
+    };
+  });
+  return { features, problems, builtAt: input.now.toISOString() };
+}
+
+/** The Tickets of each Feature, by the short name that the Ticket ID names. */
+function ticketsByFeature(tracker: TrackerFacts, read: ReadArtifact): Map<string, Ticket[]> {
+  const tickets = new Map<string, Ticket[]>();
+  for (const facts of tracker.tickets) {
+    const id = read(facts.text, 'ticket', facts.link).ids.find((found) => found.kind === 'ticket');
+    if (id === undefined) continue;
+    const ofFeature = tickets.get(id.feature) ?? [];
+    ofFeature.push({ id: id.id, title: facts.title, link: facts.link });
+    tickets.set(id.feature, ofFeature);
+  }
+  return tickets;
+}
+
+/** The short names of the Features that a Question which is still open belongs to. */
+function featuresWithAnOpenQuestion(tracker: TrackerFacts, read: ReadArtifact): Set<string> {
+  const features = new Set<string>();
+  for (const facts of tracker.questions) {
+    const id = read(facts.text, 'question', facts.link).ids.find(
+      (found) => found.kind === 'question',
+    );
+    if (id !== undefined && facts.open) features.add(id.feature);
+  }
+  return features;
+}

@@ -1,0 +1,148 @@
+/**
+ * The facts `core` asks of its sources, in terms that depend on no store. The Feature `stores`
+ * supplies them from Jira, Confluence, GitHub, git and local files; the builder for invented
+ * projects supplies them in memory.
+ *
+ * Text is passed on as it is written in the store: `core` reads IDs and lines out of it through
+ * the parser of `conventions`. Every fact carries the link to the place it came from. Times are
+ * written as ISO 8601 in UTC, such as `2026-12-01T09:00:00Z`.
+ */
+
+/** A person as a store names them. */
+export interface PersonFacts {
+  /** The name the store shows. */
+  name: string;
+  /** The account of the person in that store, which the Project configuration lists people by. */
+  account: string;
+}
+
+/** What the Tracker says about one Feature. */
+export interface FeatureFacts {
+  /** The text of the Feature record, with its `Feature:` line and its `Depends on:` lines. */
+  record: string;
+  title: string;
+  owner?: PersonFacts;
+  /** Whether the Feature was dropped in the Tracker. */
+  dropped: boolean;
+  link: string;
+}
+
+/** What the Tracker says about one Ticket. */
+export interface TicketFacts {
+  /** The text of the Ticket, which opens with its Ticket ID and carries its `Traces to:` line. */
+  text: string;
+  title: string;
+  /** The Tracker's own name for the status, which the Project configuration translates. */
+  status: string;
+  assignee?: PersonFacts;
+  /** The links of the Tickets that block it. */
+  blockedBy: string[];
+  link: string;
+}
+
+/** What the Tracker says about one Question. */
+export interface QuestionFacts {
+  /** The text of the Question, which opens with its Question ID. */
+  text: string;
+  /** Whether the Question is open: it has no answer yet. */
+  open: boolean;
+  assignee?: PersonFacts;
+  link: string;
+}
+
+/** What `core` asks of a Tracker. */
+export interface TrackerFacts {
+  features: FeatureFacts[];
+  tickets: TicketFacts[];
+  questions: QuestionFacts[];
+}
+
+/** What the Spec store says about the Spec of one Feature. A Feature without an entry has no Spec. */
+export interface SpecFacts {
+  /** The short name of the Feature the Spec belongs to. */
+  feature: string;
+  /** The text of the Spec, with its User stories and their `Traces to:` lines. */
+  text: string;
+  /** The current version, as the Spec store names it. */
+  version: string;
+  editedAt: string;
+  editedBy: PersonFacts;
+  link: string;
+}
+
+/** What `core` asks of a Spec store. */
+export interface SpecStoreFacts {
+  specs: SpecFacts[];
+}
+
+/** A branch that is not merged into the default branch. */
+export interface BranchFacts {
+  name: string;
+  link: string;
+}
+
+/** A commit: on the default branch, or not merged into it yet. */
+export interface CommitFacts {
+  message: string;
+  onDefaultBranch: boolean;
+  link: string;
+}
+
+/** An open pull request. */
+export interface PullRequestFacts {
+  title: string;
+  reviewers: PersonFacts[];
+  link: string;
+}
+
+/** What `core` asks of the code. Which Tickets the work cites is read from its text. */
+export interface CodeFacts {
+  unmergedBranches: BranchFacts[];
+  commits: CommitFacts[];
+  openPullRequests: PullRequestFacts[];
+}
+
+/** That the Spec of a Feature was submitted for approval. */
+export interface SpecSubmissionFacts {
+  at: string;
+  link: string;
+}
+
+/** One approval of the Spec of a Feature. */
+export interface SpecApprovalFacts {
+  by: PersonFacts;
+  at: string;
+  /** The version of the Spec that was approved, as the Spec store names it. */
+  version: string;
+  link: string;
+}
+
+/** One approval of the breakdown of a Feature into Tickets. */
+export interface BreakdownApprovalFacts {
+  by: PersonFacts;
+  at: string;
+  link: string;
+}
+
+/** The approvals of one Feature. A Feature without an entry was never submitted or approved. */
+export interface FeatureApprovalFacts {
+  /** The short name of the Feature. */
+  feature: string;
+  /** Left out when the Spec was never submitted. */
+  specSubmitted?: SpecSubmissionFacts;
+  specApprovals: SpecApprovalFacts[];
+  breakdownApprovals: BreakdownApprovalFacts[];
+}
+
+/** What `core` asks about approvals. Which store they come from depends on the Project configuration. */
+export interface ApprovalFacts {
+  features: FeatureApprovalFacts[];
+}
+
+/** The sources of facts of one Project, each with the facts that were read from it. */
+export interface Sources {
+  tracker: TrackerFacts;
+  specStore: SpecStoreFacts;
+  code: CodeFacts;
+  approvals: ApprovalFacts;
+}
