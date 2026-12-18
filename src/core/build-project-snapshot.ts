@@ -1,8 +1,9 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { ArtifactKind, ParsedArtifact, ProjectConfiguration } from '../conventions/index.js';
+import { approvalsOf } from './approvals.js';
 import type { Sources, TrackerFacts } from './facts.js';
 import { featureStatusOf } from './feature-status.js';
-import type { Feature, ProjectSnapshot, SnapshotProblem, Ticket } from './snapshot.js';
+import type { Feature, ProjectSnapshot, Ticket } from './snapshot.js';
 
 /** What the project snapshot is built from. */
 export interface ProjectSnapshotInput {
@@ -21,7 +22,7 @@ type ReadArtifact = (text: string, kind: ArtifactKind, link: string) => ParsedAr
  */
 export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapshot {
   const { tracker, specStore, approvals } = input.sources;
-  const problems: SnapshotProblem[] = [];
+  const problems: ProjectSnapshot['problems'] = [];
   const read: ReadArtifact = (text, kind, link) => {
     const parsed = parseArtifact(text, kind);
     problems.push(...parsed.problems.map((problem) => ({ ...problem, link })));
@@ -39,16 +40,25 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
 
   const features = records.map(({ name, facts }): Feature => {
     const approved = approvals.features.find((entry) => entry.feature === name);
+    const spec = specStore.specs.find((entry) => entry.feature === name);
+    const { approvals: featureApprovals, problems: approvalProblems } = approvalsOf({
+      feature: name,
+      spec,
+      approvals: approved,
+      configuration: input.configuration,
+    });
+    problems.push(...approvalProblems);
     return {
       name,
       title: facts.title,
       status: featureStatusOf({
         questionOpen: withOpenQuestion.has(name),
-        specExists: specStore.specs.some((spec) => spec.feature === name),
+        specExists: spec !== undefined,
         specSubmitted: approved?.specSubmitted !== undefined,
-        specApproved: approved !== undefined && approved.specApprovals.length > 0,
+        specApproved: featureApprovals.specApproval?.ofCurrentVersion === true,
       }),
       tickets: tickets.get(name) ?? [],
+      ...featureApprovals,
       link: facts.link,
     };
   });

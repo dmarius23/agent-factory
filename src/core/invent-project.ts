@@ -1,5 +1,5 @@
 import type { ProjectConfiguration } from '../conventions/index.js';
-import type { PersonFacts, Sources } from './facts.js';
+import type { PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
 
 /** An invented project: a Project configuration and in-memory sources filled with its facts. */
 export interface InventedProject {
@@ -9,9 +9,25 @@ export interface InventedProject {
 
 /**
  * How far the Spec of an invented Feature has come: there is none, it is written and was never
- * submitted, it is submitted and not approved, or it is approved.
+ * submitted, it is submitted and not approved, or it is approved. After that it was edited, which
+ * gave it version 2, and then version 2 was approved again.
+ *
+ * Each step takes a day: written on December 1, 2026 at 09:00 UTC, submitted on December 2,
+ * approved on December 3, edited on December 5, approved again on December 6.
  */
-export type InventedSpec = 'none' | 'written' | 'submitted' | 'approved';
+export type InventedSpec =
+  | 'none'
+  | 'written'
+  | 'submitted'
+  | 'approved'
+  | 'approved-then-edited'
+  | 'approved-again';
+
+/**
+ * How far the breakdown of an invented Feature has come: it is not approved, or it was approved on
+ * December 4, 2026 at 09:00 UTC, the day after the Spec was first approved.
+ */
+export type InventedBreakdown = 'not-approved' | 'approved';
 
 /** A Ticket of an invented Feature. Its Ticket ID is the next free one of the Feature. */
 export interface InventedTicket {
@@ -34,6 +50,12 @@ export interface InventedFeature {
   record?: string;
   /** Without it, the Feature has no Spec. */
   spec?: InventedSpec;
+  /** Who approved the Spec, each time it was approved. Without it, Ana Pop did. */
+  specApprovedBy?: PersonFacts;
+  /** Without it, the breakdown is not approved. */
+  breakdown?: InventedBreakdown;
+  /** Who approved the breakdown. Without it, Ana Pop did. */
+  breakdownApprovedBy?: PersonFacts;
   tickets?: InventedTicket[];
   questions?: InventedQuestion[];
 }
@@ -142,11 +164,12 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
 
     const spec = feature.spec ?? 'none';
     if (spec === 'none') return;
+    const edited = spec === 'approved-then-edited' || spec === 'approved-again';
     sources.specStore.specs.push({
       feature: name,
       text: `# ${title}\n\n## User stories\n\n- S1: As a customer, I want ${title.toLowerCase()}, so that the shop works for me.\n`,
-      version: '1',
-      editedAt: '2026-12-01T09:00:00Z',
+      version: edited ? '2' : '1',
+      editedAt: edited ? '2026-12-05T09:00:00Z' : '2026-12-01T09:00:00Z',
       editedBy: ana(),
       link: `${SITE}/wiki/spaces/SHOPDOCS/pages/${2001 + index}`,
     });
@@ -154,12 +177,36 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     sources.approvals.features.push({
       feature: name,
       specSubmitted: { at: '2026-12-02T09:00:00Z', link },
-      specApprovals:
-        spec === 'approved' ? [{ by: ana(), at: '2026-12-03T09:00:00Z', version: '1', link }] : [],
-      breakdownApprovals: [],
+      specApprovals: inventedSpecApprovals(spec, feature.specApprovedBy ?? ana(), link),
+      breakdownApprovals:
+        feature.breakdown === 'approved'
+          ? [
+              {
+                by: { ...(feature.breakdownApprovedBy ?? ana()) },
+                at: '2026-12-04T09:00:00Z',
+                link,
+              },
+            ]
+          : [],
     });
   });
   return sources;
+}
+
+/** The approvals of a Spec that was submitted: of version 1, and of version 2 once it was approved again. */
+function inventedSpecApprovals(
+  spec: InventedSpec,
+  approver: PersonFacts,
+  link: string,
+): SpecApprovalFacts[] {
+  const approvals: SpecApprovalFacts[] = [];
+  if (spec !== 'submitted') {
+    approvals.push({ by: { ...approver }, at: '2026-12-03T09:00:00Z', version: '1', link });
+  }
+  if (spec === 'approved-again') {
+    approvals.push({ by: { ...approver }, at: '2026-12-06T09:00:00Z', version: '2', link });
+  }
+  return approvals;
 }
 
 /** A title for a short name: `extract-spec` gives `Extract spec`. */

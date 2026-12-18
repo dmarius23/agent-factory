@@ -1,4 +1,5 @@
 import type { Problem } from '../conventions/index.js';
+import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
 
 /** Where a Feature stands, worked out from its Questions, its Spec and its Tickets. */
 export type FeatureStatus =
@@ -23,6 +24,17 @@ export interface Feature {
   status: FeatureStatus;
   /** The Tickets of the Feature, in the order the Tracker gives them. Empty while none exist yet. */
   tickets: Ticket[];
+  /**
+   * The approval of the current version of the Spec. When the Spec was edited after its last
+   * approval, that last approval, which says which version was approved. Left out while the Spec
+   * was never approved.
+   */
+  specApproval?: SpecApproval;
+  /**
+   * The latest approval of the breakdown. It stays valid when the Spec is edited and approved
+   * again. Left out while the breakdown was never approved.
+   */
+  breakdownApproval?: BreakdownApproval;
   link: string;
 }
 
@@ -42,8 +54,11 @@ export interface SnapshotProblem extends Problem {
 export interface ProjectSnapshot {
   /** The Features, in the order the Tracker gives them. */
   features: Feature[];
-  /** Every problem found on the way: those of the Features first, then of the Tickets, then of the Questions. */
-  problems: SnapshotProblem[];
+  /**
+   * Every problem found on the way: those of the text of the Features first, then of the Tickets,
+   * then of the Questions, then those of the approvals, Feature by Feature.
+   */
+  problems: (SnapshotProblem | ApprovalProblem)[];
   /** The time the snapshot was built: the current time that was passed in, as ISO 8601 in UTC. */
   builtAt: string;
 }

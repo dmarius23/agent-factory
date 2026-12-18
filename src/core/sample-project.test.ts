@@ -15,6 +15,7 @@ describe('the sample project that ships with the package', () => {
       ['payments', 'Invoices and payments', 'spec-awaiting-approval'],
       ['shipping', 'Shipping and tracking', 'needs-info'],
       ['returns', 'Returns and refunds', 'spec-in-progress'],
+      ['loyalty', 'Loyalty points', 'spec-awaiting-approval'],
     ]);
   });
 

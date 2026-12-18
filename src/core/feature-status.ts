@@ -14,6 +14,7 @@ export interface FeatureStanding {
   questionOpen: boolean;
   specExists: boolean;
   specSubmitted: boolean;
+  /** Whether the current version of the Spec is approved. */
   specApproved: boolean;
 }
 
