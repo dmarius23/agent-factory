@@ -100,7 +100,7 @@ describe('the Tickets of a Feature that waits for the approval of its breakdown'
     ]);
   });
 
-  it('lists the Tickets that exist, each with its Ticket ID, its title and its link', () => {
+  it('lists the Tickets that exist, each with its Ticket ID, its title, its Ticket status and its link', () => {
     const project = inventProject()
       .feature('payments', {
         spec: 'approved',
@@ -117,11 +117,13 @@ describe('the Tickets of a Feature that waits for the approval of its breakdown'
           {
             id: 'payments.T1',
             title: 'Send an invoice',
+            status: 'ready-for-agent',
             link: 'https://example.atlassian.net/browse/SHOP-2',
           },
           {
             id: 'payments.T2',
             title: 'Refund an invoice',
+            status: 'ready-for-agent',
             link: 'https://example.atlassian.net/browse/SHOP-3',
           },
         ],

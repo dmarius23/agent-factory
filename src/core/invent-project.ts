@@ -1,5 +1,7 @@
 import type { ProjectConfiguration } from '../conventions/index.js';
 import type { PersonFacts, Sources } from './facts.js';
+import { workInventor } from './invent-work.js';
+import type { InventedWork } from './invent-work.js';
 
 /** An invented project: a Project configuration and in-memory sources filled with its facts. */
 export interface InventedProject {
@@ -16,6 +18,10 @@ export type InventedSpec = 'none' | 'written' | 'submitted' | 'approved';
 /** A Ticket of an invented Feature. Its Ticket ID is the next free one of the Feature. */
 export interface InventedTicket {
   title?: string;
+  /** The Tracker's own name for the status of the Ticket. Without it, `Ready for agent`. */
+  status?: string;
+  /** The work in git that cites the Ticket. Without it, none does. */
+  work?: InventedWork[];
   /** The whole text of the Ticket, for a Ticket that is not written by the conventions. */
   text?: string;
 }
@@ -105,6 +111,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
   };
   let issues = 0;
   const nextIssue = (): string => `${SITE}/browse/SHOP-${++issues}`;
+  const inventWork = workInventor(sources.code);
 
   features.forEach(({ name, feature }, index) => {
     const title = feature.title ?? titleFrom(name);
@@ -123,10 +130,11 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
         text:
           ticket.text ?? `${name}.T${ticketIndex + 1}\n\nTraces to: ${name}/S1\n\n${ticketTitle}.`,
         title: ticketTitle,
-        status: 'Ready for agent',
+        status: ticket.status ?? 'Ready for agent',
         blockedBy: [],
         link: nextIssue(),
       });
+      inventWork(`${name}.T${ticketIndex + 1}`, ticketTitle, ticket.work ?? []);
     });
 
     (feature.questions ?? []).forEach((question, questionIndex) => {

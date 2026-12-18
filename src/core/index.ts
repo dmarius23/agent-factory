@@ -10,6 +10,7 @@ export type {
   InventedTicket,
   ProjectBuilder,
 } from './invent-project.js';
+export type { InventedWork } from './invent-work.js';
 export { sampleProject } from './sample-project.js';
 export type {
   ApprovalFacts,
@@ -37,3 +38,5 @@ export type {
   SnapshotProblem,
   Ticket,
 } from './snapshot.js';
+export { TICKET_STATUS_NAMES } from './ticket-status.js';
+export type { TicketStatusProblem } from './ticket-status.js';

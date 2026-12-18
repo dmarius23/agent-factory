@@ -17,7 +17,7 @@ function agentFactory(...args: string[]): {
 }
 
 describe('agent-factory status', () => {
-  it('prints each Feature of the sample project with its Feature status and exits with 0', () => {
+  it('prints each Feature of the sample project with its Feature status, and its Tickets with their Ticket status, and exits with 0', () => {
     const { exitCode, printed, errors } = agentFactory('status');
 
     expect(exitCode).toBe(0);
@@ -26,6 +26,8 @@ describe('agent-factory status', () => {
       'Sample project: invented data that ships with agent-factory.',
       '',
       'customers  Breakdown awaiting approval (Tickets exist)',
+      '  customers.T1  ready-for-agent  Register a customer',
+      '  customers.T2  needs-triage     Let a customer sign in',
       'catalogue  Breakdown awaiting approval (no Tickets yet)',
       'payments   Spec awaiting approval',
       'shipping   Needs info',
