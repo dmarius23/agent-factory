@@ -1,0 +1,5 @@
+# The Tracker: where Features, Tickets and Questions are recorded.
+tracker:
+  kind: jira
+  site: example.atlassian.net
+  project: SHOP

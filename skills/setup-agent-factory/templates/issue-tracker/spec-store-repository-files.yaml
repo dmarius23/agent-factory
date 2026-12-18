@@ -1,0 +1,6 @@
+# The Spec store: where Specs and the list of Requirements are kept.
+# Leave requirements-file out when there is no such list.
+spec-store:
+  kind: repository-files
+  folder: docs/specs
+  requirements-file: docs/requirements.md

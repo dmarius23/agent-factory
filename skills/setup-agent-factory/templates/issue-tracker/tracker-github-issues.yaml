@@ -1,0 +1,4 @@
+# The Tracker: where Features, Tickets and Questions are recorded.
+tracker:
+  kind: github-issues
+  repository: acme/shop

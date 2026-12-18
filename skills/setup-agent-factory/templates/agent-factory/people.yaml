@@ -1,0 +1,18 @@
+# Each person has a name and the account they use in the Tracker, on the git host, or both.
+# Who may approve Specs.
+spec-approvers:
+  - name: Ana Pop
+    tracker-account: 712020:0a1b2c3d
+    git-host-account: anapop
+# Who may approve Ticket breakdowns.
+breakdown-approvers:
+  - name: Ana Pop
+    tracker-account: 712020:0a1b2c3d
+    git-host-account: anapop
+# Who may move a Ticket from one Ticket status to another.
+ticket-movers:
+  - name: Ana Pop
+    tracker-account: 712020:0a1b2c3d
+    git-host-account: anapop
+  - name: Ion Radu
+    git-host-account: ionradu
