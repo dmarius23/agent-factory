@@ -1,0 +1,17 @@
+# The commit of the default branch after which commits are judged. /setup-agent-factory writes the current head.
+drift-since: 4f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39
+# Conventional Commits types that need no Ticket. Leave the key out for chore, ci, build and style.
+exempt-types:
+  - chore
+  - ci
+  - build
+  - style
+# Path patterns of files that never belong to a Feature: documentation, the framework's own folders, build and CI files.
+ignored-paths:
+  - docs/**
+  - docs/agents/**
+  - .github/**
+  - package.json
+  - package-lock.json
+# The file of the accepted commits. Leave the key out for docs/agents/accepted-commits.md.
+accepted-commits-file: docs/agents/accepted-commits.md

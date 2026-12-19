@@ -64,13 +64,23 @@ const FILES: readonly { file: ConfigurationFile; key: keyof ProjectConfiguration
   { file: 'docs/agents/agent-factory.md', key: 'agentFactory' },
 ];
 
+/** The texts of the files of the Project configuration, with the drift file when the project has one. */
+function filesOf(
+  texts: readonly (string | undefined)[],
+  environment: Environment,
+): ProjectConfigurationFiles {
+  const files = Object.fromEntries(
+    FILES.map(({ key }, index) => [key, texts[index] ?? '']),
+  ) as unknown as ProjectConfigurationFiles;
+  const drift = environment.readFile?.('docs/agents/drift.md');
+  return drift === undefined ? files : { ...files, drift };
+}
+
 /** The Project configuration of the repository, as far as it could be read. Nothing when a file of it is missing. */
 export function configurationOf(environment: Environment): ProjectConfiguration | undefined {
   const texts = FILES.map(({ file }) => environment.readFile?.(file));
   if (texts.some((text) => text === undefined)) return undefined;
-  const files = Object.fromEntries(
-    FILES.map(({ key }, index) => [key, texts[index] ?? '']),
-  ) as unknown as ProjectConfigurationFiles;
+  const files = filesOf(texts, environment);
   return parseProjectConfiguration(files).configuration;
 }
 
@@ -105,9 +115,7 @@ export function readProject(environment: Environment): ProjectRead {
       ],
     };
   }
-  const files = Object.fromEntries(
-    FILES.map(({ key }, index) => [key, texts[index] ?? '']),
-  ) as unknown as ProjectConfigurationFiles;
+  const files = filesOf(texts, environment);
   const { configuration, problems } = parseProjectConfiguration(files);
   const errors = problems.filter(({ severity }) => severity === 'error');
   if (errors.length > 0) {
