@@ -134,10 +134,15 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     problems.push(...parsed.problems.map((problem) => ({ ...problem, link })));
     return parsed;
   });
+  const drift = driftFindings(
+    facts.specStore.specs,
+    facts.code,
+    new Set(ticketsRead.map(({ id }) => id)),
+  );
   const features = withFindings(featuresWorkedOut, [
     ...(input.findings ?? []),
     ...coverage.findings,
-    ...driftFindings(facts.specStore.specs, facts.code.commits, links.commits),
+    ...drift.findings,
   ]).map((feature) => ({
     ...feature,
     drift: feature.findings?.some(({ by }) => by === DRIFT) ?? false,
@@ -161,6 +166,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     legacyEntryPoints: links.legacyEntryPoints,
     ...(coverage.project === undefined ? {} : { coverage: coverage.project }),
     commits: links.commits,
+    exemptCommits: drift.exempt,
     waitingOn: waitingCounts(live),
     unknownFeatures: live.filter((feature) => feature.status === 'unknown').length,
     sources: sourceReadings.readings,

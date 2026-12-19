@@ -104,6 +104,8 @@ export interface InventedFeature {
 
 /** A commit of the invented git history. */
 export interface InventedCommit {
+  /** Its ID. Without it, the next free one. */
+  id?: string;
   message: string;
   /** The paths the commit touches, relative to the root of the repository. */
   paths: string[];
@@ -113,14 +115,23 @@ export interface InventedCommit {
   date?: string;
   /** Without it, the commit is on the default branch. */
   onDefaultBranch?: boolean;
+  /** Without it, the commit is not a merge commit. */
+  merge?: boolean;
+  /** The pull request that produced the commit. Without it, none did. */
+  pullRequest?: { title: string; branch: string };
 }
 
 /** Builds an invented project, Feature by Feature. */
 export interface ProjectBuilder {
   /** Adds a Feature with the given short name. */
   feature: (name: string, feature?: InventedFeature) => ProjectBuilder;
-  /** Adds a commit that touches the given paths to the invented git history, after those of the Tickets. */
+  /**
+   * Adds a commit that touches the given paths to the invented git history, after those of the
+   * Tickets. Commits are added oldest first.
+   */
   commit: (commit: InventedCommit) => ProjectBuilder;
+  /** Sets the baseline of drift to the commit with the given ID, in full or by its first seven characters. */
+  driftSince: (commit: string) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
   requirements: (...ids: string[]) => ProjectBuilder;
   /** Gives the project an inventory of legacy entry points with one row for each of the given. */
@@ -147,6 +158,7 @@ export function inventProject(): ProjectBuilder {
   let inventory: InventedEntryPoint[] | undefined;
   let confirmed = true;
   const commits: InventedCommit[] = [];
+  let driftSince: string | undefined;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
@@ -154,6 +166,10 @@ export function inventProject(): ProjectBuilder {
     },
     commit: (commit) => {
       commits.push(commit);
+      return builder;
+    },
+    driftSince: (commit) => {
+      driftSince = commit;
       return builder;
     },
     requirements: (...ids) => {
@@ -170,7 +186,9 @@ export function inventProject(): ProjectBuilder {
     },
     build: () => {
       const sources = inventedSources(features);
-      sources.code.commits.push(...commits.map(inventedCommit));
+      // The code gives the newest commit first.
+      sources.code.commits.push(...commits.map(inventedCommit).reverse());
+      if (driftSince !== undefined) sources.code.driftSince = driftSince;
       if (inventory !== undefined)
         sources.specStore.inventory = inventedInventory(SITE, inventory, confirmed);
       if (requirements !== undefined) {
@@ -231,13 +249,15 @@ function inventedConfiguration(): ProjectConfiguration {
 
 /** The facts of an invented commit: its ID is the next free one after those of the Tickets' work. */
 function inventedCommit(commit: InventedCommit, index: number): CommitFacts {
-  const id = (0x2f00d00 + index).toString(16);
+  const id = commit.id ?? (0x2f00d00 + index).toString(16);
   return {
     id,
     message: commit.message,
     author: { name: commit.author ?? 'Ion Radu', account: 'ionradu' },
     date: commit.date ?? '2026-12-10T08:00:00Z',
     paths: [...commit.paths],
+    ...(commit.merge ? { merge: true } : {}),
+    ...(commit.pullRequest === undefined ? {} : { pullRequest: { ...commit.pullRequest } }),
     onDefaultBranch: commit.onDefaultBranch ?? true,
     link: `https://github.com/acme/shop/commit/${id}`,
   };

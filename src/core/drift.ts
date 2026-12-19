@@ -1,7 +1,7 @@
 import { parseArtifact } from '../conventions/index.js';
-import type { CommitFacts, SpecFacts } from './facts.js';
-import type { Finding } from './snapshot.js';
-import type { Commit } from './trace-links.js';
+import type { ArtifactKind } from '../conventions/index.js';
+import type { CodeFacts, CommitFacts, SpecFacts } from './facts.js';
+import type { ExemptCommit, Finding } from './snapshot.js';
 
 /** The `by` of the findings of drift: the feature of the extension that finds them. */
 export const DRIFT = 'drift';
@@ -24,38 +24,111 @@ export interface DriftFinding {
   link: string;
 }
 
+/** The Conventional Commits types that need no Ticket. */
+const EXEMPT_TYPES: readonly string[] = ['chore', 'ci', 'build', 'style'];
+
+/** What the commit rule found: the findings on the Features and the commits it exempted. */
+export interface DriftResult {
+  findings: ({ feature: string } & Finding)[];
+  exempt: ExemptCommit[];
+}
+
 /**
- * Works out the drift findings of the commit rule: for each Feature whose Area a commit on the
- * default branch touches, the commit has to cite a Ticket of that Feature. `commits` are the
- * commits of the code and `linked` the same commits with the Tickets they cite that exist, in the
- * same order. Nothing is stored: the findings are worked out again on every call.
+ * Works out the drift findings of the commit rule: each commit on the default branch after the
+ * baseline is exempt when it is a merge commit or has an exempt type or touches no Area; otherwise,
+ * for each Feature whose Area it touches, it has to cite a Ticket of that Feature, in its message
+ * or in the title or branch name of the pull request that produced it. A Ticket that does not
+ * exist is no citation; one closed as wontfix is. `commits` are those of the code, the newest
+ * first, and `ticketIds` the Ticket IDs the Tracker has. Nothing is stored: the findings are
+ * worked out again on every call.
  */
 export function driftFindings(
   specs: readonly SpecFacts[],
-  commits: readonly CommitFacts[],
-  linked: readonly Commit[],
-): ({ feature: string } & Finding)[] {
+  code: Pick<CodeFacts, 'commits' | 'driftSince'>,
+  ticketIds: ReadonlySet<string>,
+): DriftResult {
   const areas = areasOf(specs);
-  const findings: ({ feature: string } & Finding)[] = [];
-  commits.forEach((commit, index) => {
+  const result: DriftResult = { findings: [], exempt: [] };
+  for (const commit of judged(code)) {
     const { paths } = commit;
-    if (!commit.onDefaultBranch || paths === undefined) return;
-    const cited = new Set((linked[index]?.tickets ?? []).map((id) => id.split('.')[0]));
-    for (const [feature, matchers] of areas) {
+    if (!commit.onDefaultBranch || paths === undefined) continue;
+    const id = idOf(commit);
+    const exempt = (reason: ExemptCommit['reason']): void => {
+      result.exempt.push({
+        commit: id,
+        message: commit.message,
+        ...(commit.author === undefined ? {} : { author: commit.author.name }),
+        ...(commit.date === undefined ? {} : { date: commit.date }),
+        reason,
+        link: commit.link,
+      });
+    };
+    if (commit.merge === true) {
+      exempt('merge');
+      continue;
+    }
+    if (EXEMPT_TYPES.includes(typeOf(commit.message))) {
+      exempt('type');
+      continue;
+    }
+    const touched = [...areas].flatMap(([feature, matchers]) => {
       const files = paths.filter((path) => matchers.some((matches) => matches(path)));
-      if (files.length === 0 || cited.has(feature)) continue;
+      return files.length === 0 ? [] : [{ feature, files }];
+    });
+    if (touched.length === 0) {
+      exempt('outside-areas');
+      continue;
+    }
+    const cited = citedFeatures(commit, ticketIds);
+    for (const { feature, files } of touched) {
+      if (cited.has(feature)) continue;
       const content: DriftFinding = {
-        commit: commit.id ?? commit.link.split('/').pop() ?? commit.link,
+        commit: id,
         message: commit.message,
         ...(commit.author === undefined ? {} : { author: commit.author.name }),
         ...(commit.date === undefined ? {} : { date: commit.date }),
         files,
         link: commit.link,
       };
-      findings.push({ feature, by: DRIFT, content });
+      result.findings.push({ feature, by: DRIFT, content });
     }
+  }
+  return result;
+}
+
+const idOf = (commit: CommitFacts): string =>
+  commit.id ?? commit.link.split('/').pop() ?? commit.link;
+
+/** The commits after the baseline: those listed before it, as the newest come first. Every commit without a baseline, or when the code does not list it. */
+function judged({ commits, driftSince }: Pick<CodeFacts, 'commits' | 'driftSince'>): CommitFacts[] {
+  if (driftSince === undefined) return [...commits];
+  const at = commits.findIndex((commit) => {
+    const id = idOf(commit);
+    return id === driftSince || (driftSince.length >= 7 && id.startsWith(driftSince));
   });
-  return findings;
+  return at < 0 ? [...commits] : commits.slice(0, at);
+}
+
+/** The Conventional Commits type at the start of the message, in lower case. Empty when there is none. */
+function typeOf(message: string): string {
+  return /^(\w+)(?:\([^)]*\))?!?:/.exec(message)?.[1]?.toLowerCase() ?? '';
+}
+
+/** The short names of the Features whose existing Tickets the commit or its pull request cites. */
+function citedFeatures(commit: CommitFacts, ticketIds: ReadonlySet<string>): Set<string> {
+  const texts: [string, ArtifactKind][] = [[commit.message, 'commit-message']];
+  if (commit.pullRequest !== undefined) {
+    texts.push([commit.pullRequest.title, 'pull-request-title']);
+    texts.push([commit.pullRequest.branch, 'branch-name']);
+  }
+  const features = new Set<string>();
+  for (const [text, kind] of texts) {
+    for (const cited of parseArtifact(text, kind).ids) {
+      if (cited.kind === 'ticket' && ticketIds.has(cited.id))
+        features.add(cited.id.split('.')[0] ?? '');
+    }
+  }
+  return features;
 }
 
 /** The Area of each Feature that has a Spec with an `Area:` line, as one matcher per pattern. */

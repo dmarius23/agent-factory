@@ -47,6 +47,7 @@ export type {
 export type {
   Feature,
   FeatureStatus,
+  ExemptCommit,
   Finding,
   ProjectProblem,
   ProjectSnapshot,

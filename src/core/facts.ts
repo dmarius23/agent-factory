@@ -123,6 +123,13 @@ export interface CommitFacts {
    * does not say: the drift rule judges no commit without them.
    */
   paths?: string[];
+  /** Whether the commit is a merge commit. Left out when it is not. */
+  merge?: boolean;
+  /**
+   * The pull request that produced the commit. Left out when the code does not say, or when no
+   * pull request did.
+   */
+  pullRequest?: { title: string; branch: string };
   onDefaultBranch: boolean;
   link: string;
 }
@@ -137,7 +144,13 @@ export interface PullRequestFacts {
 /** What `core` asks of the code. Which Tickets the work cites is read from its text. */
 export interface CodeFacts {
   unmergedBranches: BranchFacts[];
+  /** The commits, the newest first, as `git log` gives them. */
   commits: CommitFacts[];
+  /**
+   * The baseline of drift: the ID of a commit of the default branch, in full or by its first
+   * seven characters. Only commits after it are judged. Without it, every commit is.
+   */
+  driftSince?: string;
   openPullRequests: PullRequestFacts[];
 }
 
