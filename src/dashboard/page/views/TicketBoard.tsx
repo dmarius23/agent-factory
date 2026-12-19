@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react';
 import { TICKET_STATUS_NAMES } from '../../../core/ticket-status.js';
 import type { Feature, Ticket } from '../../../core/index.js';
 import type { ViewProps } from '../address.js';
 import { timeOf } from '../Frame.js';
+import { Windowed } from '../Windowed.js';
 
 /** The columns of the board, in the order of the work. Unknown is drawn only when a Ticket is Unknown. */
 const COLUMNS: readonly Ticket['status'][] = [
@@ -14,6 +16,9 @@ const COLUMNS: readonly Ticket['status'][] = [
   'done',
   'wontfix',
 ];
+
+/** The room of a Ticket card in its column, with the gap below it. */
+const TICKET_CARD_HEIGHT = 190;
 
 /**
  * The Tickets by Ticket status, for one Feature (`#/tickets?feature=payments`) or for all, and the
@@ -53,17 +58,23 @@ export function TicketBoard({ answer, query, addressOf }: ViewProps) {
               {inColumn.length === 0 ? (
                 <p>No Ticket</p>
               ) : (
-                <ul aria-label={`Tickets ${name}`}>
-                  {inColumn.map(({ feature, ticket }) => (
+                // Only the cards that can be seen are drawn: a column may hold thousands.
+                <Windowed
+                  as="ul"
+                  label={`Tickets ${name}`}
+                  items={inColumn}
+                  rowHeight={TICKET_CARD_HEIGHT}
+                  keyOf={({ ticket }) => ticket.id}
+                  renderItem={({ feature, ticket }, style) => (
                     <TicketCard
-                      key={ticket.id}
                       feature={feature}
                       ticket={ticket}
                       statusOf={statusOf}
                       addressOf={addressOf}
+                      style={style}
                     />
-                  ))}
-                </ul>
+                  )}
+                />
               )}
             </div>
           );
@@ -79,14 +90,16 @@ function TicketCard({
   ticket,
   statusOf,
   addressOf,
+  style,
 }: {
+  style: CSSProperties;
   feature: Feature;
   ticket: Ticket;
   statusOf: ReadonlyMap<string, Ticket['status']>;
   addressOf: ViewProps['addressOf'];
 }) {
   return (
-    <li className="ticket-card">
+    <li className="ticket-card" style={{ ...style, height: TICKET_CARD_HEIGHT - 8 }}>
       <strong>{ticket.id}</strong> <a href={ticket.link}>{ticket.title}</a>
       {ticket.canStart && <mark>Can start now</mark>}
       <div>

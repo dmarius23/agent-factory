@@ -1,8 +1,9 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { SnapshotAnswer } from '../operations/snapshot.js';
 import { addressOf as addressIn, matchRoute } from './address.js';
 import type { Route, ViewProps } from './address.js';
 import type { PageApi } from './client.js';
+import { FirstLoad } from './FirstLoad.js';
 import { Freshness, Navigation, Session, Summary, Warnings } from './Frame.js';
 import { ROUTES } from './routes.js';
 import { useProject } from './use-project.js';
@@ -27,6 +28,7 @@ const ViewHost = memo(function ViewHost(props: ViewProps & { route: Route }) {
 export function App({ api, routes = ROUTES }: { api: PageApi; routes?: readonly Route[] }) {
   const { project, refreshNow } = useProject(api);
   const hash = useHash();
+  const view = useRef<HTMLDivElement>(null);
   const match = useMemo(() => matchRoute(hash, routes), [hash, routes]);
   const addressOf = useMemo(
     () => (id: string, params?: Record<string, string>, query?: Record<string, string>) =>
@@ -37,6 +39,11 @@ export function App({ api, routes = ROUTES }: { api: PageApi; routes?: readonly 
 
   return (
     <main>
+      {answer?.ok && (
+        <button type="button" className="skip" onClick={() => view.current?.focus()}>
+          Skip to the view
+        </button>
+      )}
       <header>
         <h1>Agent factory</h1>
         {answer?.ok && <Navigation routes={routes} addressOf={addressOf} />}
@@ -49,7 +56,7 @@ export function App({ api, routes = ROUTES }: { api: PageApi; routes?: readonly 
         </button>
         <Session api={api} mark={answer?.mark} />
       </header>
-      {project.state === 'loading' && <p>Reading the project...</p>}
+      {project.state === 'loading' && <FirstLoad api={api} />}
       {project.state === 'failed' && (
         <p role="alert">The dashboard could not read the project: {project.message}</p>
       )}
@@ -69,22 +76,24 @@ export function App({ api, routes = ROUTES }: { api: PageApi; routes?: readonly 
               {warning}
             </p>
           ))}
-          {match === undefined ? (
-            <p role="alert">
-              No view has this address.{' '}
-              <a href={addressOf(routes[0]?.id ?? 'board')}>Open the Features.</a>
-            </p>
-          ) : (
-            <ViewHost
-              route={match.route}
-              answer={answer}
-              params={match.params}
-              query={match.query}
-              addressOf={addressOf}
-              api={api}
-              refreshNow={refreshNow}
-            />
-          )}
+          <div ref={view} role="region" aria-label="View" tabIndex={-1} className="view">
+            {match === undefined ? (
+              <p role="alert">
+                No view has this address.{' '}
+                <a href={addressOf(routes[0]?.id ?? 'board')}>Open the Features.</a>
+              </p>
+            ) : (
+              <ViewHost
+                route={match.route}
+                answer={answer}
+                params={match.params}
+                query={match.query}
+                addressOf={addressOf}
+                api={api}
+                refreshNow={refreshNow}
+              />
+            )}
+          </div>
         </>
       )}
       {project.state === 'read' && answer !== undefined && !answer.ok && (

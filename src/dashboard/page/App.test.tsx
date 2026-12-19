@@ -33,7 +33,7 @@ describe('the page', () => {
     const board = await screen.findByRole('region', { name: 'Pipeline board' });
     expect(
       within(board)
-        .getAllByRole('region')
+        .getAllByRole('region', { name: /^Column / })
         .filter((column) => within(column).queryAllByRole('article').length > 0)
         .map((column) => column.getAttribute('aria-label')),
     ).toEqual([

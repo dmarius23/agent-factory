@@ -1,9 +1,10 @@
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, CSSProperties } from 'react';
 import type { Actor, ActorRole, Feature, FeatureStatus } from '../../../core/index.js';
 import { FEATURE_STATUS_NAMES } from '../../../core/feature-status.js';
 import type { ViewProps } from '../address.js';
 import { FeatureLink } from '../FeatureLink.js';
 import { cardCoverageText } from '../coverage.js';
+import { Windowed } from '../Windowed.js';
 import { SUMMARY_LABELS, featuresBehind, isSummaryKey } from '../summary.js';
 
 /** The columns of the board, in the order of the pipeline. Dropped and Unknown come only when needed. */
@@ -168,11 +169,16 @@ export function BoardView({ answer, query, addressOf }: ViewProps) {
               className="column"
             >
               <h3>{FEATURE_STATUS_NAMES[status]}</h3>
-              {features
-                .filter((feature) => feature.status === status)
-                .map((feature) => (
-                  <Card key={feature.name} feature={feature} addressOf={addressOf} />
-                ))}
+              {/* Only the cards that can be seen are drawn: a column may hold hundreds. */}
+              <Windowed
+                label={`Features ${FEATURE_STATUS_NAMES[status]}`}
+                items={features.filter((feature) => feature.status === status)}
+                rowHeight={CARD_HEIGHT}
+                keyOf={(feature) => feature.name}
+                renderItem={(feature, style) => (
+                  <Card feature={feature} addressOf={addressOf} style={style} />
+                )}
+              />
             </section>
           ))}
         </section>
@@ -197,11 +203,22 @@ export function BoardView({ answer, query, addressOf }: ViewProps) {
   );
 }
 
-function Card({ feature, addressOf }: { feature: Feature; addressOf: ViewProps['addressOf'] }) {
+/** The room of a card in its column, with the gap below it. */
+const CARD_HEIGHT = 200;
+
+function Card({
+  feature,
+  addressOf,
+  style,
+}: {
+  feature: Feature;
+  addressOf: ViewProps['addressOf'];
+  style: CSSProperties;
+}) {
   const coverage = cardCoverageText(feature);
   const unknownTickets = feature.tickets.some((ticket) => ticket.status === 'unknown');
   return (
-    <article className="card">
+    <article className="card" style={{ ...style, height: CARD_HEIGHT - 8 }}>
       <a className="feature-name" href={addressOf('feature', { name: feature.name })}>
         {feature.name}
       </a>
