@@ -1,5 +1,6 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
+import { checkCoverage, inventoryParser } from './coverage.js';
 import { approvalsOf } from './approvals.js';
 import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
@@ -121,13 +122,20 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   };
   const workedOut = records.map((record) => workOutFeature(record, context));
   const dependencyFacts = dependenciesOf(workedOut.map(({ dependencyInput }) => dependencyInput));
-  const features = withFindings(
-    withWaitedFor(
-      workedOut.map(({ feature }) => feature),
-      dependencyFacts.of,
-    ),
-    input.findings ?? [],
+  const featuresWorkedOut = withWaitedFor(
+    workedOut.map(({ feature }) => feature),
+    dependencyFacts.of,
   );
+  const inventoryLines = inventoryParser();
+  const coverage = checkCoverage(facts.specStore.inventory, featuresWorkedOut, (text, link) => {
+    const parsed = inventoryLines.parseArtifact(text, 'inventory');
+    problems.push(...parsed.problems.map((problem) => ({ ...problem, link })));
+    return parsed;
+  });
+  const features = withFindings(featuresWorkedOut, [
+    ...(input.findings ?? []),
+    ...coverage.findings,
+  ]);
 
   // Collecting the problems, and counting.
   problems.push(
@@ -136,6 +144,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     ...links.problems,
     ...userStoriesWithoutTicket(features),
     ...dependencyFacts.problems,
+    ...coverage.problems,
   );
   const live = features.filter((feature) => feature.status !== 'dropped');
   return {
@@ -144,6 +153,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     problems: errorsFirst(withoutGuessedProblems(problems, sourceReadings)),
     requirements: links.requirements,
     legacyEntryPoints: links.legacyEntryPoints,
+    ...(coverage.project === undefined ? {} : { coverage: coverage.project }),
     commits: links.commits,
     waitingOn: waitingCounts(live),
     unknownFeatures: live.filter((feature) => feature.status === 'unknown').length,

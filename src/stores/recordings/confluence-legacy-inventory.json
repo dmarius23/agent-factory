@@ -1,0 +1,238 @@
+{
+  "_recording": {
+    "source": "Confluence Cloud REST v2 (https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/), pages under a parent page whose Specs carry a Source row, GET /wiki/api/v2/spaces?keys= for the ID of a space, and GET /wiki/api/v2/pages?space-id=&title= for the page \"Legacy system\" with the inventory of legacy entry points",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data (space AgentFacto, parent page 700000001). To replace it by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the space with the Confluence store and your own credentials, with inventory-page set, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/700000001/children?limit=2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "id": "700000002",
+              "status": "current",
+              "title": "Payments",
+              "spaceId": "98306",
+              "childPosition": 1
+            },
+            {
+              "id": "700000003",
+              "status": "current",
+              "title": "Returns",
+              "spaceId": "98306",
+              "childPosition": 2
+            }
+          ],
+          "_links": {
+            "next": "/wiki/api/v2/pages/700000001/children?limit=2&cursor=c1",
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/700000001/children?limit=2&cursor=c1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "id": "700000004",
+              "status": "current",
+              "title": "Search",
+              "spaceId": "98306",
+              "childPosition": 3
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/700000002?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "700000002",
+          "status": "current",
+          "title": "Payments",
+          "spaceId": "98306",
+          "parentId": "700000001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "version": {
+            "number": 3,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-08T10:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"table\",\"attrs\":{\"isNumberColumnEnabled\":false,\"layout\":\"default\"},\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"payments\",\"marks\":[{\"type\":\"code\"}]}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Source\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Extracted from legacy-billing@4f2a9c1 (src/Invoices); Operations manual v3\"}]}]}]}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"User stories\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/AgentFacto/pages/700000002/Payments"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/700000003?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "700000003",
+          "status": "current",
+          "title": "Returns",
+          "spaceId": "98306",
+          "parentId": "700000001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "version": {
+            "number": 3,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-08T10:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"table\",\"attrs\":{\"isNumberColumnEnabled\":false,\"layout\":\"default\"},\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"returns\",\"marks\":[{\"type\":\"code\"}]}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Source\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Written.\"}]}]}]}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"User stories\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/AgentFacto/pages/700000003/Returns"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/700000004?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "700000004",
+          "status": "current",
+          "title": "Search",
+          "spaceId": "98306",
+          "parentId": "700000001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "version": {
+            "number": 3,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-08T10:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"table\",\"attrs\":{\"isNumberColumnEnabled\":false,\"layout\":\"default\"},\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"search\",\"marks\":[{\"type\":\"code\"}]}]}]}]}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"User stories\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/AgentFacto/pages/700000004/Search"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/spaces?keys=AgentFacto"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "id": "98306",
+              "key": "AgentFacto",
+              "name": "Agent factory",
+              "type": "global",
+              "status": "current"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages?space-id=98306&title=Legacy%20system&body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "id": "700000009",
+              "status": "current",
+              "title": "Legacy system",
+              "spaceId": "98306",
+              "parentId": "700000001",
+              "parentType": "page",
+              "authorId": "account-1",
+              "version": {
+                "number": 7,
+                "message": "",
+                "minorEdit": false,
+                "authorId": "account-1",
+                "createdAt": "2026-12-09T14:30:00.000Z"
+              },
+              "body": {
+                "atlas_doc_format": {
+                  "representation": "atlas_doc_format",
+                  "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Scanned: src/Invoices, src/Screens, src/Jobs\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Confirmed by: Ana Pop, 2026-12-09\"}]},{\"type\":\"table\",\"attrs\":{\"isNumberColumnEnabled\":false,\"layout\":\"default\"},\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Entry point\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Kind\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Retired\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Where in the code\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"GET /invoices\",\"marks\":[{\"type\":\"code\"}]}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"route\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"payments\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"src/Invoices/InvoiceController.cs\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"InvoiceListScreen\",\"marks\":[{\"type\":\"code\"}]}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"screen\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"payments\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"src/Screens/InvoiceListScreen.cs\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"NightlyBilling job\",\"marks\":[{\"type\":\"code\"}]}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"batch job\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Replaced by the payment provider\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"src/Jobs/NightlyBilling.cs\"}]}]}]}]}]}"
+                }
+              },
+              "_links": {
+                "webui": "/spaces/AgentFacto/pages/700000009/Legacy+system"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages?space-id=98306&title=Old%20system&body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": []
+        }
+      }
+    }
+  ]
+}

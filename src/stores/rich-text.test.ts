@@ -90,6 +90,36 @@ describe('linesOfRichText', () => {
       'Feature: stores\nEpic: AF-22',
     ],
     [
+      'a table of more columns as a markdown table, with a separator row under its header',
+      doc({
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [
+              { type: 'tableHeader', content: [paragraph(text('Entry point'))] },
+              { type: 'tableHeader', content: [paragraph(text('Kind'))] },
+              { type: 'tableHeader', content: [paragraph(text('Feature'))] },
+            ],
+          },
+          {
+            type: 'tableRow',
+            content: [
+              {
+                type: 'tableCell',
+                content: [
+                  paragraph({ type: 'text', text: 'GET /invoices', marks: [{ type: 'code' }] }),
+                ],
+              },
+              { type: 'tableCell', content: [paragraph(text('route'))] },
+              { type: 'tableCell', content: [paragraph()] },
+            ],
+          },
+        ],
+      }),
+      '| Entry point | Kind | Feature |\n| --- | --- | --- |\n| GET /invoices | route |  |',
+    ],
+    [
       'a smart link as its address and a mention as its name',
       doc(
         paragraph(

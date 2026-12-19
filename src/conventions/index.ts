@@ -1,6 +1,7 @@
 export { nextFreeNumber } from './next-free-number.js';
 export { createParser, parseArtifact } from './parse-artifact.js';
 export { parseProjectConfiguration } from './project-configuration.js';
+export { DEFAULT_INVENTORY_FILE, DEFAULT_INVENTORY_PAGE } from './configuration-types.js';
 export type {
   CodeStore,
   ConfigurationFile,
@@ -23,6 +24,7 @@ export type {
   DependencyStage,
   DependsOnLine,
   FeatureId,
+  InventoryRow,
   LegacyEntryPoint,
   LineDefinition,
   LineSyntax,

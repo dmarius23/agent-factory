@@ -4,6 +4,7 @@
 | --- | --- |
 | Spec | One markdown file per Feature, named by the short name, in the folder that `spec-store.folder` names in `docs/agents/issue-tracker.md`: the Spec of `payments` is `payments.md` |
 | Requirements | The file that `spec-store.requirements-file` names there |
+| Inventory of legacy entry points | Only when the project replaces a legacy system: the file that `spec-store.inventory-file` names there |
 
 The Source row of a Spec starts with `Written` or `Extracted`. A Spec that was extracted from legacy code and documents then names each repository with its commit and the paths that were read, and each document, separated by semicolons.
 

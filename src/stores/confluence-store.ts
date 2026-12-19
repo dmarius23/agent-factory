@@ -1,6 +1,7 @@
 import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/source-registry.js';
 import type {
   ApprovalFacts,
+  InventoryFacts,
   PersonFacts,
   RequirementsListFacts,
   SpecFacts,
@@ -16,6 +17,7 @@ import { approvalsFromJira } from './jira-approvals.js';
 import type { PageVersion } from './jira-approvals.js';
 import type { HttpFetch } from './recording.js';
 import { linesOfRichText } from './rich-text.js';
+import { originOfSpec } from './spec-origin.js';
 import { NO_CREDENTIAL, githubToken } from './spec-pull-requests.js';
 
 /** What the Confluence store needs from the machine it runs on. Tests give it a replay of a recording. */
@@ -42,6 +44,14 @@ interface ChildrenPage {
 interface VersionsPage {
   results?: { number?: number; createdAt?: string }[];
   _links?: { next?: string };
+}
+
+interface SpacesPage {
+  results?: { id?: string }[];
+}
+
+interface PagesPage {
+  results?: Page[];
 }
 
 interface Page {
@@ -79,7 +89,7 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
     const credentials = atlassianCredentials(options.environment);
     if (!credentials.ok) return noCredentials(credentials.reason);
 
-    const { site, space, parentPage, requirementsPage } = specStore;
+    const { site, space, parentPage, requirementsPage, inventoryPage } = specStore;
     /** Whether Confluence says there is no such space: asked only after a page was not found. */
     const spaceIsUnknown = async (): Promise<boolean> => {
       try {
@@ -149,6 +159,7 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
         specs.push({
           feature,
           text,
+          ...originOfSpec(text),
           version: String(page.version?.number ?? ''),
           editedAt: utc(page.version?.createdAt),
           editedBy: await personOf(page.version?.authorId),
@@ -159,6 +170,33 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
       if (requirementsPage !== undefined) {
         const page = await readPage(get, requirementsPage, requirementsPage, 'requirements-page');
         requirements = { text: linesOfRichText(adf(page)), link: linkOf(site, page) };
+      }
+      let inventory: InventoryFacts | undefined;
+      if (inventoryPage !== undefined) {
+        const space = await get<SpacesPage>(
+          `/wiki/api/v2/spaces?keys=${encodeURIComponent(specStore.space)}`,
+          inventoryPage,
+          'space',
+        );
+        const spaceId = space.results?.[0]?.id;
+        const found =
+          spaceId === undefined
+            ? undefined
+            : (
+                await get<PagesPage>(
+                  `/wiki/api/v2/pages?space-id=${encodeURIComponent(spaceId)}&title=${encodeURIComponent(inventoryPage)}&body-format=atlas_doc_format`,
+                  inventoryPage,
+                  'inventory-page',
+                )
+              ).results?.[0];
+        // A page that does not exist yet is not a failure: /coverage-check writes it on its first run.
+        if (found !== undefined) {
+          inventory = {
+            text: linesOfRichText(adf(found)),
+            version: String(found.version?.number ?? ''),
+            link: linkOf(site, found),
+          };
+        }
       }
       const { tracker } = configuration;
       let approvals: ApprovalFacts | undefined;
@@ -221,7 +259,11 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
       }
       return {
         facts: {
-          specStore: { specs, ...(requirements ? { requirements } : {}) },
+          specStore: {
+            specs,
+            ...(inventory ? { inventory } : {}),
+            ...(requirements ? { requirements } : {}),
+          },
           ...(approvals === undefined ? {} : { approvals }),
         },
         ...(approvalsUnreadable === undefined ? {} : { unreadable: [approvalsUnreadable] }),

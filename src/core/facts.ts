@@ -65,6 +65,11 @@ export interface SpecFacts {
   text: string;
   /** The current version, as the Spec store names it. */
   version: string;
+  /**
+   * Whether the Spec was extracted from a legacy system or written, as its `Source:` line says.
+   * Left out when the Spec has no readable `Source:` line.
+   */
+  origin?: 'extracted' | 'written';
   editedAt: string;
   editedBy: PersonFacts;
   link: string;
@@ -77,9 +82,23 @@ export interface RequirementsListFacts {
   link: string;
 }
 
+/** The inventory of the legacy entry points of the Project: one table, kept where the Specs are kept. */
+export interface InventoryFacts {
+  /**
+   * The text of the inventory, with its table of entry points and its `Scanned:` and
+   * `Confirmed by:` lines.
+   */
+  text: string;
+  /** The current version, as the Spec store names it. */
+  version: string;
+  link: string;
+}
+
 /** What `core` asks of a Spec store. */
 export interface SpecStoreFacts {
   specs: SpecFacts[];
+  /** Left out when the Project has no inventory of legacy entry points. */
+  inventory?: InventoryFacts;
   /** Left out when the Project has no requirements list. */
   requirements?: RequirementsListFacts;
 }

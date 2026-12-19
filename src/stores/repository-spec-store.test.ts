@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { gitIn } from '../cli/local-machine.js';
 import { createSourceRegistry } from '../cli/source-registry.js';
 import type { StoreReading } from '../cli/source-registry.js';
+import { parseArtifact } from '../conventions/index.js';
 import type { ProjectConfiguration } from '../conventions/index.js';
 import type { ApprovalFacts, SpecStoreFacts } from '../core/index.js';
 import {
@@ -57,15 +58,27 @@ let recording: Recording;
 
 const SEARCH_SPEC = [
   'Feature: search',
+  'Source: Written.',
   '',
   'S1: As a customer, I want to search the catalogue, so that I find a product.',
   'Traces to: REQ-1',
 ].join('\n');
 const PAYMENTS_SPEC = [
   'Feature: payments',
+  'Source: Extracted from legacy-billing@4f2a9c1 (src/Invoices)',
   '',
   'S1: As a customer, I want to pay by card, so that I get my order.',
   'Traces to: REQ-2',
+].join('\n');
+const INVENTORY = [
+  'Scanned: src/Invoices, src/Jobs',
+  'Confirmed by: Ana Pop, 2026-12-09',
+  '',
+  '| Entry point | Kind | Feature | Retired | Where in the code |',
+  '| --- | --- | --- | --- | --- |',
+  '| GET /invoices | route | payments | | src/Invoices/InvoiceController.cs |',
+  '| NightlyBilling job | batch job | | Replaced by the payment provider | src/Jobs/NightlyBilling.cs |',
+  '',
 ].join('\n');
 const CHECKOUT_SPEC =
   'Feature: checkout\n\nS1: As a customer, I want one page to check out, so that I am quick.\n';
@@ -129,6 +142,14 @@ beforeAll(() => {
   git(work, 'dan', '2026-12-08T15:00:00+02:00', 'commit', '-am', 'Add saving the address');
   hashes['version:checkout'] = git(work, 'dan', 'now', 'rev-parse', 'HEAD');
   git(work, 'dan', 'now', 'branch', '-D', 'payments-spec', 'checkout-spec');
+
+  mkdirSync(join(work, 'legacy'));
+  writeFileSync(join(work, 'legacy', 'entry-points.md'), '# Legacy system\n');
+  git(work, 'ana', '2026-12-08T16:00:00+00:00', 'add', '.');
+  git(work, 'ana', '2026-12-08T16:00:00+00:00', 'commit', '-m', 'Start the inventory');
+  writeFileSync(join(work, 'legacy', 'entry-points.md'), INVENTORY);
+  git(work, 'ana', '2026-12-09T14:30:00+00:00', 'commit', '-am', 'Confirm the inventory');
+  hashes['version:inventory'] = git(work, 'ana', 'now', 'rev-parse', 'HEAD');
 
   git(work, 'ana', '2026-12-10T09:00:00+00:00', 'checkout', '-b', 'shipping-spec', 'main');
   writeFileSync(join(work, 'docs', 'specs', 'shipping.md'), 'Feature: shipping\n');
@@ -229,6 +250,77 @@ describe('the Specs of the folder', () => {
     expect(specStore.specs.find(({ feature }) => feature === 'search')?.link).toBe(
       'https://github.com/acme/shop/blob/main/docs/specs/search.md',
     );
+  });
+});
+
+describe('the inventory of legacy entry points', () => {
+  const withInventory = {
+    ...configuration,
+    specStore: { ...configuration.specStore, inventoryFile: 'legacy/entry-points.md' },
+  } as ProjectConfiguration;
+
+  it('is the file that the Project configuration names, on the default branch, with a link to it', async () => {
+    const { specStore } = await read(undefined, withInventory);
+    expect(specStore.inventory).toEqual({
+      text: INVENTORY,
+      version: hashes['version:inventory'],
+      link: 'https://github.com/acme/shop/blob/main/legacy/entry-points.md',
+    });
+  });
+
+  it('holds its Scanned and Confirmed by lines and one row for each entry point', async () => {
+    const { specStore } = await read(undefined, withInventory);
+    const parsed = parseArtifact(specStore.inventory?.text ?? '', 'inventory');
+    expect(specStore.inventory?.text).toContain('Confirmed by: Ana Pop, 2026-12-09');
+    expect(
+      parsed.lines.flatMap((line) => (line.kind === 'inventory-row' ? [line.entryPoint] : [])),
+    ).toEqual(['GET /invoices', 'NightlyBilling job']);
+  });
+
+  it('is left out when the Project configuration names no file', async () => {
+    const { specStore } = await read();
+    expect(specStore.inventory).toBeUndefined();
+  });
+
+  it('is not one of the Specs, though it is in the repository', async () => {
+    const { specStore } = await read(undefined, withInventory);
+    expect(specStore.specs.map(({ feature }) => feature)).not.toContain('entry-points');
+  });
+
+  it('is left out, and the Specs are still read, when the file does not exist yet', async () => {
+    const reading = await source().read({
+      ...withInventory,
+      specStore: { ...withInventory.specStore, inventoryFile: 'legacy/missing.md' },
+    } as ProjectConfiguration);
+    expect(reading).toMatchObject({ facts: { specStore: { specs: expect.any(Array) } } });
+    expect('facts' in reading && reading.facts.specStore?.inventory).toBeUndefined();
+  });
+
+  it('is unavailable when git fails, as it is for the Specs', async () => {
+    const real = gitIn(clone);
+    const reading = await source({
+      git: async (args) => {
+        if (args[0] === 'ls-tree') throw new Error('fatal: not a git repository');
+        return real(args);
+      },
+    }).read(withInventory as ProjectConfiguration);
+    expect(reading).toMatchObject({ unavailable: expect.stringContaining('git failed') });
+  });
+
+  it('passes the shared checks together with the Specs', async () => {
+    const { specStore } = await read(undefined, withInventory);
+    expect(checkSourceFacts({ specStore })).toEqual([]);
+  });
+});
+
+describe('whether a Spec was extracted or written', () => {
+  it.each([
+    ['payments', 'extracted'],
+    ['search', 'written'],
+    ['checkout', undefined],
+  ])('is read from the Source line of the file of %s: %s', async (feature, origin) => {
+    const { specStore } = await read();
+    expect(specStore.specs.find((spec) => spec.feature === feature)?.origin).toBe(origin);
   });
 });
 

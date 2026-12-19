@@ -1,0 +1,3 @@
+  # Only for a project that replaces a legacy system: the file with the inventory of its entry
+  # points. Leave the key out and coverage is off.
+  inventory-file: legacy/entry-points.md

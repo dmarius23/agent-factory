@@ -1,7 +1,8 @@
+import { parseArtifact } from '../conventions/index.js';
 import type { ProjectConfiguration } from '../conventions/index.js';
 import type { PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
-import { inventedRequirementsList, inventedSpecText } from './invent-spec.js';
-import type { InventedUserStory } from './invent-spec.js';
+import { inventedInventory, inventedRequirementsList, inventedSpecText } from './invent-spec.js';
+import type { InventedEntryPoint, InventedUserStory } from './invent-spec.js';
 import { workInventor } from './invent-work.js';
 import type { InventedWork } from './invent-work.js';
 
@@ -102,6 +103,10 @@ export interface ProjectBuilder {
   feature: (name: string, feature?: InventedFeature) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
   requirements: (...ids: string[]) => ProjectBuilder;
+  /** Gives the project an inventory of legacy entry points with one row for each of the given. */
+  inventory: (...entryPoints: InventedEntryPoint[]) => ProjectBuilder;
+  /** Leaves the `Confirmed by:` line out of the inventory, so that nobody has confirmed it. */
+  unconfirmedInventory: () => ProjectBuilder;
   /** The project as far as it was described. Every call gives new facts, so they can be changed freely. */
   build: () => InventedProject;
 }
@@ -119,6 +124,8 @@ const ana = (): PersonFacts => ({ name: 'Ana Pop', account: ANA_ACCOUNT });
 export function inventProject(): ProjectBuilder {
   const features: { name: string; feature: InventedFeature }[] = [];
   let requirements: string[] | undefined;
+  let inventory: InventedEntryPoint[] | undefined;
+  let confirmed = true;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
@@ -128,8 +135,18 @@ export function inventProject(): ProjectBuilder {
       requirements = ids;
       return builder;
     },
+    inventory: (...entryPoints) => {
+      inventory = entryPoints;
+      return builder;
+    },
+    unconfirmedInventory: () => {
+      confirmed = false;
+      return builder;
+    },
     build: () => {
       const sources = inventedSources(features);
+      if (inventory !== undefined)
+        sources.specStore.inventory = inventedInventory(SITE, inventory, confirmed);
       if (requirements !== undefined) {
         sources.specStore.requirements = inventedRequirementsList(SITE, requirements);
       }
@@ -150,6 +167,12 @@ function optional<K extends string>(
 function personOrAna(who: PersonFacts | 'nobody' | undefined): PersonFacts | undefined {
   if (who === 'nobody') return undefined;
   return who === undefined ? ana() : { ...who };
+}
+
+/** What the `Source:` line of a Spec text says, as the Spec store supplies it. */
+function originOf(text: string): { origin?: 'extracted' | 'written' } {
+  const line = parseArtifact(text, 'spec').lines.find((found) => found.kind === 'source');
+  return line?.kind === 'source' ? { origin: line.origin } : {};
 }
 
 function inventedConfiguration(): ProjectConfiguration {
@@ -237,9 +260,11 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     const spec = feature.spec ?? 'none';
     if (spec === 'none') return;
     const edited = spec === 'approved-then-edited' || spec === 'approved-again';
+    const specText = inventedSpecText(title, feature.userStories, feature.source);
     sources.specStore.specs.push({
       feature: name,
-      text: inventedSpecText(title, feature.userStories, feature.source),
+      text: specText,
+      ...originOf(specText),
       version: edited ? '2' : '1',
       editedAt: edited ? '2026-12-05T09:00:00Z' : '2026-12-01T09:00:00Z',
       editedBy: ana(),

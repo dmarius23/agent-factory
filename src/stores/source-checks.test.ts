@@ -91,6 +91,18 @@ const SOURCES: [string, () => Promise<Partial<Omit<Sources, 'unreadable'>>>][] =
   ],
   ['the sample project of core', async () => sampleProject().sources],
   [
+    'an invented project of core with an inventory of legacy entry points',
+    async () =>
+      inventProject()
+        .feature('payments', {
+          spec: 'approved',
+          source: 'Extracted from legacy-billing@4f2a9c1 (src/Invoices)',
+        })
+        .feature('returns', { spec: 'written' })
+        .inventory({ name: 'GET /invoices', feature: 'payments' })
+        .build().sources,
+  ],
+  [
     'an invented project of core',
     async () =>
       inventProject()
@@ -154,5 +166,77 @@ describe('the shared checks', () => {
     ],
   ])('finds %s', (_name, tracker, problem) => {
     expect(checkSourceFacts({ tracker })).toEqual([problem]);
+  });
+
+  it.each([
+    [
+      'an inventory without a version',
+      { text: '| Entry point |\n', version: '', link: 'https://x.example/3' },
+      'The inventory has no version.',
+    ],
+    [
+      'an inventory without a link',
+      { text: '| Entry point |\n', version: '4', link: 'legacy/entry-points.md' },
+      'The inventory has no link that opens it: "legacy/entry-points.md".',
+    ],
+  ])('finds %s', (_name, inventory, problem) => {
+    expect(checkSourceFacts({ specStore: { specs: [], inventory } })).toEqual([problem]);
+  });
+
+  const spec = (text: string, origin?: 'extracted' | 'written' | 'both') => ({
+    feature: 'payments',
+    text,
+    version: '2',
+    editedAt: '2026-12-01T09:00:00Z',
+    editedBy: { name: 'Ana Pop', account: 'anapop' },
+    link: 'https://x.example/4',
+    ...(origin === undefined ? {} : { origin: origin as 'extracted' }),
+  });
+
+  it.each([
+    [
+      'says it was extracted, and its Source line says Written',
+      spec('Source: Written.\n', 'extracted'),
+    ],
+    [
+      'says it was written, and its Source line says Extracted',
+      spec('Source: Extracted from a@1 (src)\n', 'written'),
+    ],
+    ['gives an origin that is neither extracted nor written', spec('Source: Written.\n', 'both')],
+  ])('finds a Spec that %s', (_what, wrong) => {
+    expect(checkSourceFacts({ specStore: { specs: [wrong] } })).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'a Spec that says it was written, as its Source line does',
+      spec('Source: Written.\n', 'written'),
+    ],
+    [
+      'a Spec that says it was extracted, as its Source line does',
+      spec('Source: Extracted from a@1 (src)\n', 'extracted'),
+    ],
+    ['a Spec without a Source line that gives no origin', spec('# Payments\n')],
+  ])('accepts %s', (_what, right) => {
+    expect(checkSourceFacts({ specStore: { specs: [right] } })).toEqual([]);
+  });
+});
+
+describe('the in-memory sources of core', () => {
+  it('supply the version of the inventory and whether each Spec was extracted or written', () => {
+    const { specStore } = inventProject()
+      .feature('payments', {
+        spec: 'approved',
+        source: 'Extracted from legacy-billing@4f2a9c1 (src/Invoices)',
+      })
+      .feature('returns', { spec: 'written' })
+      .inventory({ name: 'GET /invoices', feature: 'payments' })
+      .build().sources;
+
+    expect(specStore.inventory?.version).toBe('1');
+    expect(specStore.specs.map(({ feature, origin }) => [feature, origin])).toEqual([
+      ['payments', 'extracted'],
+      ['returns', 'written'],
+    ]);
   });
 });

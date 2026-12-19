@@ -14,7 +14,7 @@ export type {
   InventedTicket,
   ProjectBuilder,
 } from './invent-project.js';
-export type { InventedUserStory } from './invent-spec.js';
+export type { InventedEntryPoint, InventedUserStory } from './invent-spec.js';
 export type { InventedWork } from './invent-work.js';
 export type { SameIdProblem } from './same-id.js';
 export { sampleProject } from './sample-project.js';
@@ -26,6 +26,7 @@ export type {
   CommitFacts,
   FeatureApprovalFacts,
   FeatureFacts,
+  InventoryFacts,
   PersonFacts,
   PullRequestFacts,
   QuestionFacts,
@@ -66,5 +67,18 @@ export type {
   TicketLinks,
   TraceProblem,
 } from './trace-links.js';
+export { percentOf } from './coverage-counts.js';
+export { readCoverage } from './coverage-types.js';
+export type {
+  Counts,
+  CoverageFinding,
+  CoverageProblem,
+  EntryPointCoverage,
+  FeatureCoverage,
+  NoEntryPointsFinding,
+  EntryPointPlace,
+  EntryPointState,
+  ProjectCoverage,
+} from './coverage-types.js';
 export { featuresWaitingFor } from './who-acts-next.js';
 export type { Actor, ActorRole, NextActor } from './who-acts-next.js';

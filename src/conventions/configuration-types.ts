@@ -63,6 +63,12 @@ export interface QuestionStatusNames {
   closed: string;
 }
 
+/** The page of the inventory that `/setup-agent-factory` proposes for a Confluence Spec store. */
+export const DEFAULT_INVENTORY_PAGE = 'Legacy system';
+
+/** The file of the inventory that `/setup-agent-factory` proposes for a repository-files Spec store. */
+export const DEFAULT_INVENTORY_FILE = 'legacy/entry-points.md';
+
 /** Where a Project keeps its Specs and its list of Requirements. */
 export type SpecStore =
   | {
@@ -75,6 +81,11 @@ export type SpecStore =
       parentPage: string;
       /** The ID of the page with the list of Requirements, when the Project has one. */
       requirementsPage?: string;
+      /**
+       * The title of the page of the space with the inventory of legacy entry points, such as
+       * `Legacy system`. Left out when the Project replaces no legacy system: coverage is then off.
+       */
+      inventoryPage?: string;
     }
   | {
       kind: 'repository-files';
@@ -82,6 +93,11 @@ export type SpecStore =
       folder: string;
       /** The file with the list of Requirements, when the Project has one. */
       requirementsFile?: string;
+      /**
+       * The file with the inventory of legacy entry points, such as `legacy/entry-points.md`. Left
+       * out when the Project replaces no legacy system: coverage is then off.
+       */
+      inventoryFile?: string;
     };
 
 /** Where a Project keeps its code. */

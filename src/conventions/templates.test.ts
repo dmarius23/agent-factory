@@ -146,6 +146,36 @@ describe('the optional template of the pinned version', () => {
   });
 });
 
+describe('the optional template of the place of the inventory of legacy entry points', () => {
+  it.each([
+    {
+      specStore: 'confluence',
+      read: { ...CONFLUENCE.read, inventoryPage: 'Legacy system' },
+    },
+    {
+      specStore: 'repository-files',
+      read: { ...REPOSITORY_FILES.read, inventoryFile: 'legacy/entry-points.md' },
+    },
+  ])('adds the place of the inventory to the $specStore Spec store, without problems', (store) => {
+    const parsed = parseProjectConfiguration({
+      issueTracker: fileMadeOf(
+        [
+          template('issue-tracker/tracker-jira.yaml'),
+          template(`issue-tracker/spec-store-${store.specStore}.yaml`),
+          template(`issue-tracker/legacy-inventory-${store.specStore}.yaml`),
+          template('issue-tracker/code-github.yaml'),
+        ],
+        [],
+      ),
+      triageLabels: fileMadeOf([template('triage-labels/ticket-statuses.yaml')], []),
+      agentFactory: fileMadeOf([template('agent-factory/people.yaml')], []),
+    });
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.specStore).toEqual(store.read);
+  });
+});
+
 /** The whole artifacts that a part shows: its fenced blocks, each labelled with the kind of artifact it is. */
 function exampleArtifacts(part: string): ParsedArtifact[] {
   return [...template(`agent-factory/${part}`).matchAll(/^```([a-z-]+)\n([\s\S]*?)^```$/gm)].map(
@@ -192,6 +222,8 @@ const NAMED_IN_CODE = new Set([
   'spec-store.requirements-page',
   'spec-store.folder',
   'spec-store.requirements-file',
+  'spec-store.inventory-page',
+  'spec-store.inventory-file',
   'feature.md',
   'payments.md',
   'issues/<number>-<title>.md',
@@ -221,7 +253,8 @@ function filledIn(form: string): string {
 function readFrom(text: string, kind: ArtifactKind): { ids: number; targets: number } | undefined {
   const { ids, lines, problems } = parseArtifact(text, kind);
   const targets = lines.reduce(
-    (sum, line) => sum + (line.kind === 'source' ? 0 : line.targets.length),
+    (sum, line) =>
+      sum + (line.kind === 'source' || line.kind === 'inventory-row' ? 0 : line.targets.length),
     0,
   );
   return problems.length === 0 ? { ids: ids.length, targets } : undefined;
