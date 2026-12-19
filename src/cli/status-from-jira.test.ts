@@ -56,11 +56,14 @@ describe('agent-factory status on the Project configuration of this repository, 
       '  Waits for conventions at spec-approved (Spec in progress)',
       '  Waited for by stores',
       '  core.T1  Unknown  Work out the Feature status',
-      'stores       Spec in progress [Blocked]',
+      'stores       Needs info [Blocked]',
       '  Acts next: Feature owner Ana Pop (waits on people)',
       '  Waits for core at spec-approved (Spec in progress)',
       '  stores.T1  ready-for-agent  Read Features and Tickets from Jira',
       '  stores.T2  needs-triage     Read Questions and blockers',
+      '  stores.T3  needs-triage     Read Specs from Confluence',
+      'payments     Spec in progress',
+      '  Acts next: Feature owner Ion Radu (waits on people)',
     ]);
   });
 
@@ -78,6 +81,11 @@ describe('agent-factory status on the Project configuration of this repository, 
     const { printed } = await status(environment, '--json');
 
     const snapshot = JSON.parse(printed.join('\n')) as { features: { name: string }[] };
-    expect(snapshot.features.map(({ name }) => name)).toEqual(['conventions', 'core', 'stores']);
+    expect(snapshot.features.map(({ name }) => name)).toEqual([
+      'conventions',
+      'core',
+      'stores',
+      'payments',
+    ]);
   });
 });

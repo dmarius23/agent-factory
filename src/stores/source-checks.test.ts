@@ -22,7 +22,18 @@ const SOURCES: [string, () => Promise<Partial<Omit<Sources, 'unreadable'>>>][] =
         pageSize: 5,
       })({ tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'AF' } });
       if (!('facts' in reading)) throw new Error('unavailable');
-      return reading.facts;
+      // The Epics without a Feature line are handed on on purpose, for `core` to report: the
+      // shared checks are about the facts of Features that can be read.
+      const { tracker } = reading.facts;
+      return tracker === undefined
+        ? reading.facts
+        : {
+            ...reading.facts,
+            tracker: {
+              ...tracker,
+              features: tracker.features.filter(({ record }) => record.startsWith('Feature:')),
+            },
+          };
     },
   ],
   ['the sample project of core', async () => sampleProject().sources],
