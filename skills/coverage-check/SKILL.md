@@ -1,6 +1,6 @@
 ---
 name: coverage-check
-description: "List the entry points of the legacy system from its code, propose a Feature for each, and write the inventory for an SME to confirm. On a later run, propose the new entry points and report the vanished ones. Run in a project that replaces a legacy system."
+description: "List the entry points of the legacy system from its code, propose a Feature for each, and write the inventory for an SME to confirm. On a later run, propose the new entry points and report the vanished ones. To report coverage, show the gaps and, once the person agrees, raise a Question for each. Run in a project that replaces a legacy system."
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Build the **inventory**: one table of the **legacy entry points**, every route, screen, batch job, report and command through which the old system is used. Each row names one entry point and the one Feature that owns it. Later, plain code compares the inventory with the Specs, and an entry point that no approved User story traces to is a **gap**. The inventory is only as good as this run and the SME's check, so the run ends with a person confirming it.
 
-This is a prompt-driven skill. Explore, ask, show the proposal, then write. Two rules hold in every step:
+This is a prompt-driven skill. Explore, ask, show the proposal, then write. Reporting is the second job of the skill: it shows the gaps and raises **Questions** for them (step 8). Two rules hold in every step:
 
 - **Rows belong to people.** People edit the inventory directly, like a Spec: they add an entry point the agent missed and remove one that is wrong. This skill adds rows the person agreed to, and never removes or changes a row that is already there. Confirmed rows stay exactly as the SME left them.
 - **The SME confirms.** The `Confirmed by:` line carries a person's name and a date, so only that person writes it. This skill never writes it and never edits it.
@@ -117,3 +117,22 @@ Say that the inventory stays provisional until that line is there, and that the 
 When parts are left, begin with this sentence: "This inventory is partial: it covers only <the parts of the Scanned: line>." Then name each part that is left and say that running the skill again on it continues the work. A partial list is never described as complete, in the message or in the page.
 
 Done when your message names the place of the inventory, the number of entry points by kind, the entry points with no Feature, the new rows and the vanished entry points of this run, the parts that are left, and the two things the SME does.
+
+### 8. Report the coverage, and raise Questions for the gaps
+
+Run this step when the person asks for the coverage report, or after step 7. It reads the inventory and never changes it.
+
+**Read the result.** Run `agent-factory check --json` and read its `coverage` object: `gaps` (each with `feature`, `name`, `kind` and `where`), `unassigned`, `project` and `provisional`. Run `agent-factory status --json` for the Questions of each Feature. Take every number, state and list from that JSON, and compute nothing: no count, no percentage, no comparison of the inventory with the Specs. When `coverage` is missing or its `state` is `not-applicable`, say that coverage is off and stop. When `provisional` is true, say so first.
+
+**Show it.** Show the gaps of each Feature, each with its kind and its place in the code, then the entry points that no Feature owns. Then offer to raise one Question for each, and wait. Raise none before the person agrees; raise only those they agree to.
+
+**Point at a User story.** For a gap, name an existing User story of its Feature that seems to cover the entry point, with the reason. The person decides. The line `Traces to: legacy:<entry point>` goes into a Spec only by the person's hand. Never edit a Spec that is approved or awaiting approval.
+
+**Skip what is raised.** For each agreed entry point, read the open Questions in the Tracker through the `link` of each open Question in the status JSON, and for an unassigned entry point also the open Questions on the map. When an open Question names the entry point, raise none and say which Question it is. Done when every agreed entry point has a Question, or an open Question that already names it.
+
+**Raise one Question per entry point.** Follow `docs/agents/agent-factory.md` for the Question ID and for where the Tracker holds it.
+
+- **A gap**: on the Feature it is assigned to. The Question names the entry point as the inventory spells it, and offers three answers: add a User story that traces to it, retire it with a reason, or assign it to another Feature.
+- **An unassigned entry point**: on the map. The Question names the entry point and asks which Feature owns it, or whether it is retired.
+
+Finish with the list of Questions raised, each with its ID and link, and the entry points skipped with the open Question that names them. A second run of the report raises none of them again.

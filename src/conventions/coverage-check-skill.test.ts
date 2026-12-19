@@ -76,10 +76,29 @@ describe('the skill /coverage-check', () => {
     ).toEqual(['GET /invoices']);
   });
 
-  it.each(['Question', 'command-line tool', 'check command'])(
-    'leaves out %s, which a later Ticket adds',
-    (phrase) => {
-      expect(skill).not.toContain(phrase);
+  it.each([
+    'agent-factory check --json',
+    'agent-factory status --json',
+    'compute nothing',
+    'Raise none before the person agrees',
+    'one Question per entry point',
+    'on the map',
+    'add a User story',
+    'retire it',
+    'assign it to another Feature',
+    'open Question',
+    'Never edit a Spec that is approved or awaiting approval',
+  ])('holds the report wording %s', (phrase) => {
+    expect(skill).toContain(phrase);
+  });
+
+  it.each(['check --json', 'status --json'])(
+    'names the command line %s, which the command-line tool understands',
+    (line) => {
+      const usage = read('src/cli/run.ts');
+
+      expect(usage).toContain(line.split(' ')[0]);
+      expect(usage).toContain('--json');
     },
   );
 
