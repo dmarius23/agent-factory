@@ -26,6 +26,16 @@ const NUMBERED_ID: Record<NumberedKind, RegExp> = {
   requirement: new RegExp(`^()REQ-(${NUMBER})$`),
 };
 
+/** The written form of the ID of a User story cited from outside its Spec: `payments/S3`. */
+export function userStoryId(feature: string, number: number): string {
+  return `${feature}/S${number}`;
+}
+
+/** The written form of the ID of a Question: `payments.Q3`. */
+export function questionId(feature: string, number: number): string {
+  return `${feature}.Q${number}`;
+}
+
 /** What a numbered ID says: the Feature it names, where it names one, and its number. */
 export interface NumberedId {
   feature: string | undefined;

@@ -1,3 +1,5 @@
+export { QUESTION_LINE_KEYS } from './extraction-lines.js';
+export { questionId, userStoryId } from './id-forms.js';
 export { nextFreeNumber } from './next-free-number.js';
 export { createParser, parseArtifact } from './parse-artifact.js';
 export { parseProjectConfiguration } from './project-configuration.js';
@@ -23,6 +25,7 @@ export type {
   Dependency,
   DependencyStage,
   DependsOnLine,
+  EvidenceLine,
   FeatureId,
   InventoryRow,
   LegacyEntryPoint,
@@ -35,6 +38,8 @@ export type {
   Problem,
   ProblemCode,
   QuestionId,
+  QuestionLine,
+  QuestionReference,
   RegisteredLine,
   RegisteredTarget,
   RequirementId,

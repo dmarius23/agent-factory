@@ -1,6 +1,7 @@
 import { ARTIFACT_KINDS } from './artifact-kinds.js';
 import { readCitedTicketIds } from './cited-ticket-ids.js';
 import { DEPENDS_ON } from './depends-on.js';
+import { DECIDED_BY, EVIDENCE, OPEN } from './extraction-lines.js';
 import { FEATURE_KEY, readFeatureRecord } from './feature-record.js';
 import { readInventory } from './inventory.js';
 import { readLinkingLines } from './linking-lines.js';
@@ -37,7 +38,14 @@ const READERS: Record<ArtifactKind, readonly Reader[]> = {
 };
 
 /** The lines of the conventions themselves. */
-const OWN_LINE_FORMS: readonly LineForm[] = [TRACES_TO, DEPENDS_ON, SOURCE];
+const OWN_LINE_FORMS: readonly LineForm[] = [
+  TRACES_TO,
+  DEPENDS_ON,
+  SOURCE,
+  EVIDENCE,
+  OPEN,
+  DECIDED_BY,
+];
 
 /**
  * Turns the text of an artifact into the IDs and lines it carries and the problems found in it,

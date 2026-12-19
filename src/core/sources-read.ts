@@ -1,6 +1,13 @@
 import { groupBy } from './group-by.js';
 import type { FailureReason, Sources, SourceName } from './facts.js';
-import type { Feature, Finding, SourceReading, ProjectProblem } from './snapshot.js';
+import type {
+  ExtractionProblem,
+  Feature,
+  Finding,
+  SourceReading,
+  ProjectProblem,
+} from './snapshot.js';
+import type { TraceProblem } from './trace-links.js';
 
 const ALL_SOURCES: readonly SourceName[] = ['tracker', 'spec-store', 'approvals', 'code'];
 
@@ -31,8 +38,12 @@ const NEEDS_THE_SPEC_STORE: readonly string[] = [
   'ticket-traces-to-unknown-user-story',
 ];
 
-/** The codes of the problems that need a fact of the Tracker: which Tickets exist. */
-const NEEDS_THE_TRACKER: readonly string[] = ['commit-cites-unknown-ticket'];
+/** The codes of the problems that need a fact of the Tracker: which Tickets and Questions exist. */
+const NEEDS_THE_TRACKER: readonly (TraceProblem['code'] | ExtractionProblem['code'])[] = [
+  'commit-cites-unknown-ticket',
+  'user-story-names-unknown-question',
+  'user-story-open-on-answered-question',
+];
 
 /** The problems that can still be told when a source cannot be read: those that need its facts are left out, so that none is guessed. */
 export function withoutGuessedProblems(
@@ -42,7 +53,7 @@ export function withoutGuessedProblems(
   return problems.filter(
     (problem) =>
       (read.wasRead('spec-store') || !NEEDS_THE_SPEC_STORE.includes(problem.code)) &&
-      (read.wasRead('tracker') || !NEEDS_THE_TRACKER.includes(problem.code)),
+      (read.wasRead('tracker') || !(NEEDS_THE_TRACKER as readonly string[]).includes(problem.code)),
   );
 }
 

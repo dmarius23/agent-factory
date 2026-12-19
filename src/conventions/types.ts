@@ -158,6 +158,36 @@ export interface RegisteredLine {
   place: Place;
 }
 
+/** The `Evidence:` line under a User story: where the User story came from. A pointer for the reviewer. */
+export interface EvidenceLine {
+  kind: 'evidence';
+  /** The number of the User story the line stands under. */
+  userStory: number;
+  /** The files or sections of documents, as written, in the order written. */
+  pieces: { value: string; place: Place }[];
+  place: Place;
+}
+
+/** A Question that an `Open:` or a `Decided by:` line names, such as `payments.Q3`. */
+export interface QuestionReference {
+  /** The Question ID in its written form, without leading zeros. */
+  id: string;
+  /** The short name of the Feature the Question belongs to. */
+  feature: string;
+  number: number;
+  place: Place;
+}
+
+/** The `Open:` line under a User story (the Question it waits for) or its `Decided by:` line (the answered Question that settled it). */
+export interface QuestionLine {
+  kind: 'open' | 'decided-by';
+  /** The number of the User story the line stands under. */
+  userStory: number;
+  /** The valid targets, in the order they are written. An invalid one is a problem. */
+  targets: QuestionReference[];
+  place: Place;
+}
+
 /** A repository that an extracted Spec was read from. */
 export interface SourceRepository {
   /** The name of the repository, such as `legacy-billing`. */
@@ -201,6 +231,8 @@ export type ArtifactLine =
   | DependsOnLine
   | RegisteredLine
   | SourceLine
+  | EvidenceLine
+  | QuestionLine
   | InventoryRow;
 
 /** How a line is written: what the lines of the conventions and the registered lines have in common. */
@@ -272,6 +304,8 @@ export type ProblemCode =
   | 'depends-on-self'
   | 'source-line-unreadable'
   | 'source-extracted-without-origin'
+  | 'user-story-line-without-user-story'
+  | 'question-line-target-invalid'
   | 'ticket-id-lower-case-t'
   | 'ticket-id-capital-in-feature'
   | 'ticket-id-number-zero'

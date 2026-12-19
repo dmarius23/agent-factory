@@ -1,0 +1,5 @@
+interface:
+  display_name: "Extract Spec"
+  short_description: "Write the Spec of one Feature from legacy code and documents"
+policy:
+  allow_implicit_invocation: false
