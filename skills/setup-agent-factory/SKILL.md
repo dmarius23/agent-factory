@@ -41,7 +41,7 @@ Lead each section with a **proposal** so the developer can accept it in a word. 
 
 | Kind | Ask for |
 | --- | --- |
-| `jira` | The site as a host name, such as `example.atlassian.net`, and the project key |
+| `jira` | The site as a host name, such as `example.atlassian.net`, the project key, and the names of the four Epic statuses that carry the approvals: the Spec awaits approval, the Spec was approved, the breakdown was approved, and the Feature was dropped (ask for them in section D) |
 | `github-issues` | The repository as owner and name. Propose the one of the git remote |
 | `local-markdown` | The folder that holds one folder per Feature. Propose the one the prose names |
 
@@ -64,6 +64,8 @@ The place of the Requirements is optional: a project without such a list leaves 
 
 Show all eight with the question. For `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`, propose the name the table in `triage-labels.md` gives, which by the framework's default equals the role. For `in-build`, `in-review` and `done`, propose the status itself. Collect only the names that differ.
 
+For a `jira` Tracker, ask in the same question for the four Epic statuses. Propose `Spec awaiting approval` for the Spec awaiting approval, and for the others the Jira statuses of the workflow of the Epic that follow it: the status an Epic is in once the Spec is approved, the status once the breakdown is approved, and the status of a dropped Feature. They are the `tracker.epic-statuses` keys of the template. Also ask the name of each Question status: open, answered and closed (propose `Open`, `Answered` and `Closed`).
+
 **Section E: People.** Three lists, each with at least one person:
 
 - who may approve Specs,
@@ -81,7 +83,7 @@ Draft the three files from the [templates](./templates/), which hold one folder 
 | File | Block, from these YAML parts in this order | Prose below the block |
 | --- | --- | --- |
 | `docs/agents/issue-tracker.md` | `issue-tracker/tracker-<tracker>.yaml`, `issue-tracker/spec-store-<spec-store>.yaml`, `issue-tracker/code-github.yaml` | What the file holds now |
-| `docs/agents/triage-labels.md` | `triage-labels/ticket-statuses.yaml` | What the file holds now |
+| `docs/agents/triage-labels.md` | `triage-labels/ticket-statuses.yaml`, `triage-labels/question-statuses.yaml` | What the file holds now |
 | `docs/agents/agent-factory.md` | `agent-factory/people.yaml` | `agent-factory/conventions.md`, `agent-factory/tracker-<tracker>.md`, `agent-factory/spec-store-<spec-store>.md`, in this order |
 
 - **A file** is a line `---`, the YAML parts, a line `---`, then each prose part after an empty line.

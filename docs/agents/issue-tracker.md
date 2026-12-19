@@ -4,6 +4,13 @@ tracker:
   kind: jira
   site: she-cluj.atlassian.net
   project: AF
+  # The Epic statuses that carry the approvals. The tool reads the history of an Epic to find who
+  # moved it into each of them, and when.
+  epic-statuses:
+    spec-awaiting-approval: Spec awaiting approval
+    spec-approved: Breakdown awaiting approval
+    breakdown-approved: Ready
+    dropped: Dropped
 # The Spec store: where Specs and the list of Requirements are kept.
 # parent-page and requirements-page hold the ID of a Confluence page.
 # Leave requirements-page out when there is no such list.
@@ -32,6 +39,8 @@ The IDs, the linking lines and where each artifact lives in Jira and Confluence 
 - A Question stays open until it has a resolution comment.
 - **Blocking** between tickets uses Jira's native **Blocks** link.
 - Triage state is the Jira status. `triage-labels.md` gives the status for each role.
+- The approvals of a Feature are the moves of its Epic. **Approve spec** moves it from Spec awaiting approval to Breakdown awaiting approval, and the person who made the move is the approver of the Spec. **Approve breakdown** moves it to Ready. The `epic-statuses` keys above name these statuses, so that the tool can read who approved and when from the history of the Epic; a Feature whose Epic is in the status `dropped` is dropped.
+- The status of a Question is Open, Answered or Closed; `triage-labels.md` names them.
 
 ## When a skill says "publish to the issue tracker"
 

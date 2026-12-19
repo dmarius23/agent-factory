@@ -1,0 +1,5 @@
+# The name the Tracker uses for each status of a Question.
+question-statuses:
+  open: Open
+  answered: Answered
+  closed: Closed

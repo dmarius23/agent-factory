@@ -4,6 +4,7 @@ import { checkProject } from './check-project.js';
 import { actsNextLines } from './acts-next-lines.js';
 import { approvalLines } from './approval-lines.js';
 import { widest } from './column-width.js';
+import { freshnessLines } from './freshness-lines.js';
 import { questionLines } from './question-lines.js';
 import { readProject } from './read-project.js';
 import type { Environment, ProjectRead } from './read-project.js';
@@ -28,7 +29,7 @@ const USAGE = [
 ];
 
 /** What the tool can use besides its arguments. */
-interface RunEnvironment extends Environment {
+export interface RunEnvironment extends Environment {
   /** The project that `--sample` runs on. Without it, the sample project that ships with the package. */
   sample?: InventedProject;
   /** The current time. Without it, the clock. */
@@ -82,6 +83,7 @@ export function run(
     return 2;
   }
   projectRead.warnings.forEach(output.printError);
+  if (!json) freshnessLines(projectRead.freshness ?? []).forEach(output.printError);
   const snapshot = buildProjectSnapshot({
     configuration: projectRead.configuration,
     sources: projectRead.sources,

@@ -6,8 +6,10 @@ import type {
   CodeStore,
   ConfigurationFile,
   ConfigurationProblem,
+  EpicStatusNames,
   ParsedProjectConfiguration,
   Person,
+  QuestionStatusNames,
   ProjectConfigurationFiles,
   SpecStore,
   TicketStatus,
@@ -30,6 +32,7 @@ export function parseProjectConfiguration(
   }));
   const triageLabels = readPartIn('docs/agents/triage-labels.md', files.triageLabels, (block) => ({
     ticketStatusNames: readTicketStatusNames(block),
+    questionStatusNames: readQuestionStatusNames(block),
   }));
   const agentFactory = readPartIn('docs/agents/agent-factory.md', files.agentFactory, (block) => ({
     specApprovers: readPeople(block, 'spec-approvers', 'may approve Specs'),
@@ -87,7 +90,8 @@ function readTracker(block: KeyReader): Tracker | undefined {
         what: 'the key of the Jira project',
         example: 'SHOP',
       });
-      return tracker.whenSound({ kind, site, project });
+      const epicStatuses = readEpicStatusNames(tracker);
+      return tracker.whenSound(withoutMissing({ kind, site, project, epicStatuses }));
     }
     case 'github-issues':
       return tracker.whenSound({ kind, repository: tracker.text('repository', REPOSITORY) });
@@ -178,6 +182,48 @@ function readTicketStatusNames(block: KeyReader): Record<TicketStatus, string> |
     'in-build': nameOf('in-build', 'In build'),
     'in-review': nameOf('in-review', 'In review'),
     done: nameOf('done', 'Done'),
+  });
+}
+
+function readEpicStatusNames(tracker: KeyReader): EpicStatusNames | undefined {
+  const names = tracker.optionalGroup(
+    'epic-statuses',
+    'the name Jira uses for each Epic status that carries an approval',
+  );
+  if (names === undefined) {
+    return undefined;
+  }
+  const nameOf = (key: string, means: string, example: string): string =>
+    names.text(key, {
+      what: `the name Jira uses for the Epic status that means ${means}`,
+      example,
+    });
+  return names.whenSound({
+    specAwaitingApproval: nameOf(
+      'spec-awaiting-approval',
+      'the Spec awaits approval',
+      'Spec awaiting approval',
+    ),
+    specApproved: nameOf('spec-approved', 'the Spec was approved', 'Breakdown awaiting approval'),
+    breakdownApproved: nameOf('breakdown-approved', 'the breakdown was approved', 'Ready'),
+    dropped: nameOf('dropped', 'a dropped Feature', 'Dropped'),
+  });
+}
+
+function readQuestionStatusNames(block: KeyReader): QuestionStatusNames | undefined {
+  const names = block.optionalGroup(
+    'question-statuses',
+    'the name your Tracker uses for each status of a Question',
+  );
+  if (names === undefined) {
+    return undefined;
+  }
+  const nameOf = (key: string, example: string): string =>
+    names.text(key, { what: `the name your Tracker uses for a ${key} Question`, example });
+  return names.whenSound({
+    open: nameOf('open', 'Open'),
+    answered: nameOf('answered', 'Answered'),
+    closed: nameOf('closed', 'Closed'),
   });
 }
 

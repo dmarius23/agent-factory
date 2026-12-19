@@ -1,7 +1,22 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { run } from './run.js';
+import {
+  environmentWithCredentialsFile,
+  cacheSources,
+  createStoreCache,
+  defaultProbes,
+  limitAwareFetch,
+  registerCodeSource,
+  registerConfluenceSource,
+  registerGitHubIssuesSource,
+  registerJiraSource,
+  registerLocalMarkdownSource,
+  registerRepositorySpecSource,
+} from '../stores/index.js';
+import { cacheFileIn, gitIn, githubLoginToken, isGitIgnoredIn } from './local-machine.js';
+import { runAsync } from './run-async.js';
+import { createSourceRegistry } from './source-registry.js';
 
 /** The text of a file of the repository the tool is run in, or nothing when it cannot be read. */
 function readFile(path: string): string | undefined {
@@ -12,8 +27,52 @@ function readFile(path: string): string | undefined {
   }
 }
 
-process.exitCode = run(
+// Credentials come from the environment, and from the git-ignored file in .agent-factory.
+const { environment, notes } = environmentWithCredentialsFile(process.env, {
+  readFile,
+  isGitIgnored: isGitIgnoredIn(process.cwd()),
+});
+notes.forEach((note) => console.error(note));
+
+// A system that limits requests is waited for as long as it asks, and asked again.
+const { fetch, watch: limits } = limitAwareFetch(globalThis.fetch, {
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+});
+
+const sources = createSourceRegistry();
+registerJiraSource(sources, { fetch, environment });
+registerConfluenceSource(sources, { fetch, environment, loginToken: githubLoginToken });
+registerGitHubIssuesSource(sources, { fetch, environment, loginToken: githubLoginToken });
+registerLocalMarkdownSource(sources, { fetch, environment, loginToken: githubLoginToken });
+registerRepositorySpecSource(sources, {
+  fetch,
+  environment,
+  git: gitIn(process.cwd()),
+  loginToken: githubLoginToken,
+});
+registerCodeSource(sources, {
+  fetch,
+  environment,
+  git: gitIn(process.cwd()),
+  loginToken: githubLoginToken,
+});
+// What was read is kept in `.agent-factory/`, and a run asks each system only whether it changed.
+const { version } = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+) as { version: string };
+cacheSources(sources, {
+  limits,
+  cache: createStoreCache(cacheFileIn(process.cwd()), version),
+  probes: defaultProbes({
+    fetch,
+    environment,
+    git: gitIn(process.cwd()),
+    loginToken: githubLoginToken,
+  }),
+});
+
+process.exitCode = await runAsync(
   process.argv.slice(2),
   { print: (line) => console.log(line), printError: (line) => console.error(line) },
-  { readFile },
+  { readFile, sources },
 );

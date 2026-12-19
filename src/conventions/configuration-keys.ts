@@ -27,6 +27,8 @@ export interface KeyReader {
   ) => Choice | undefined;
   /** The keys under a key that has to be there. `holds` says what they are, for the messages. */
   group: (key: string, holds: string) => KeyReader | undefined;
+  /** The keys under a key that may be left out. `holds` says what they are, for the messages. */
+  optionalGroup: (key: string, holds: string) => KeyReader | undefined;
   /**
    * What `readItem` reads from each group of keys that a key lists. The key has to be there and to
    * list at least one. Gives nothing when the list or one of its items is in error.
@@ -169,6 +171,10 @@ export function keyReader(
     },
     group: (key, holds) => {
       const value = read(key, 'group', holds, OR_SET_UP);
+      return value && under(value.entries, pathOf(key), placeOfKey(group, key));
+    },
+    optionalGroup: (key, holds) => {
+      const value = read(key, 'group', holds, { needed: false });
       return value && under(value.entries, pathOf(key), placeOfKey(group, key));
     },
     listOfGroups: <Item>(

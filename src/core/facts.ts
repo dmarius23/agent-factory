@@ -151,9 +151,19 @@ export interface ApprovalFacts {
 /** The sources of facts that `core` reads, by the name it gives them in the snapshot. */
 export type SourceName = 'tracker' | 'spec-store' | 'approvals' | 'code';
 
+/** Why a source could not be read: the five reasons a store reports. */
+export type FailureReason =
+  | 'no-network'
+  | 'no-credentials'
+  | 'not-allowed'
+  | 'not-found'
+  | 'limited';
+
 /** A source that could not be read, and why. */
 export interface UnreadableSource {
   source: SourceName;
+  /** Which of the five reasons it is. Left out when a source did not say. */
+  failure?: FailureReason;
   /** Says what went wrong, for the person who has to put it right. */
   reason: string;
 }
