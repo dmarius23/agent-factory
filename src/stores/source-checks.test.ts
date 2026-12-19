@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { inventProject, sampleProject } from '../core/index.js';
 import type { Sources } from '../core/index.js';
+import { createConfluenceSource } from './confluence-store.js';
 import { createJiraSource } from './jira-store.js';
 import { replayFetch } from './recording.js';
 import type { Recording } from './recording.js';
@@ -9,6 +10,10 @@ import { checkSourceFacts } from './source-checks.js';
 
 const recording = JSON.parse(
   readFileSync(new URL('./recordings/jira-af-search.json', import.meta.url), 'utf8'),
+) as Recording;
+
+const confluenceRecording = JSON.parse(
+  readFileSync(new URL('./recordings/confluence-agentfacto-specs.json', import.meta.url), 'utf8'),
 ) as Recording;
 
 /** Every source of facts, by name: it gives the facts it reads for a Project configuration. */
@@ -34,6 +39,26 @@ const SOURCES: [string, () => Promise<Partial<Omit<Sources, 'unreadable'>>>][] =
               features: tracker.features.filter(({ record }) => record.startsWith('Feature:')),
             },
           };
+    },
+  ],
+  [
+    'the Confluence store',
+    async () => {
+      const reading = await createConfluenceSource({
+        fetch: replayFetch(confluenceRecording),
+        environment: { ATLASSIAN_EMAIL: 'ana@example.com', ATLASSIAN_API_TOKEN: 'tok-1' },
+        pageSize: 2,
+      })({
+        specStore: {
+          kind: 'confluence',
+          site: 'example.atlassian.net',
+          space: 'AgentFacto',
+          parentPage: '692322305',
+          requirementsPage: '692355073',
+        },
+      });
+      if (!('facts' in reading)) throw new Error('unavailable');
+      return reading.facts;
     },
   ],
   ['the sample project of core', async () => sampleProject().sources],

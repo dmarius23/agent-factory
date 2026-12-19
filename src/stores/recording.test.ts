@@ -119,3 +119,44 @@ describe('cleanRecording', () => {
     expect(JSON.stringify(dirty)).toBe(before);
   });
 });
+
+describe('the gateway of Atlassian for Confluence', () => {
+  const recording: Recording = {
+    _recording: header,
+    exchanges: [
+      {
+        request: { method: 'GET', path: '/wiki/api/v2/pages/1?body-format=atlas_doc_format' },
+        response: { status: 200, body: { id: '1' } },
+      },
+    ],
+  };
+
+  it('is left out of the path when a request is replayed', async () => {
+    const answer = await replayFetch(recording)(
+      'https://api.atlassian.com/ex/confluence/0000-cloud/wiki/api/v2/pages/1?body-format=atlas_doc_format',
+    );
+
+    expect(answer.status).toBe(200);
+  });
+
+  it('has its cloud ID cleaned from a recording', () => {
+    const cleaned = cleanRecording({
+      _recording: header,
+      exchanges: [
+        {
+          request: { method: 'GET', path: '/wiki/api/v2/pages/1' },
+          response: {
+            status: 200,
+            body: {
+              url: 'https://api.atlassian.com/ex/confluence/26a7a4ff-b9d0-4fc6-8c01-81c0a1a75013/wiki',
+            },
+          },
+        },
+      ],
+    });
+
+    expect(cleaned.exchanges[0]?.response.body).toEqual({
+      url: 'https://api.atlassian.com/ex/confluence/CLOUD_ID/wiki',
+    });
+  });
+});
