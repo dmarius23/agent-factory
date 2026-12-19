@@ -65,7 +65,7 @@ const sameIdOnTwo: {
       const [spec] = project.sources.specStore.specs;
       if (spec !== undefined) {
         spec.text =
-          '# Invoices and payments\n\n- S1: As a customer, I want to pay by card.\n- S1: As a customer, I want to see my invoices.\n';
+          '# Invoices and payments\nSource: Written.\n- S1: As a customer, I want to pay by card.\n- S1: As a customer, I want to see my invoices.\n';
       }
       return project;
     },

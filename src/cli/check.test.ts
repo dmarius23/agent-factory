@@ -94,6 +94,27 @@ describe('agent-factory check with warnings only', () => {
   });
 });
 
+describe('agent-factory check on Specs with a problem in their Source line', () => {
+  it.each([
+    { source: null, code: 'no Source line' },
+    { source: 'Imported from the old wiki', code: 'a Source line that starts with neither word' },
+    { source: 'Extracted', code: 'an extracted Source line that names nothing' },
+  ])('lists a warning for $code, and exits with 0', ({ source }) => {
+    const project = inventProject().feature('billing', { spec: 'written', source }).build();
+
+    const { exitCode, printed } = check(['--sample'], { sample: project });
+
+    expect(exitCode).toBe(0);
+    expect(printed).toEqual([
+      'Sample project: invented data that ships with agent-factory.',
+      expect.stringMatching(
+        /^warning: .*Source.* \(https:\/\/example\.atlassian\.net\/wiki\/spaces\/SHOPDOCS\/pages\/2001\)$/,
+      ),
+      '0 errors, 1 warning.',
+    ]);
+  });
+});
+
 describe('agent-factory check with errors and warnings', () => {
   it('prints the errors before the warnings', () => {
     const project = inventProject()

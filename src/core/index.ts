@@ -51,6 +51,8 @@ export type {
   RuleProblem,
   SnapshotProblem,
   SourceReading,
+  SpecSource,
+  SpecSourceProblem,
   Ticket,
   UnknownFeatureProblem,
 } from './snapshot.js';

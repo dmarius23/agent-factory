@@ -5,9 +5,13 @@
 | Spec | One markdown file per Feature, named by the short name, in the folder that `spec-store.folder` names in `docs/agents/issue-tracker.md`: the Spec of `payments` is `payments.md` |
 | Requirements | The file that `spec-store.requirements-file` names there |
 
+The Source row of a Spec starts with `Written` or `Extracted`. A Spec that was extracted from legacy code and documents then names each repository with its commit and the paths that were read, and each document, separated by semicolons.
+
 Part of a Spec:
 
 ```spec
+Source: Extracted from legacy-billing@4f2a9c1 (src/Invoices); Operations manual v3
+
 ## User stories
 
 1. S1: As a customer, I want to pay an invoice by card, so that I do not have to make a bank transfer.

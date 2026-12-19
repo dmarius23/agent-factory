@@ -2,7 +2,7 @@ import type { ArtifactKind, ArtifactLine, ParsedArtifact } from '../conventions/
 import type { CommitFacts, SpecStoreFacts, TicketFacts } from './facts.js';
 import { sameIdProblems } from './same-id.js';
 import type { IdentifiedArtifact, SameIdProblem } from './same-id.js';
-import type { Feature, RuleProblem } from './snapshot.js';
+import type { Feature, RuleProblem, SpecSource, SpecSourceProblem } from './snapshot.js';
 
 /** One commit in the project snapshot: on the default branch, or not merged into it yet. */
 export interface Commit {
@@ -107,6 +107,8 @@ interface TraceLinks {
   linksOf: (ticket: ReadTicket) => TicketLinks;
   /** The User stories of the Spec of the Feature with the given short name. None while it has no Spec. */
   userStoriesOf: (feature: string) => SnapshotUserStory[];
+  /** What the `Source:` line of the Spec of the Feature says. Nothing while it has no Spec or no readable line. */
+  specSourceOf: (feature: string) => SpecSource | undefined;
   requirements: Requirement[];
   legacyEntryPoints: SnapshotLegacyEntryPoint[];
   commits: Commit[];
@@ -114,7 +116,7 @@ interface TraceLinks {
    * The links that are missing or broken: first the IDs that more than one artifact carries, then
    * the links of the Tickets, of the User stories and of the commits.
    */
-  problems: (TraceProblem | SameIdProblem)[];
+  problems: (TraceProblem | SameIdProblem | SpecSourceProblem)[];
 }
 
 /**
@@ -133,6 +135,7 @@ export function traceLinks(input: TraceInput): TraceLinks {
   return {
     linksOf: (ticket) => ofTickets.links.get(ticket) ?? NO_LINKS,
     userStoriesOf: (feature) => specStore.userStoriesByFeature.get(feature) ?? [],
+    specSourceOf: (feature) => specStore.sourceByFeature.get(feature),
     requirements: specStore.requirements,
     legacyEntryPoints: specStore.legacyEntryPoints,
     commits: ofCommits.commits,
@@ -279,7 +282,8 @@ function readSpecStore(specStore: SpecStoreFacts, parse: ReadArtifact) {
     }
   }
 
-  const problems: TraceProblem[] = [];
+  const problems: (TraceProblem | SpecSourceProblem)[] = [];
+  const sourceByFeature = new Map<string, SpecSource>();
   const legacyEntryPoints = new Map<string, SnapshotLegacyEntryPoint>();
   const userStories = new Map<string, SnapshotUserStory>();
   const userStoriesByFeature = new Map<string, SnapshotUserStory[]>();
@@ -334,6 +338,19 @@ function readSpecStore(specStore: SpecStoreFacts, parse: ReadArtifact) {
         }
       }
     }
+    const source = parsed.lines.find((line) => line.kind === 'source');
+    if (source !== undefined) {
+      const { origin, repositories, documents } = source;
+      sourceByFeature.set(spec.feature, { origin, repositories, documents });
+    } else if (!parsed.problems.some(({ code }) => code === 'source-line-unreadable')) {
+      problems.push({
+        code: 'spec-without-source-line',
+        severity: 'warning',
+        artifact: spec.feature,
+        message: `The Spec of ${spec.feature} has no "Source:" line, so nobody can tell whether it was extracted or written. Add a Source row to the header table of the Spec, or a line "Source: Written", or "Source: Extracted from <repository>@<commit> (<path>, <path>); <document>" for a Spec that was extracted.`,
+        link: spec.link,
+      });
+    }
     userStoriesByFeature.set(spec.feature, [...ofSpec.values()]);
     for (const userStory of ofSpec.values()) userStories.set(userStory.id, userStory);
   }
@@ -343,6 +360,7 @@ function readSpecStore(specStore: SpecStoreFacts, parse: ReadArtifact) {
     legacyEntryPoints: [...legacyEntryPoints.values()],
     userStories,
     userStoriesByFeature,
+    sourceByFeature,
     identified,
     problems,
   };
