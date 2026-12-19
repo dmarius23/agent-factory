@@ -148,9 +148,7 @@ function readSpecStore(block: KeyReader): SpecStore | undefined {
         what: 'the file with the inventory of legacy entry points',
         example: DEFAULT_INVENTORY_FILE,
       });
-      return specStore.whenSound(
-        withoutMissing({ kind, folder, requirementsFile, inventoryFile }),
-      );
+      return specStore.whenSound(withoutMissing({ kind, folder, requirementsFile, inventoryFile }));
     }
   }
 }
