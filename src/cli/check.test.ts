@@ -245,6 +245,8 @@ ticket-movers:
         /^warning: docs\/agents\/agent-factory\.md: The key "colour" in docs\/agents\/agent-factory.md is not known/,
       ),
       '0 errors, 1 warning.',
+      '',
+      'Drift is not set up: the project has no docs/agents/drift.md. Run /setup-agent-factory to write it.',
     ]);
   });
 
@@ -255,7 +257,11 @@ ticket-movers:
     });
 
     expect(exitCode).toBe(0);
-    expect(printed).toEqual(['No problems.']);
+    expect(printed).toEqual([
+      'No problems.',
+      '',
+      'Drift is not set up: the project has no docs/agents/drift.md. Run /setup-agent-factory to write it.',
+    ]);
   });
 
   it('lists an error of the drift file with the file it is in, and exits with 1', () => {

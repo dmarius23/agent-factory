@@ -1,7 +1,9 @@
-import { buildProjectSnapshot } from '../core/index.js';
 import type { ConfigurationProblem } from '../conventions/index.js';
 import { coverageReport, coverageReportLines } from './coverage-report.js';
 import type { CoverageReport } from './coverage-report.js';
+import { driftLines, findingAsProblem } from './drift-lines.js';
+import { snapshotWithDrift } from './drift-view.js';
+import type { DriftView } from './drift-view.js';
 import type { MissingSource, ProjectRead } from './read-project.js';
 
 /** A problem as `check` lists it, wherever it was found. */
@@ -19,12 +21,19 @@ interface ListedProblem {
  * there is no error, 1 when there is at least one, and 2 when the tool could not run.
  */
 export function checkProject(
-  options: { projectRead: ProjectRead; sample: boolean; json: boolean; now: Date },
+  options: {
+    projectRead: ProjectRead;
+    sample: boolean;
+    json: boolean;
+    now: Date;
+    range?: string;
+  },
   output: { print: (line: string) => void; printError: (line: string) => void },
 ): number {
-  const { projectRead, sample, json, now } = options;
+  const { projectRead, sample, json, now, range } = options;
   let problems: ListedProblem[];
   let coverage: CoverageReport | undefined;
+  let drift: DriftView | undefined;
   if (!projectRead.ok) {
     const ofConfiguration = projectRead.configurationProblems ?? [];
     const { missingSources } = projectRead;
@@ -37,12 +46,18 @@ export function checkProject(
     }
     problems = ofConfiguration.map(withFileAsArtifact);
   } else {
-    const snapshot = buildProjectSnapshot({
-      configuration: projectRead.configuration,
-      sources: projectRead.sources,
-      now,
-    });
-    problems = [...projectRead.configurationProblems.map(withFileAsArtifact), ...snapshot.problems];
+    const built = snapshotWithDrift(projectRead, now, range);
+    if ('error' in built) {
+      output.printError(built.error);
+      return 2;
+    }
+    const { snapshot } = built;
+    drift = built.drift;
+    problems = [
+      ...projectRead.configurationProblems.map(withFileAsArtifact),
+      ...snapshot.problems,
+      ...(drift.setUp ? drift.findings.map(findingAsProblem) : []),
+    ];
     coverage = coverageReport(snapshot);
   }
   const listed = errorsFirst(problems);
@@ -51,7 +66,13 @@ export function checkProject(
   if (json) {
     output.print(
       JSON.stringify(
-        { errors, warnings, problems: listed, ...(coverage === undefined ? {} : { coverage }) },
+        {
+          errors,
+          warnings,
+          problems: listed,
+          ...(coverage === undefined ? {} : { coverage }),
+          ...(drift === undefined ? {} : { drift }),
+        },
         null,
         2,
       ),
@@ -63,6 +84,7 @@ export function checkProject(
     if (listed.length > 0)
       output.print(`${count(errors, 'error')}, ${count(warnings, 'warning')}.`);
     if (coverage !== undefined) coverageReportLines(coverage).forEach(output.print);
+    if (drift !== undefined) driftLines(drift).forEach(output.print);
   }
   return errors > 0 ? 1 : 0;
 }
