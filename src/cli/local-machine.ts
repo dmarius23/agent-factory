@@ -14,9 +14,21 @@ export function gitIn(folder: string): (args: string[]) => Promise<string> {
           maxBuffer: 256 * 1024 * 1024,
           env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
         },
-        (error, stdout) => (error === null ? resolve(stdout) : reject(new Error('git failed'))),
+        (error, stdout, stderr) =>
+          error === null ? resolve(stdout) : reject(new Error(gitFailure(stderr))),
       );
     });
+}
+
+/** `git failed: <the first line git wrote on its standard error>`, without the user and password of an address. */
+function gitFailure(stderr: string): string {
+  const first = stderr
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line !== '');
+  return first === undefined
+    ? 'git failed'
+    : `git failed: ${first.replace(/\/\/[^/@\s]+@/g, '//')}`;
 }
 
 /** Whether git ignores the path in the folder. A path of a folder that is not a repository is not ignored. */
