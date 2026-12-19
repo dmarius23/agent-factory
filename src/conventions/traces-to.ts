@@ -1,4 +1,4 @@
-import { readNumberedId } from './id-forms.js';
+import { readNumberedId, userStoryId } from './id-forms.js';
 import type { LineForm, LinkingLine } from './linking-lines.js';
 import type {
   ArtifactFindings,
@@ -105,7 +105,7 @@ function readUserStoryReference(written: string): Unplaced<TraceTarget> | undefi
   const { feature, number } = readNumberedId('user-story', written) ?? {};
   return feature === undefined || number === undefined
     ? undefined
-    : { kind: 'user-story-reference', id: `${feature}/S${number}`, feature, number };
+    : { kind: 'user-story-reference', id: userStoryId(feature, number), feature, number };
 }
 
 function readRequirement(written: string): Unplaced<TraceTarget> | undefined {

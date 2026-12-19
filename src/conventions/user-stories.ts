@@ -1,4 +1,4 @@
-import { isShortName, NUMBER, SHORT_NAME } from './id-forms.js';
+import { isShortName, NUMBER, SHORT_NAME, userStoryId } from './id-forms.js';
 import { LIST_MARKER, placeOf } from './text-positions.js';
 import type {
   ArtifactFindings,
@@ -98,7 +98,7 @@ export function readUserStoryReferences({ readable }: ArtifactText): ArtifactFin
     }
     ids.push({
       kind: 'user-story-reference',
-      id: `${feature}/S${number}`,
+      id: userStoryId(feature, number),
       feature,
       number,
       place: placeOf(readable, match.index, reference.length),

@@ -133,8 +133,8 @@ describe('the skill /extract-spec where it would have to choose or guess', () =>
     'the code and a document contradict each other',
     'a document describes behaviour the code does not have',
     'the purpose of a rule cannot be worked out',
-  ])('raises a Question when %s', (case_) => {
-    expect(skill).toContain(case_);
+  ])('raises a Question when %s', (wording) => {
+    expect(skill).toContain(wording);
   });
 
   it.each([
@@ -154,6 +154,24 @@ describe('the skill /extract-spec where it would have to choose or guess', () =>
     ['lists the Questions raised in the report', '**Questions**'],
   ])('%s', (_behaviour, wording) => {
     expect(skill).toContain(wording);
+  });
+
+  it('asks for the short name before it looks the Feature up', () => {
+    const explore = skill.slice(skill.indexOf('### 1. Explore'), skill.indexOf('### 2.'));
+
+    expect(explore.indexOf('short name of the Feature')).toBeLessThan(
+      explore.indexOf('the Feature record in the Tracker'),
+    );
+    expect(skill).toContain('it needs the short name of step 1 and nothing from step 2');
+  });
+
+  it('says that Needs info is worked out by the tool and never set by the agent', () => {
+    expect(skill).toContain('Needs info is worked out by `agent-factory`');
+    expect(skill).toContain('You never set it');
+  });
+
+  it('keeps the line of a User story that an answer removes', () => {
+    expect(skill).toContain('keeps its line as `S<n>: (removed)`');
   });
 
   it('shows an example Question and an open User story that the parser reads without a problem', () => {

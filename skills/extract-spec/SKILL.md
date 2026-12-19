@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Write the **Spec** of one **Feature** from what the old system left behind: its code, its documents, or both. The result is an **extracted Spec**: the same template as a written one, so that a product owner or SME reads it, changes it and approves it in the way they already know. Three things make it approvable: the Spec says what it was extracted from, every User story names the place it came from, and nothing in it is an improvement.
 
-This is a prompt-driven skill. Ask, read, show the plan, raise Questions, write, submit, report. One run extracts one Feature. A Feature without a Spec gets the **first run**, steps 1 to 8. A Feature that has a Spec gets the **second run** after its Questions are answered, which is the section after step 8. Three rules hold in every step:
+This is a prompt-driven skill. Ask, read, show the plan, raise Questions, write, submit, report. One run extracts one Feature. A Feature without a Spec gets the **first run**, steps 1 to 8. A Feature that has a Spec gets the **second run**, which updates that Spec after its Questions are answered; it is the section after step 8. Three rules hold in every step:
 
 - **Describe today.** Write what the system does now, as its users experience it. Redesign and improvement are the product owner's, made in the Spec after it is written.
 - **Evidence for every claim.** Each User story points at the file or the section of a document it came from. The `Evidence:` line is a pointer for the reviewer, not a map of classes.
@@ -18,28 +18,27 @@ This is a prompt-driven skill. Ask, read, show the plan, raise Questions, write,
 
 ### 1. Explore
 
-Read what the project holds now:
+Ask the person for the **short name of the Feature**, as the Tracker holds it, unless they gave it already. Then read what the project holds now:
 
 - **The conventions**: `docs/agents/agent-factory.md` for the IDs, the lines and where the Spec store keeps a Spec, and `docs/agents/issue-tracker.md` for the Tracker, the Spec store and how to read and write them.
-- **The Feature**: the Feature record in the Tracker, found by the short name the person gives (step 2). Read its title and its owner.
-- **Whether it has a Spec**: look in the place of the Spec store. When the Feature has a Spec, this is a second run: tell the person where the Spec is, skip to the section "Second run", and ask for nothing else.
+- **The Feature**: the Feature record in the Tracker, found by the short name. Read its title and its owner. When no Feature record has that short name, stop and say so. Never create a Feature: how the legacy system is split into Features is decided on the application-level map.
+- **Whether it has a Spec**: look in the place of the Spec store. When the Feature has a Spec, this is a second run: tell the person where the Spec is and skip to the section "Second run". The short name is all it needs.
 - **The inventory**, when the project has one: the `spec-store.inventory-page` key (Confluence) or the `spec-store.inventory-file` key (repository files) in `docs/agents/issue-tracker.md`. Read the rows that belong to this Feature.
 
 Done when you have the Feature record or know that it does not exist, and know whether the Feature has a Spec (second run) or not (first run) and whether the project has an inventory.
 
 ### 2. Ask
 
-Ask for these, in one message:
+Ask for these, in one message, and only when the person gave neither the code nor the documents:
 
-- **The short name of the Feature**, as the Tracker holds it. When no Feature record has that short name, stop and say so. Never create a Feature: how the legacy system is split into Features is decided on the application-level map.
 - **The legacy code that belongs to it**: paths of a folder of this repository, or of another repository by its path or address. The code is read where it is and is never copied into this project. When the project has an inventory, the entry points assigned to the Feature name the files to start from.
 - **The documents that belong to it**: files or links you can read.
 
-Code only, documents only or both are accepted; at least one is needed. Ask for each of the three that the person left unanswered, and do not guess what to read. Then open every input. Done when each input is either read or named as one you could not read, with the reason, and at least one input is read. When none can be read, stop and say so.
+Code only, documents only or both are accepted; at least one is needed. When the person gave at least one of them, do not ask for the other, and do not guess what to read. Then open every input. Done when each input is either read or named as one you could not read, with the reason, and at least one input is read. When none can be read, stop and say so.
 
 ### 3. Read
 
-Size the inputs before you read any of them in full: count the files, the pages or sections of each document, and the entry points of the inventory that belong to them. **Stop for size** (the section after the second run) when one of two cases holds:
+Size the inputs before you read any of them in full: count the files, the pages or sections of each document, and the entry points of the inventory that belong to them. **Stop for size** (the last section) when one of two cases holds:
 
 - you cannot read all the code and all the documents you were given, in full, within this one session;
 - what you were given clearly covers separate functions: the inventory assigns its entry points to more than one Feature, or the parts of the code and the documents share no data, role or flow with each other.
@@ -50,13 +49,17 @@ Search by what runs: the registration of routes, the scheduler and its job list,
 
 Keep for each fact three things: what the system does, the exact values involved (limits, rates, rounding, deadlines, thresholds, times, spellings of messages), and the file or the section of the document where you found it. Keep the code in the given paths that you read and found to be dead or a technical leftover, with its place.
 
-Keep a **finding** for each place that fits one of three cases, with the two versions side by side, each with its exact words and its place:
+A **finding** is a place that fits one of three cases. Keep one for each, with the two versions side by side, each with its exact words and its place:
 
 - the code and a document contradict each other;
 - a document describes behaviour the code does not have, after you searched the given paths for where it could live;
 - the purpose of a rule cannot be worked out from the code or the documents.
 
-Done when every file in the given paths is behind a fact you kept or on your list of code left out, every section of every document is read, and every document statement is checked against the code, so that each disagreement is among your findings.
+Done when all of these hold:
+
+- every file in the given paths is behind a fact you kept or on your list of code left out;
+- every section of every document is read;
+- every document statement is checked against the code, so that each disagreement is among your findings.
 
 ### 4. Plan the Spec
 
@@ -73,7 +76,7 @@ When the project has an inventory, give each User story a `Traces to: legacy:<en
 
 A User story that touches a finding is **open**: write what the code does today, or what the document says when there is no code. Mark it open in the list with the finding it waits for.
 
-Show the person the list of User stories, one line each, with the `Source:` line you will write, the findings and the list of code you will leave out. Take corrections and show it again. Done when the person has agreed to the list you showed last.
+Offer to show the person the list of User stories, one line each, with the `Source:` line you will write, the findings and the list of code you will leave out. Take corrections when they come, but do not block on an answer: the Spec is reviewed before it is approved. Done when the list is made, and shown if the person wanted to see it.
 
 ### 5. Raise the Questions
 
@@ -120,7 +123,7 @@ The lines:
 - **`Evidence:`**: directly under every User story, indented as in the example: the files or the sections of documents it came from, separated by semicolons.
 - **`Open: <Question ID>`**: under each open User story, after its `Evidence:` line.
 - **`Traces to: legacy:`**: under the User story, as in step 4, when the project has an inventory.
-- **`Area:`**: add it only when the layout of the new code makes the Area of the Feature clear. Otherwise leave it out and say so in the report.
+- **`Area:`**: names the part of the new code, a folder or a module, that belongs to the Feature. Add it only when the layout of the new code makes that part clear. Otherwise leave it out and say so in the report.
 
 ```spec
 Feature: payments
@@ -146,6 +149,8 @@ Write the Spec to the place of the Spec store: for Confluence a page for the Fea
 
 Submit the Spec in the way the project's stores define: the `epic-statuses` keys in `docs/agents/issue-tracker.md` name the status that means Spec awaiting approval, and the Feature record is moved to it. A person approves, through the normal approval, and this skill never does. The product owner or SME may change and add User stories before approving; the new system does what they want now, not only what the old one did.
 
+The Feature status Needs info is worked out by `agent-factory` from the open Questions of the Feature. You never set it, and you never move the Feature out of it by hand.
+
 Done when the Feature record shows the Spec as awaiting approval, or you have named in the report what stopped you.
 
 ### 8. Report
@@ -165,7 +170,7 @@ Done when the report holds each of these.
 
 ## Second run
 
-The second run brings a Spec up to date after the Questions on its Feature are answered, and keeps everything that points to the User stories valid: Tickets, traces and the answers themselves name User stories by number. A person starts it; the inputs of step 2 are not asked again.
+The second run brings a Spec up to date after the Questions on its Feature are answered, and keeps everything that points to the User stories valid: Tickets, traces and the answers themselves name User stories by number. A person starts it; it needs the short name of step 1 and nothing from step 2.
 
 ### A. Read
 
@@ -183,9 +188,9 @@ For an answered User story:
 - When the answer chooses the version the User story already says, the text stays, and only the line changes.
 - When the answer is unclear, or decides more than the one User story, leave the User story open and name it in the report.
 
-Numbers are kept, and a number that was used is never used again: each User story keeps its number, a new User story takes the highest number ever used in the Spec plus one, and the number of a User story that an answer removes stays unused. Then bring the places of the Spec that quote the old text up to date, such as an example under Testing decisions or the list of Questions in Further notes, and change nothing else there.
+Numbers are kept, and a number that was used is never used again: each User story keeps its number, a new User story takes the highest number ever used in the Spec plus one, and a User story that an answer removes keeps its line as `S<n>: (removed)`, as the conventions say.
 
-Done when each answered User story has the answer in its text and a `Decided by:` line, and a comparison of the new Spec with the old one shows no other change than these.
+Done when each answered User story has the answer in its text and a `Decided by:` line, and a comparison of the new Spec with the old one shows no other change than these. Places that still quote the old text, such as an example under Testing decisions or the list of Questions in Further notes, are not edited; they go into the report.
 
 ### C. Write, submit and check
 
@@ -195,12 +200,13 @@ Write the Spec back to its place. An edit to an approved Spec sends the Feature 
 
 - **Changed**: each User story rewritten, by number, with the Question that decided it.
 - **Unchanged**: the number of User stories left as they were.
+- **Quoting the old text**: each place of the Spec outside the User stories that still quotes the old text, for the reviewer.
 - **Still open**: each waiting User story with its Question, and each answered one that you left open with the reason.
 - **Where**: the place of the Spec, and that it waits for a person to approve it.
 
 ## Stop for size
 
-A half-read Feature gives a half Spec that looks complete, and a mixed Feature gives a Spec nobody can approve as one. So a Feature that is too big for one run is split by the people who decide the Features, on the map, and you write nothing until they have. Stop for size happens in step 3, before anything is written, and whenever you notice either case later.
+A half-read Feature gives a half Spec that looks complete, and a mixed Feature gives a Spec nobody can approve as one. So a Feature that is too big for one run is split by the people who decide the Features, on the map, and you write nothing until they have. Stop for size is decided in steps 3 and 4, before the first Question is raised. If you notice either case later, discard the Spec text and the notes you have, write no Spec, change no status, and report it, naming the Questions already raised so that the person can keep or close them.
 
 1. **Write nothing.** No Spec, no Question of step 5, no change of any status, no Feature record for a part of the split.
 2. **Work out a proposed split.** For each part: a proposed short name that no Feature uses yet, one line of what it does, and the inputs that belong to it (paths, entry points, documents). Every input you were given is in exactly one part, and a part fits one session.

@@ -123,17 +123,23 @@ describe('an "Open:" line that names a Question that is answered', () => {
 });
 
 describe('the checks on the Questions of a User story when the Tracker could not be read', () => {
-  it('guess no problem', () => {
-    const project = billing({ evidence: 'src/Jobs', open: 'billing.Q9' });
-    const { problems } = buildProjectSnapshot({
-      ...project,
-      sources: {
-        ...project.sources,
-        unreadable: [{ source: 'tracker', reason: 'The Tracker was down.' }],
-      },
-      now,
-    });
+  it.each([
+    ['names a Question that is unknown', { evidence: 'src/Jobs', open: 'billing.Q9' }],
+    ['is open on a Question that is answered', { evidence: 'src/Jobs', open: 'billing.Q2' }],
+  ] satisfies [string, InventedUserStory][])(
+    'guess no problem for a User story that %s',
+    (_what, userStory) => {
+      const project = billing(userStory);
+      const { problems } = buildProjectSnapshot({
+        ...project,
+        sources: {
+          ...project.sources,
+          unreadable: [{ source: 'tracker', reason: 'The Tracker was down.' }],
+        },
+        now,
+      });
 
-    expect(problems.map(({ code }) => code)).not.toContain('user-story-names-unknown-question');
-  });
+      expect(problems.map(({ code }) => code)).toEqual([]);
+    },
+  );
 });
