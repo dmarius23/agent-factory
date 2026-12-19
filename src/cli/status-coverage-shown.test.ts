@@ -43,7 +43,7 @@ describe('agent-factory status with coverage', () => {
 
     expect(printed.filter((line) => /^\S|Coverage:/.test(line)).slice(1)).toEqual([
       expect.stringMatching(/^payments /),
-      '  Coverage: 2 of 4 entry points covered, 1 retired, 1 gap (75%)',
+      '  Coverage: 3 of 4 entry points covered or retired, 1 retired, 1 gap (75%)',
       expect.stringMatching(/^billing /),
       '  Coverage: Unknown (no entry points assigned to it)',
       expect.stringMatching(/^returns /),
@@ -70,7 +70,7 @@ describe('agent-factory status with coverage', () => {
     const { printed } = agentFactory(migration().unconfirmedInventory().build());
 
     expect(coverageLines(printed)).toEqual([
-      '  Coverage: 2 of 4 entry points covered, 1 retired, 1 gap (75%), provisional',
+      '  Coverage: 3 of 4 entry points covered or retired, 1 retired, 1 gap (75%), provisional',
       '  Coverage: Unknown (no entry points assigned to it), provisional',
       '  Coverage: Not applicable, provisional',
       'Coverage of the project: 3 of 4 entry points covered or retired (75%), provisional',
@@ -87,7 +87,7 @@ describe('agent-factory status with coverage', () => {
       .build();
 
     expect(coverageLines(agentFactory(project).printed)).toContain(
-      '  Coverage: 0 of 1 entry points covered, 1 in draft, 0 gaps (0%)',
+      '  Coverage: 0 of 1 entry points covered or retired, 1 in draft, 0 gaps (0%)',
     );
   });
 
@@ -103,7 +103,7 @@ describe('agent-factory status with coverage', () => {
     const { printed } = agentFactory(migration().build(), 'payments');
 
     expect(coverageLines(printed)).toEqual([
-      '  Coverage: 2 of 4 entry points covered, 1 retired, 1 gap (75%)',
+      '  Coverage: 3 of 4 entry points covered or retired, 1 retired, 1 gap (75%)',
     ]);
   });
 });

@@ -154,6 +154,24 @@ describe('an inventory nobody confirmed', () => {
     expect(coverage).not.toHaveProperty('confirmedBy');
   });
 
+  it('counts a Confirmed by line with no value as not confirmed', () => {
+    const built = inventProject()
+      .feature('payments', { spec: 'approved' })
+      .inventory({ name: 'GET /invoices', feature: 'payments' })
+      .build();
+    const { inventory } = built.sources.specStore;
+    if (inventory === undefined) throw new Error('The invented project has no inventory.');
+    inventory.text = inventory.text.replace(
+      'Confirmed by: Ion Radu, 2026-12-02',
+      'Confirmed by:  ',
+    );
+    const snapshot = buildProjectSnapshot({ ...built, now });
+
+    expect(contentOf(snapshot, 'payments')).toMatchObject({ provisional: true });
+    expect(snapshot.coverage).toMatchObject({ provisional: true });
+    expect(snapshot.coverage).not.toHaveProperty('confirmedBy');
+  });
+
   it('is not provisional once a Confirmed by line is there', () => {
     const snapshot = snapshotOf({ payments: { spec: 'approved' } }, [
       { name: 'GET /invoices', feature: 'payments' },

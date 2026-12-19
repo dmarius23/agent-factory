@@ -21,6 +21,13 @@ describe('the skill /coverage-check', () => {
     expect(frontmatter).toMatch(/\ndescription: ".{20,}"\n/);
   });
 
+  it('has a description that starts with when to use the skill and is at most two sentences', () => {
+    const description = /\ndescription: "(.*)"\n/.exec(skill)?.[1] ?? '';
+
+    expect(description).toMatch(/^Use /);
+    expect(description.split(/(?<=\.) /)).toHaveLength(2);
+  });
+
   it('is installed like the setup skill, with an agents/openai.yaml of the same shape', () => {
     const yaml = read('skills/coverage-check/agents/openai.yaml');
 
@@ -108,4 +115,29 @@ describe('the skill /coverage-check', () => {
       expect(skill).toContain(phrase);
     },
   );
+});
+
+describe('step 8 of the skill', () => {
+  const step8 = skill.slice(skill.indexOf('### 8.'));
+
+  it('has five numbered sub-steps, each ending with a Done when', () => {
+    const numbered = step8.split('\n').filter((line) => /^\d\. \*\*/.test(line));
+
+    expect(numbered).toHaveLength(5);
+    expect(step8.match(/^\s+Done when /gm)).toHaveLength(5);
+  });
+
+  it('describes the coverage of check --json as the real report gives it', () => {
+    expect(step8).toContain('{ "state": "not-applicable" }');
+    for (const key of ['provisional', 'project', 'features', 'gaps', 'unassigned']) {
+      expect(step8).toContain(`\`${key}\``);
+    }
+  });
+
+  it('says once that parts are left, in step 7 and not in step 6', () => {
+    const step6 = skill.slice(skill.indexOf('### 6.'), skill.indexOf('### 7.'));
+
+    expect(step6).not.toContain('parts are left');
+    expect(skill.match(/This inventory is partial/g)).toHaveLength(1);
+  });
 });

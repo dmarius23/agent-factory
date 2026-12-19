@@ -189,17 +189,14 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
                   'inventory-page',
                 )
               ).results?.[0];
-        if (found === undefined) {
-          throw new Refused({
-            failure: 'not-found',
-            unavailable: `Confluence has no page "${inventoryPage}" in the space "${specStore.space}" on ${site}. Correct "inventory-page" under "spec-store" in docs/agents/issue-tracker.md, or leave it out when the Project replaces no legacy system.`,
-          });
+        // A page that does not exist yet is not a failure: /coverage-check writes it on its first run.
+        if (found !== undefined) {
+          inventory = {
+            text: linesOfRichText(adf(found)),
+            version: String(found.version?.number ?? ''),
+            link: linkOf(site, found),
+          };
         }
-        inventory = {
-          text: linesOfRichText(adf(found)),
-          version: String(found.version?.number ?? ''),
-          link: linkOf(site, found),
-        };
       }
       const { tracker } = configuration;
       let approvals: ApprovalFacts | undefined;
