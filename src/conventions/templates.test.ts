@@ -258,7 +258,10 @@ function readFrom(text: string, kind: ArtifactKind): { ids: number; targets: num
   const targets = lines.reduce(
     (sum, line) =>
       sum +
-      (line.kind === 'source' || line.kind === 'inventory-row' || line.kind === 'evidence'
+      (line.kind === 'source' ||
+      line.kind === 'area' ||
+      line.kind === 'inventory-row' ||
+      line.kind === 'evidence'
         ? 0
         : line.targets.length),
     0,

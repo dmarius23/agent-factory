@@ -90,7 +90,24 @@ export function checkSourceFacts(facts: Partial<Omit<Sources, 'unreadable'>>): s
       link(what, approval.link);
     }
   }
-  for (const commit of code?.commits ?? []) link('A commit', commit.link);
+  for (const commit of code?.commits ?? []) {
+    link('A commit', commit.link);
+    const what = `The commit "${firstLine(commit.message)}"`;
+    if (commit.id === '') wrong.push(`${what} has an ID that is empty.`);
+    if (commit.date !== undefined) time(what, commit.date);
+    for (const path of commit.paths ?? []) {
+      if (
+        path === '' ||
+        path.startsWith('/') ||
+        path.includes('\\') ||
+        path.split('/').includes('..')
+      ) {
+        wrong.push(
+          `${what} touches "${path}", a path that is not relative to the root of the repository.`,
+        );
+      }
+    }
+  }
   for (const branch of code?.unmergedBranches ?? [])
     link(`The branch "${branch.name}"`, branch.link);
   for (const pullRequest of code?.openPullRequests ?? [])

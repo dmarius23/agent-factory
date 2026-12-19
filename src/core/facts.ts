@@ -111,7 +111,18 @@ export interface BranchFacts {
 
 /** A commit: on the default branch, or not merged into it yet. */
 export interface CommitFacts {
+  /** The ID of the commit. Left out when the code does not say. */
+  id?: string;
   message: string;
+  /** Who made the commit. Left out when the code does not say. */
+  author?: PersonFacts;
+  /** When the commit was made. Left out when the code does not say. */
+  date?: string;
+  /**
+   * The paths the commit touches, relative to the root of the repository. Left out when the code
+   * does not say: the drift rule judges no commit without them.
+   */
+  paths?: string[];
   onDefaultBranch: boolean;
   link: string;
 }

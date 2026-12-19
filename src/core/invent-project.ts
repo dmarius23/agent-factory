@@ -1,6 +1,6 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { ProjectConfiguration } from '../conventions/index.js';
-import type { PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
+import type { CommitFacts, PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
 import { inventedInventory, inventedRequirementsList, inventedSpecText } from './invent-spec.js';
 import type { InventedEntryPoint, InventedUserStory } from './invent-spec.js';
 import { workInventor } from './invent-work.js';
@@ -85,6 +85,11 @@ export interface InventedFeature {
    * `null` leaves the line out.
    */
   source?: string | null;
+  /**
+   * What the `Area:` line of the Spec says, as it is written after the key, such as
+   * `src/payments/**, db/migrations/*payment*`. Without it, the Spec has no such line.
+   */
+  area?: string;
   /** The User stories of the Spec. Without them, the Spec has one User story, S1. */
   userStories?: InventedUserStory[];
   /** Who approved the Spec, each time it was approved. Without it, Ana Pop did. */
@@ -97,10 +102,25 @@ export interface InventedFeature {
   questions?: InventedQuestion[];
 }
 
+/** A commit of the invented git history. */
+export interface InventedCommit {
+  message: string;
+  /** The paths the commit touches, relative to the root of the repository. */
+  paths: string[];
+  /** The name of the author. Without it, Ion Radu. */
+  author?: string;
+  /** When it was made. Without it, December 10, 2026 at 08:00 UTC. */
+  date?: string;
+  /** Without it, the commit is on the default branch. */
+  onDefaultBranch?: boolean;
+}
+
 /** Builds an invented project, Feature by Feature. */
 export interface ProjectBuilder {
   /** Adds a Feature with the given short name. */
   feature: (name: string, feature?: InventedFeature) => ProjectBuilder;
+  /** Adds a commit that touches the given paths to the invented git history, after those of the Tickets. */
+  commit: (commit: InventedCommit) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
   requirements: (...ids: string[]) => ProjectBuilder;
   /** Gives the project an inventory of legacy entry points with one row for each of the given. */
@@ -126,9 +146,14 @@ export function inventProject(): ProjectBuilder {
   let requirements: string[] | undefined;
   let inventory: InventedEntryPoint[] | undefined;
   let confirmed = true;
+  const commits: InventedCommit[] = [];
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
+      return builder;
+    },
+    commit: (commit) => {
+      commits.push(commit);
       return builder;
     },
     requirements: (...ids) => {
@@ -145,6 +170,7 @@ export function inventProject(): ProjectBuilder {
     },
     build: () => {
       const sources = inventedSources(features);
+      sources.code.commits.push(...commits.map(inventedCommit));
       if (inventory !== undefined)
         sources.specStore.inventory = inventedInventory(SITE, inventory, confirmed);
       if (requirements !== undefined) {
@@ -200,6 +226,20 @@ function inventedConfiguration(): ProjectConfiguration {
       { name: 'Ana Pop', trackerAccount: ANA_ACCOUNT, gitHostAccount: 'anapop' },
     ],
     ticketMovers: [{ name: 'Ion Radu', gitHostAccount: 'ionradu' }],
+  };
+}
+
+/** The facts of an invented commit: its ID is the next free one after those of the Tickets' work. */
+function inventedCommit(commit: InventedCommit, index: number): CommitFacts {
+  const id = (0x2f00d00 + index).toString(16);
+  return {
+    id,
+    message: commit.message,
+    author: { name: commit.author ?? 'Ion Radu', account: 'ionradu' },
+    date: commit.date ?? '2026-12-10T08:00:00Z',
+    paths: [...commit.paths],
+    onDefaultBranch: commit.onDefaultBranch ?? true,
+    link: `https://github.com/acme/shop/commit/${id}`,
   };
 }
 
@@ -260,7 +300,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     const spec = feature.spec ?? 'none';
     if (spec === 'none') return;
     const edited = spec === 'approved-then-edited' || spec === 'approved-again';
-    const specText = inventedSpecText(title, feature.userStories, feature.source);
+    const specText = inventedSpecText(title, feature.userStories, feature.source, feature.area);
     sources.specStore.specs.push({
       feature: name,
       text: specText,
