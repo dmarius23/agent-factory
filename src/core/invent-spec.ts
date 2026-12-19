@@ -75,6 +75,7 @@ export function inventedInventory(site: string, entryPoints: readonly InventedEn
       ...rows,
       '',
     ].join('\n'),
+    version: '1',
     link: `${site}/wiki/spaces/SHOPDOCS/pages/1003`,
   };
 }

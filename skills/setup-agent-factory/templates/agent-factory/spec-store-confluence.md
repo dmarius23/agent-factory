@@ -4,6 +4,7 @@
 | --- | --- |
 | Spec | One page per Feature, under the page that `spec-store.parent-page` names in `docs/agents/issue-tracker.md` |
 | Requirements | The page that `spec-store.requirements-page` names there |
+| Inventory of legacy entry points | Only when the project replaces a legacy system: the page of the space whose title `spec-store.inventory-page` names there |
 
 The page of a Spec carries the short name of its Feature as plain text, in a `Feature:` line or in a Feature row of its header table, so that the page can be renamed.
 

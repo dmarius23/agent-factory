@@ -1,3 +1,4 @@
+import { parseArtifact } from '../conventions/index.js';
 import type { ProjectConfiguration } from '../conventions/index.js';
 import type { PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
 import { inventedInventory, inventedRequirementsList, inventedSpecText } from './invent-spec.js';
@@ -160,6 +161,12 @@ function personOrAna(who: PersonFacts | 'nobody' | undefined): PersonFacts | und
   return who === undefined ? ana() : { ...who };
 }
 
+/** What the `Source:` line of a Spec text says, as the Spec store supplies it. */
+function originOf(text: string): { origin?: 'extracted' | 'written' } {
+  const line = parseArtifact(text, 'spec').lines.find((found) => found.kind === 'source');
+  return line?.kind === 'source' ? { origin: line.origin } : {};
+}
+
 function inventedConfiguration(): ProjectConfiguration {
   return {
     tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'SHOP' },
@@ -245,9 +252,11 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     const spec = feature.spec ?? 'none';
     if (spec === 'none') return;
     const edited = spec === 'approved-then-edited' || spec === 'approved-again';
+    const specText = inventedSpecText(title, feature.userStories, feature.source);
     sources.specStore.specs.push({
       feature: name,
-      text: inventedSpecText(title, feature.userStories, feature.source),
+      text: specText,
+      ...originOf(specText),
       version: edited ? '2' : '1',
       editedAt: edited ? '2026-12-05T09:00:00Z' : '2026-12-01T09:00:00Z',
       editedBy: ana(),

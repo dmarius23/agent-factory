@@ -60,6 +60,24 @@ export function checkSourceFacts(facts: Partial<Omit<Sources, 'unreadable'>>): s
     if (spec.version === '') wrong.push(`${what} has no version.`);
     time(what, spec.editedAt);
     link(what, spec.link);
+    const sourceLine = parseArtifact(spec.text, 'spec').lines.find(
+      (line) => line.kind === 'source',
+    );
+    const stated = sourceLine?.kind === 'source' ? sourceLine.origin : undefined;
+    if (spec.origin !== undefined && spec.origin !== 'extracted' && spec.origin !== 'written') {
+      wrong.push(
+        `${what} says it was "${String(spec.origin)}", and it is either extracted or written.`,
+      );
+    } else if (spec.origin !== stated) {
+      wrong.push(
+        `${what} says it was ${spec.origin ?? 'neither extracted nor written'}, and its Source line says ${stated ?? 'nothing readable'}.`,
+      );
+    }
+  }
+  if (specStore?.inventory !== undefined) {
+    const { inventory } = specStore;
+    if (inventory.version === '') wrong.push('The inventory has no version.');
+    link('The inventory', inventory.link);
   }
   for (const entry of approvals?.features ?? []) {
     const what = `The approvals of "${entry.feature}"`;
