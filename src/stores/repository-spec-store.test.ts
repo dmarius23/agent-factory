@@ -287,6 +287,7 @@ describe('the approvals', () => {
     const { approvals } = await read();
     expect(approvals.features.find(({ feature }) => feature === 'payments')).toEqual({
       feature: 'payments',
+      specSubmitted: { at: '2026-12-03T08:00:00Z', link: 'https://github.com/acme/shop/pull/20' },
       specApprovals: [
         {
           by: { name: 'bo-ionescu', account: 'bo-ionescu' },
@@ -431,5 +432,30 @@ describe('registering', () => {
       loginToken: async () => undefined,
     });
     expect(registry.findAsync('spec-store', 'repository-files')).toBeDefined();
+  });
+});
+
+describe('the breakdown approvals, which the Tracker keeps', () => {
+  it('report the approvals as unreadable, and keep the Specs, when the Tracker cannot be read', async () => {
+    const reading = await source().read({
+      ...configuration,
+      tracker: {
+        kind: 'jira',
+        site: 'example.atlassian.net',
+        project: 'SHOP',
+        epicStatuses: {
+          specAwaitingApproval: 'Spec awaiting approval',
+          specApproved: 'Breakdown awaiting approval',
+          breakdownApproved: 'Ready',
+          dropped: 'Dropped',
+        },
+      },
+    });
+
+    expect(reading).toMatchObject({
+      facts: { specStore: { specs: expect.any(Array) } },
+      unreadable: [{ source: 'approvals', failure: 'no-credentials' }],
+    });
+    expect('facts' in reading && reading.facts.approvals).toBeUndefined();
   });
 });
