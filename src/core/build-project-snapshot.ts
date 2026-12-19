@@ -1,6 +1,6 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
-import { coverageFindings } from './coverage.js';
+import { coverageOf } from './coverage.js';
 import { approvalsOf } from './approvals.js';
 import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
@@ -126,11 +126,12 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     workedOut.map(({ feature }) => feature),
     dependencyFacts.of,
   );
+  const coverage = coverageOf(facts.specStore.inventory, featuresWorkedOut, (text, link) =>
+    parse(text, 'inventory', link),
+  );
   const features = withFindings(featuresWorkedOut, [
     ...(input.findings ?? []),
-    ...coverageFindings(facts.specStore.inventory, featuresWorkedOut, (text, link) =>
-      parse(text, 'inventory', link),
-    ),
+    ...coverage.findings,
   ]);
 
   // Collecting the problems, and counting.
@@ -140,6 +141,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     ...links.problems,
     ...userStoriesWithoutTicket(features),
     ...dependencyFacts.problems,
+    ...coverage.problems,
   );
   const live = features.filter((feature) => feature.status !== 'dropped');
   return {
@@ -148,6 +150,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     problems: errorsFirst(withoutGuessedProblems(problems, sourceReadings)),
     requirements: links.requirements,
     legacyEntryPoints: links.legacyEntryPoints,
+    ...(coverage.project === undefined ? {} : { coverage: coverage.project }),
     commits: links.commits,
     waitingOn: waitingCounts(live),
     unknownFeatures: live.filter((feature) => feature.status === 'unknown').length,

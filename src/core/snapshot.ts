@@ -1,5 +1,6 @@
 import type { Problem, SourceRepository, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
+import type { CoverageProblem, ProjectCoverage } from './coverage.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
 import type { FailureReason, SourceName } from './facts.js';
 import type { FeatureStatusProblem } from './feature-status.js';
@@ -146,7 +147,8 @@ export type ProjectProblem =
   | TraceProblem
   | DependencyProblem
   | UnknownFeatureProblem
-  | SpecSourceProblem;
+  | SpecSourceProblem
+  | CoverageProblem;
 
 /**
  * The Spec of a Feature has no `Source:` line, so nobody can tell whether it was extracted or
@@ -220,6 +222,11 @@ export interface ProjectSnapshot {
   requirements: Requirement[];
   /** The legacy entry points that User stories trace to, each with those User stories. */
   legacyEntryPoints: SnapshotLegacyEntryPoint[];
+  /**
+   * What the coverage check finds about the project as a whole. Left out when the project has no
+   * inventory of legacy entry points.
+   */
+  coverage?: ProjectCoverage;
   /** The commits of the code, in the order the code gives them, each with the Tickets it cites. */
   commits: Commit[];
   /** How many of the Features wait on people, on agents and on nothing. Dropped Features and Features with an Unknown status are not counted. */
