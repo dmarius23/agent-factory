@@ -1,0 +1,123 @@
+---
+name: extract-spec
+description: "Use in a project that replaces a legacy system, to write the Spec of one existing Feature from the legacy code, the old documents or both. The Spec says where it came from, gives every User story its evidence, and is submitted for approval by a person."
+disable-model-invocation: true
+---
+
+# Extract Spec
+
+Write the **Spec** of one **Feature** from what the old system left behind: its code, its documents, or both. The result is an **extracted Spec**: the same template as a written one, so that a product owner or SME reads it, changes it and approves it in the way they already know. Three things make it approvable: the Spec says what it was extracted from, every User story names the place it came from, and nothing in it is an improvement.
+
+This is a prompt-driven skill. Ask, read, show the plan, write, submit, report. One run extracts one Feature. Two rules hold in every step:
+
+- **Describe today.** Write what the system does now, as its users experience it. Redesign and improvement are the product owner's, made in the Spec after it is written.
+- **Evidence for every claim.** Each User story points at the file or the section of a document it came from. The `Evidence:` line is a pointer for the reviewer, not a map of classes.
+
+## Process
+
+### 1. Explore
+
+Read what the project holds now:
+
+- **The conventions**: `docs/agents/agent-factory.md` for the IDs, the lines and where the Spec store keeps a Spec, and `docs/agents/issue-tracker.md` for the Tracker, the Spec store and how to read and write them.
+- **The Feature**: the Feature record in the Tracker, found by the short name the person gives (step 2). Read its title and its owner.
+- **Whether it has a Spec**: look in the place of the Spec store. When the Feature already has a Spec, stop and say that the Feature already has a Spec, and where it is.
+- **The inventory**, when the project has one: the `spec-store.inventory-page` key (Confluence) or the `spec-store.inventory-file` key (repository files) in `docs/agents/issue-tracker.md`. Read the rows that belong to this Feature.
+
+Done when you have the Feature record or know that it does not exist, and know whether the Feature has a Spec and whether the project has an inventory.
+
+### 2. Ask
+
+Ask for these, in one message:
+
+- **The short name of the Feature**, as the Tracker holds it. When no Feature record has that short name, stop and say so. Never create a Feature: how the legacy system is split into Features is decided on the application-level map.
+- **The legacy code that belongs to it**: paths of a folder of this repository, or of another repository by its path or address. The code is read where it is and is never copied into this project. When the project has an inventory, the entry points assigned to the Feature name the files to start from.
+- **The documents that belong to it**: files or links you can read.
+
+Code only, documents only or both are accepted; at least one is needed. Ask for each of the three that the person left unanswered, and do not guess what to read. Then open every input. Done when each input is either read or named as one you could not read, with the reason, and at least one input is read. When none can be read, stop and say so.
+
+### 3. Read
+
+Read the inputs in full. Note the commit of each repository you read, with `git rev-parse --short HEAD` in it, and the version or date of each document.
+
+Search by what runs: the registration of routes, the scheduler and its job list, the menu definitions, the report catalogue and the command table, then every file they point to. Take in the behaviour that no screen shows: scheduled jobs, messages that are sent, exchanges with other systems and what is logged.
+
+Keep for each fact three things: what the system does, the exact values involved (limits, rates, rounding, deadlines, thresholds, times, spellings of messages), and the file or the section of the document where you found it. Keep the code in the given paths that you read and found to be dead or a technical leftover, with its place.
+
+Done when every file in the given paths is behind a fact you kept or on your list of code left out, and every section of every document is read.
+
+### 4. Plan the Spec
+
+Group the facts into User stories, in the usual form `As a <role>, I want <what the system does>, so that <benefit>`.
+
+- **Role**: the roles of the old system, such as clerk or accountant, with what each may do. A scheduled job acts for the role that depends on its result.
+- **Plain language**: the User story says what the system does for its users, with no class, method or table names.
+- **Exact values**: a business rule carries its exact numbers in the User story.
+- **Today**: a User story states current behaviour, including the awkward. It adds and removes nothing.
+- **One behaviour each**: a User story has one behaviour a reviewer can accept or reject.
+- **Numbers**: `S1`, `S2` and so on, in the order a reader meets them.
+
+When the project has an inventory, give each User story a `Traces to: legacy:<entry point>` line for the entry points it covers, spelled as the inventory spells them, and list the entry points of this Feature that no User story covers.
+
+Show the person the list of User stories, one line each, with the `Source:` line you will write and the list of code you will leave out. Take corrections and show it again. Done when the person has agreed to the list you showed last.
+
+### 5. Write the Spec
+
+Write it in the template of the Spec, with the `Feature:` line and the `Source:` line at the top. What goes into each section:
+
+| Section | In an extracted Spec |
+| --- | --- |
+| Problem statement | What this part of the legacy system is for, and for whom |
+| Solution | What it does today, in a few sentences |
+| User stories | The behaviour as its users experience it, with the roles of the old system as actors. Business rules with their exact values. Behaviour that no screen shows. Each with its `Evidence:` line |
+| Diagrams | The main flow, and the states of the main object where it has states, in Mermaid |
+| Implementation decisions | The constraints the new system has to keep: the data it reads and writes, formats, connections to other systems. Not the structure of the old code |
+| Testing decisions | Examples with real values taken from the code and the documents |
+| Out of scope | The code in the given paths that was left out on purpose, such as dead code and technical leftovers, each with its place |
+| Further notes | The inputs that could not be read, and anything the reviewer should look at first |
+
+The lines:
+
+- **`Source:`**: starts with `Extracted from`, then each repository as `<repository>@<commit> (<path>, <path>)` with the commit you read and the paths you read, and each document by its name and version, all separated by semicolons.
+- **`Evidence:`**: directly under every User story, indented as in the example: the files or the sections of documents it came from, separated by semicolons.
+- **`Traces to: legacy:`**: under the User story, as in step 4, when the project has an inventory.
+- **`Area:`**: add it only when the layout of the new code makes the Area of the Feature clear. Otherwise leave it out and say so in the report.
+
+```spec
+Feature: payments
+Source: Extracted from legacy-billing@4f2a9c1 (src/Invoices, src/Jobs/NightlyBilling.cs); Operations manual v3
+
+## Problem statement
+
+Clerks need to see which invoices are open and to get them paid.
+
+## User stories
+
+1. S1: As a clerk, I want to see the open invoices, so that I know what to chase.
+   Evidence: src/Invoices/InvoiceList.cs; Operations manual v3, chapter 4
+   Traces to: legacy:GET /invoices
+2. S2: As a customer, I want a reminder when an invoice is 14 days overdue, so that I do not forget to pay.
+   Evidence: src/Jobs/NightlyBilling.cs
+```
+
+Write the Spec to the place of the Spec store: for Confluence a page for the Feature under the page that `spec-store.parent-page` names, for repository files the file in the folder that `spec-store.folder` names. Done when the Spec is in its place, and it holds a `Source:` line that names each repository with its commit and each document, and an `Evidence:` line under every User story.
+
+### 6. Submit for approval
+
+Submit the Spec in the way the project's stores define: the `epic-statuses` keys in `docs/agents/issue-tracker.md` name the status that means Spec awaiting approval, and the Feature record is moved to it. A person approves, through the normal approval, and this skill never does. The product owner or SME may change and add User stories before approving; the new system does what they want now, not only what the old one did.
+
+Done when the Feature record shows the Spec as awaiting approval, or you have named in the report what stopped you.
+
+### 7. Report
+
+End with a short report:
+
+- **Read**: each repository with its commit and paths, and each document.
+- **Could not be read**: each input with the reason, and so what the Spec is not based on.
+- **User stories**: the number written.
+- **Left out**: the code left out, with its place.
+- **Not covered**: when the project has an inventory, the entry points of the Feature that no User story covers.
+- **Area**: the Area you added, or that you left it out.
+- **Where**: the place of the Spec, and that it waits for a person to approve it.
+
+Done when the report holds each of these.
