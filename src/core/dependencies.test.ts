@@ -246,3 +246,42 @@ describe('Features that depend on each other in a circle', () => {
     expect(snapshot.problems.map(({ code }) => code)).toEqual(['dependency-circle']);
   });
 });
+
+describe('the dependencies a Feature is drawn with', () => {
+  it.each<{ case: string; payments: InventedFeature | null; dependsOn: string; met: string }>([
+    {
+      case: 'a stage that is reached',
+      payments: { spec: 'approved' },
+      dependsOn: 'payments@spec-approved',
+      met: 'met',
+    },
+    {
+      case: 'a stage that is not reached',
+      payments: {},
+      dependsOn: 'payments@spec-approved',
+      met: 'unmet',
+    },
+    {
+      case: 'a Feature that is not in the project',
+      payments: null,
+      dependsOn: 'ghost@shipped',
+      met: 'unmet',
+    },
+  ])('lists $case with its stage and whether it is met', ({ payments, dependsOn, met }) => {
+    const snapshot = snapshotOf(
+      (payments === null ? inventProject() : inventProject().feature('payments', payments))
+        .feature('invoices', { spec: 'submitted', dependsOn: [dependsOn] })
+        .build(),
+    );
+    const invoices = snapshot.features.find((f) => f.name === 'invoices') as Feature;
+
+    const [feature, stage] = dependsOn.split('@');
+    expect(invoices.dependsOn).toEqual([{ feature, stage, met }]);
+  });
+
+  it('is empty for a Feature that depends on nothing', () => {
+    const snapshot = snapshotOf(inventProject().feature('payments', {}).build());
+
+    expect(snapshot.features[0]?.dependsOn).toEqual([]);
+  });
+});
