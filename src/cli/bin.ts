@@ -9,6 +9,7 @@ import {
   limitAwareFetch,
   registerCodeSource,
   registerConfluenceSource,
+  registerGitHubIssuesSource,
   registerJiraSource,
   registerRepositorySpecSource,
 } from '../stores/index.js';
@@ -39,7 +40,8 @@ const { fetch, watch: limits } = limitAwareFetch(globalThis.fetch, {
 
 const sources = createSourceRegistry();
 registerJiraSource(sources, { fetch, environment });
-registerConfluenceSource(sources, { fetch, environment });
+registerConfluenceSource(sources, { fetch, environment, loginToken: githubLoginToken });
+registerGitHubIssuesSource(sources, { fetch, environment, loginToken: githubLoginToken });
 registerRepositorySpecSource(sources, {
   fetch,
   environment,

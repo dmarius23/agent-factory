@@ -166,7 +166,7 @@ function movesOf(epic: Epic): Map<string, Move[]> {
 }
 
 /** The number of the newest version that was made at that time or before it. */
-function versionAt(versions: readonly PageVersion[], time: number): number | undefined {
+export function versionAt(versions: readonly PageVersion[], time: number): number | undefined {
   const numbers = versions
     .filter(({ createdAt }) => Date.parse(createdAt) <= time)
     .map(({ number }) => number);

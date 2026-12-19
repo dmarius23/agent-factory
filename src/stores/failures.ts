@@ -18,7 +18,14 @@ export type Subject =
   | { kind: 'project'; key: string; site: string }
   | { kind: 'space'; key: string; site: string }
   | { kind: 'page'; id: string; setting: string; space: string; site: string }
-  | { kind: 'repository'; key: string };
+  | {
+      kind: 'repository';
+      key: string;
+      /** What was being read, when it is not the pull requests. */
+      of?: string;
+      /** The block of the Project configuration that names the repository. Without it, `code`. */
+      under?: string;
+    };
 
 const CONFIGURATION_FILE = 'docs/agents/issue-tracker.md';
 const ATLASSIAN_TOKEN =
@@ -69,7 +76,7 @@ export function refusal(system: System, status: number, subject: Subject): Unava
 function notAllowed(system: System, subject: Subject): string {
   switch (subject.kind) {
     case 'repository':
-      return `GitHub does not let this account read the pull requests of ${subject.key}. Ask for read access to the repository, or, for a personal access token, allow it to read pull requests (and authorise it for the organisation if it has single sign-on).`;
+      return `GitHub does not let this account read the ${subject.of ?? 'pull requests'} of ${subject.key}. Ask for read access to the repository, or, for a personal access token, allow it to read pull requests (and authorise it for the organisation if it has single sign-on).`;
     case 'page':
       return `${system} does not let this account read the page ${subject.id} of the space "${subject.space}". Ask for read access to the space.`;
     case 'space':
@@ -82,7 +89,7 @@ function notAllowed(system: System, subject: Subject): string {
 function notFound(system: System, subject: Subject): string {
   switch (subject.kind) {
     case 'repository':
-      return `GitHub has no repository ${subject.key}, or this account cannot see it. Correct "repository" under "code" in ${CONFIGURATION_FILE}, or ask for read access.`;
+      return `GitHub has no repository ${subject.key}, or this account cannot see it. Correct "repository" under "${subject.under ?? 'code'}" in ${CONFIGURATION_FILE}, or ask for read access.`;
     case 'page':
       return `${system} has no page ${subject.id} on ${subject.site}. Correct "${subject.setting}" under "spec-store" in ${CONFIGURATION_FILE}.`;
     case 'space':

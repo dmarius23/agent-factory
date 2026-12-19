@@ -19,7 +19,7 @@ export class Refused extends Error {}
 export const NO_CREDENTIAL =
   'No GitHub credential: you are not signed in with the GitHub command-line tool and GH_TOKEN is not set. Run "gh auth login", or set GH_TOKEN (or GITHUB_TOKEN) to a personal access token that can read the repository, outside the repository of the project.';
 
-const API = 'https://api.github.com';
+export const API = 'https://api.github.com';
 const FEATURE_FILE = /^([a-z][a-z0-9-]{0,39})(?:\.md|\/spec\.md)$/;
 
 /** The token of the login of the person, else the one of the environment, else nothing. */
@@ -48,7 +48,7 @@ export function githubGet(
   };
 }
 
-function headers(token: string): Record<string, string> {
+export function headers(token: string): Record<string, string> {
   return {
     Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.github+json',
