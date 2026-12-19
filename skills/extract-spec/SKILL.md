@@ -8,10 +8,11 @@ disable-model-invocation: true
 
 Write the **Spec** of one **Feature** from what the old system left behind: its code, its documents, or both. The result is an **extracted Spec**: the same template as a written one, so that a product owner or SME reads it, changes it and approves it in the way they already know. Three things make it approvable: the Spec says what it was extracted from, every User story names the place it came from, and nothing in it is an improvement.
 
-This is a prompt-driven skill. Ask, read, show the plan, write, submit, report. One run extracts one Feature. Two rules hold in every step:
+This is a prompt-driven skill. Ask, read, show the plan, raise Questions, write, submit, report. One run extracts one Feature. Three rules hold in every step:
 
 - **Describe today.** Write what the system does now, as its users experience it. Redesign and improvement are the product owner's, made in the Spec after it is written.
 - **Evidence for every claim.** Each User story points at the file or the section of a document it came from. The `Evidence:` line is a pointer for the reviewer, not a map of classes.
+- **Questions, not choices.** Where the code and a document disagree, or a rule's purpose stays unclear, the person who knows decides. Raise a Question (step 5) and leave the choice to the person who answers, also when one version seems obvious.
 
 ## Process
 
@@ -44,7 +45,13 @@ Search by what runs: the registration of routes, the scheduler and its job list,
 
 Keep for each fact three things: what the system does, the exact values involved (limits, rates, rounding, deadlines, thresholds, times, spellings of messages), and the file or the section of the document where you found it. Keep the code in the given paths that you read and found to be dead or a technical leftover, with its place.
 
-Done when every file in the given paths is behind a fact you kept or on your list of code left out, and every section of every document is read.
+Keep a **finding** for each place that fits one of three cases, with the two versions side by side, each with its exact words and its place:
+
+- the code and a document contradict each other;
+- a document describes behaviour the code does not have, after you searched the given paths for where it could live;
+- the purpose of a rule cannot be worked out from the code or the documents.
+
+Done when every file in the given paths is behind a fact you kept or on your list of code left out, every section of every document is read, and every document statement is checked against the code, so that each disagreement is among your findings.
 
 ### 4. Plan the Spec
 
@@ -59,9 +66,35 @@ Group the facts into User stories, in the usual form `As a <role>, I want <what 
 
 When the project has an inventory, give each User story a `Traces to: legacy:<entry point>` line for the entry points it covers, spelled as the inventory spells them, and list the entry points of this Feature that no User story covers.
 
-Show the person the list of User stories, one line each, with the `Source:` line you will write and the list of code you will leave out. Take corrections and show it again. Done when the person has agreed to the list you showed last.
+A User story that touches a finding is **open**: write what the code does today, or what the document says when there is no code. Mark it open in the list with the finding it waits for.
 
-### 5. Write the Spec
+Show the person the list of User stories, one line each, with the `Source:` line you will write, the findings and the list of code you will leave out. Take corrections and show it again. Done when the person has agreed to the list you showed last.
+
+### 5. Raise the Questions
+
+Raise one **Question** for each finding, on the Feature in the Tracker, before the Spec is written, so that the User story can name it. The Question ID is `<short name>.Q<n>`, with the number the conventions define: the highest number ever used in the Feature, plus one, starting from 1. Use the form that `docs/agents/agent-factory.md` gives for a Question in the Tracker, and create it in the way `docs/agents/issue-tracker.md` describes. After the first line, the Question holds:
+
+- **What was found**: the case, in one or two sentences.
+- **The evidence for each version**: the exact words, the file or the section, for the code and for the document. Quote the other version when only one of them goes into the User story.
+- **The possible answers**: each one a sentence the person can pick, with the last one open for another answer.
+
+```question
+payments.Q3
+
+The document says a reminder goes out when an invoice is 30 days overdue (Operations manual v3, chapter 4). The code sends it at 14 days (src/Jobs/NightlyBilling.cs, "DaysOverdue >= 14").
+
+Which is right for the new system?
+
+1. 14 days, as the code does.
+2. 30 days, as the document says.
+3. Another number.
+```
+
+Then add `Open: <Question ID>` under the User story concerned (step 6). Until the answer, the open User story says what the code does today, and what the document says when there is no code. The Question holds the other version.
+
+Done when each finding has a Question that exists in the Tracker, and you know the ID of each.
+
+### 6. Write the Spec
 
 Write it in the template of the Spec, with the `Feature:` line and the `Source:` line at the top. What goes into each section:
 
@@ -74,12 +107,13 @@ Write it in the template of the Spec, with the `Feature:` line and the `Source:`
 | Implementation decisions | The constraints the new system has to keep: the data it reads and writes, formats, connections to other systems. Not the structure of the old code |
 | Testing decisions | Examples with real values taken from the code and the documents |
 | Out of scope | The code in the given paths that was left out on purpose, such as dead code and technical leftovers, each with its place |
-| Further notes | The inputs that could not be read, and anything the reviewer should look at first |
+| Further notes | The inputs that could not be read, the Questions raised, and anything the reviewer should look at first |
 
 The lines:
 
 - **`Source:`**: starts with `Extracted from`, then each repository as `<repository>@<commit> (<path>, <path>)` with the commit you read and the paths you read, and each document by its name and version, all separated by semicolons.
 - **`Evidence:`**: directly under every User story, indented as in the example: the files or the sections of documents it came from, separated by semicolons.
+- **`Open: <Question ID>`**: under each open User story, after its `Evidence:` line.
 - **`Traces to: legacy:`**: under the User story, as in step 4, when the project has an inventory.
 - **`Area:`**: add it only when the layout of the new code makes the Area of the Feature clear. Otherwise leave it out and say so in the report.
 
@@ -97,24 +131,26 @@ Clerks need to see which invoices are open and to get them paid.
    Evidence: src/Invoices/InvoiceList.cs; Operations manual v3, chapter 4
    Traces to: legacy:GET /invoices
 2. S2: As a customer, I want a reminder when an invoice is 14 days overdue, so that I do not forget to pay.
-   Evidence: src/Jobs/NightlyBilling.cs
+   Evidence: src/Jobs/NightlyBilling.cs; Operations manual v3, chapter 4
+   Open: payments.Q3
 ```
 
 Write the Spec to the place of the Spec store: for Confluence a page for the Feature under the page that `spec-store.parent-page` names, for repository files the file in the folder that `spec-store.folder` names. Done when the Spec is in its place, and it holds a `Source:` line that names each repository with its commit and each document, and an `Evidence:` line under every User story.
 
-### 6. Submit for approval
+### 7. Submit for approval
 
 Submit the Spec in the way the project's stores define: the `epic-statuses` keys in `docs/agents/issue-tracker.md` name the status that means Spec awaiting approval, and the Feature record is moved to it. A person approves, through the normal approval, and this skill never does. The product owner or SME may change and add User stories before approving; the new system does what they want now, not only what the old one did.
 
 Done when the Feature record shows the Spec as awaiting approval, or you have named in the report what stopped you.
 
-### 7. Report
+### 8. Report
 
 End with a short report:
 
 - **Read**: each repository with its commit and paths, and each document.
 - **Could not be read**: each input with the reason, and so what the Spec is not based on.
-- **User stories**: the number written.
+- **User stories**: the number written, and how many are open.
+- **Questions**: each Question raised, with its ID and the User story that waits for it.
 - **Left out**: the code left out, with its place.
 - **Not covered**: when the project has an inventory, the entry points of the Feature that no User story covers.
 - **Area**: the Area you added, or that you left it out.

@@ -110,7 +110,13 @@ describe('the skill /extract-spec', () => {
   });
 
   it('shows an example Spec that the extracted-Spec checks accept, with the commit in its Source line', () => {
-    const project = inventProject().feature('payments', { spec: 'written', source: null }).build();
+    const project = inventProject()
+      .feature('payments', {
+        spec: 'written',
+        source: null,
+        questions: [{ open: false }, { open: false }, { open: true }],
+      })
+      .build();
     const [spec] = project.sources.specStore.specs;
     if (spec === undefined) throw new Error('the invented project has no Spec');
     spec.text = example;
@@ -120,4 +126,48 @@ describe('the skill /extract-spec', () => {
     expect(snapshot.problems).toEqual([]);
     expect(example).toContain('legacy-billing@4f2a9c1 (src/Invoices');
   });
+});
+
+describe('the skill /extract-spec where it would have to choose or guess', () => {
+  it.each([
+    'the code and a document contradict each other',
+    'a document describes behaviour the code does not have',
+    'the purpose of a rule cannot be worked out',
+  ])('raises a Question when %s', (case_) => {
+    expect(skill).toContain(case_);
+  });
+
+  it.each([
+    [
+      'numbers a Question as the conventions define',
+      'the highest number ever used in the Feature, plus one',
+    ],
+    ['raises it on the Feature in the Tracker', 'on the Feature in the Tracker'],
+    ['says what was found', 'What was found'],
+    ['gives the evidence for each version', 'The evidence for each version'],
+    ['offers the possible answers', 'The possible answers'],
+    ['marks the User story with Open:', '`Open: <Question ID>`'],
+    ['writes what the code does until the answer', 'what the code does today'],
+    ['writes what the document says when there is no code', 'what the document says'],
+    ['quotes the other version in the Question', 'Quote the other version'],
+    ['leaves the choice to the person who answers', 'leave the choice to the person who answers'],
+    ['lists the Questions raised in the report', '**Questions**'],
+  ])('%s', (_behaviour, wording) => {
+    expect(skill).toContain(wording);
+  });
+
+  it('shows an example Question and an open User story that the parser reads without a problem', () => {
+    const question = /```question\n([\s\S]*?)```/.exec(skill)?.[1] ?? '';
+
+    expect(parseArtifact(question, 'question').problems).toEqual([]);
+    expect(example).toContain('Open: payments.Q3');
+    expect(parseArtifact(example, 'spec').problems).toEqual([]);
+  });
+
+  it.each(['second run', 'Decided by:', 'propose a split', 'too big'])(
+    'leaves the later Tickets to them: no %s',
+    (phrase) => {
+      expect(skill).not.toContain(phrase);
+    },
+  );
 });
