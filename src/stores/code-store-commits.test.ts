@@ -19,13 +19,13 @@ const recording = JSON.parse(
 
 /** The IDs of the commits that `build` makes: the dates and the contents are fixed, so the IDs are too. */
 const ID = {
-  setUp: 'd0c8d3897e530caf3c0c680d71e4e99118c76e71',
-  form: 'c13950df38ba5585162d777a35f169251872d7e2',
-  roundRefunds: '6042857a14f5f1b630bc337188ec72e78c81d90f',
-  merge: 'ca70f9e810e3319f5d064698312332ba6c36b11f',
-  docs: '50021cda41627ae08dffde2d1ae051d18a9f522c',
-  accept: 'd2ab2fadac179b39c94e53028f57f5e77aa8cc2a',
-  cap: '2e66bfe39a248b2d1f2886d11ba29ce9acb1a4d0',
+  setUp: '9dcd908533f754369387ad8eda84729558ee4915',
+  form: 'e1a66d187f735c3ef588641180a6e1609125bd89',
+  roundRefunds: '8937ae914b3d6e53b3036e977d884ae263eee79a',
+  merge: 'd412605854d6783c204a30d218b962f1302a6418',
+  docs: '489d343282d27a198cf05864d00a01b00d5f1152',
+  accept: '32064fab4497425852cf5bdf9556c236a2017b4b',
+  cap: '44a145be0b9d22cf194e1b7a678afbccaefb637b',
 };
 
 const drift = {
@@ -52,6 +52,10 @@ function build(): { me: string; addTheCap: () => void } {
       cwd: folder,
       env: {
         ...process.env,
+        // Signed commits would give other IDs on a machine that signs, so the test never signs.
+        GIT_CONFIG_COUNT: '1',
+        GIT_CONFIG_KEY_0: 'commit.gpgsign',
+        GIT_CONFIG_VALUE_0: 'false',
         GIT_AUTHOR_NAME: 'Ana Pop',
         GIT_AUTHOR_EMAIL: 'ana@example.com',
         GIT_COMMITTER_NAME: 'Ana Pop',
