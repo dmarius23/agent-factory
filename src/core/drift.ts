@@ -132,7 +132,7 @@ function citedFeatures(commit: CommitFacts, ticketIds: ReadonlySet<string>): Set
 }
 
 /** The Area of each Feature that has a Spec with an `Area:` line, as one matcher per pattern. */
-function areasOf(specs: readonly SpecFacts[]): Map<string, ((path: string) => boolean)[]> {
+export function areasOf(specs: readonly SpecFacts[]): Map<string, ((path: string) => boolean)[]> {
   const areas = new Map<string, ((path: string) => boolean)[]>();
   for (const spec of specs) {
     if (areas.has(spec.feature)) continue;
@@ -145,7 +145,7 @@ function areasOf(specs: readonly SpecFacts[]): Map<string, ((path: string) => bo
 }
 
 /** Turns a path pattern in the usual glob form into a test: `**` crosses folders, `*` and `?` do not. */
-function matcherOf(pattern: string): (path: string) => boolean {
+export function matcherOf(pattern: string): (path: string) => boolean {
   let source = '';
   for (let at = 0; at < pattern.length; at += 1) {
     const character = pattern.charAt(at);

@@ -132,6 +132,8 @@ export interface ProjectBuilder {
   commit: (commit: InventedCommit) => ProjectBuilder;
   /** Sets the baseline of drift to the commit with the given ID, in full or by its first seven characters. */
   driftSince: (commit: string) => ProjectBuilder;
+  /** Gives the code a list of the files on the default branch, after those of earlier calls. */
+  files: (...paths: string[]) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
   requirements: (...ids: string[]) => ProjectBuilder;
   /** Gives the project an inventory of legacy entry points with one row for each of the given. */
@@ -159,6 +161,7 @@ export function inventProject(): ProjectBuilder {
   let confirmed = true;
   const commits: InventedCommit[] = [];
   let driftSince: string | undefined;
+  let files: string[] | undefined;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
@@ -170,6 +173,10 @@ export function inventProject(): ProjectBuilder {
     },
     driftSince: (commit) => {
       driftSince = commit;
+      return builder;
+    },
+    files: (...paths) => {
+      files = [...(files ?? []), ...paths];
       return builder;
     },
     requirements: (...ids) => {
@@ -189,6 +196,7 @@ export function inventProject(): ProjectBuilder {
       // The code gives the newest commit first.
       sources.code.commits.push(...commits.map(inventedCommit).reverse());
       if (driftSince !== undefined) sources.code.driftSince = driftSince;
+      if (files !== undefined) sources.code.files = [...files];
       if (inventory !== undefined)
         sources.specStore.inventory = inventedInventory(SITE, inventory, confirmed);
       if (requirements !== undefined) {

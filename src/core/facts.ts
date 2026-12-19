@@ -152,6 +152,11 @@ export interface CodeFacts {
    */
   driftSince?: string;
   openPullRequests: PullRequestFacts[];
+  /**
+   * The files on the default branch, relative to the root of the repository, in the order the code
+   * gives them. Left out when the code does not say: no unowned code is listed then.
+   */
+  files?: string[];
 }
 
 /** That the Spec of a Feature was submitted for approval. */

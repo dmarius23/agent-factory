@@ -4,6 +4,7 @@ import type { CoverageProblem, ProjectCoverage } from './coverage-types.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
 import type { FailureReason, SourceName } from './facts.js';
 import type { FeatureStatusProblem } from './feature-status.js';
+import type { UnownedCode, UnownedCodeProblem } from './unowned-code.js';
 import type { SameIdProblem } from './same-id.js';
 import type { TicketStatusProblem } from './ticket-status.js';
 import type { NextActor } from './who-acts-next.js';
@@ -172,7 +173,8 @@ export type ProjectProblem =
   | UnknownFeatureProblem
   | SpecSourceProblem
   | ExtractionProblem
-  | CoverageProblem;
+  | CoverageProblem
+  | UnownedCodeProblem;
 
 /**
  * The Spec of a Feature has no `Source:` line, so nobody can tell whether it was extracted or
@@ -262,6 +264,12 @@ export interface ProjectSnapshot {
    * inventory of legacy entry points.
    */
   coverage?: ProjectCoverage;
+  /**
+   * The files on the default branch that lie in no Area and match no ignored path. A warning for
+   * the project: it puts no Drift mark on any Feature. Left out when there are none, and when the
+   * code does not list its files.
+   */
+  unownedCode?: UnownedCode;
   /** The commits of the code, in the order the code gives them, each with the Tickets it cites. */
   commits: Commit[];
   /**
