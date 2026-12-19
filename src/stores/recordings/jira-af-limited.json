@@ -1,0 +1,24 @@
+{
+  "_recording": {
+    "source": "Jira Cloud REST v3, POST /rest/api/3/search/jql answering 429 Too Many Requests with a Retry-After header (https://developer.atlassian.com/cloud/jira/platform/rate-limiting/)",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented shape of a rate-limit answer (status 429, header Retry-After in seconds), with invented data. To replace it by a real recording: wrap fetch in recordingFetch (src/stores/recording.ts) while Jira limits the account, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/search/jql"
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "Retry-After": "30"
+        },
+        "body": {
+          "message": "Rate limit exceeded. Try again later."
+        }
+      }
+    }
+  ]
+}

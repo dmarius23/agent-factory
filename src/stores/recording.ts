@@ -27,7 +27,7 @@ export interface Exchange {
     /** The JSON body of the request. Left out when it has none. */
     body?: unknown;
   };
-  response: { status: number; body: unknown };
+  response: { status: number; body: unknown; headers?: Record<string, string> };
 }
 
 /** The file of a recording. */
@@ -77,7 +77,16 @@ export function replayFetch(recording: Recording): HttpFetch {
         (request.body === undefined || sameJson(request.body, body)),
     );
     if (found === undefined) throw new Error(`No recorded answer for ${method} ${path}.`);
-    return { status: found.response.status, json: async () => found.response.body };
+    const headers = found.response.headers ?? {};
+    return {
+      status: found.response.status,
+      json: async () => found.response.body,
+      headers: {
+        get: (name) =>
+          Object.entries(headers).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1] ??
+          null,
+      },
+    };
   };
 }
 
