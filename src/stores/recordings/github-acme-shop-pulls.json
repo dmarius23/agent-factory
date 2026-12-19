@@ -1,0 +1,85 @@
+{
+  "_recording": {
+    "source": "GitHub REST (https://docs.github.com/en/rest/pulls/pulls#list-pull-requests and https://docs.github.com/en/rest/pulls/reviews#list-reviews-for-a-pull-request), open pull requests of the repository acme/shop and their reviews",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project (repository acme/shop, people Ana Pop and colleagues). To replace it by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the repository with the code store and your own login, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls?state=open&per_page=2&page=1" },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 12,
+            "state": "open",
+            "title": "payments.T2 Add the refund endpoint",
+            "html_url": "https://github.com/acme/shop/pull/12",
+            "user": { "login": "ana-pop" },
+            "requested_reviewers": [{ "login": "bo-ionescu" }],
+            "requested_teams": []
+          },
+          {
+            "number": 13,
+            "state": "open",
+            "title": "Update the README",
+            "html_url": "https://github.com/acme/shop/pull/13",
+            "user": { "login": "dan-marin" },
+            "requested_reviewers": [{ "login": "ana-pop" }],
+            "requested_teams": []
+          }
+        ]
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls?state=open&per_page=2&page=2" },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 14,
+            "state": "open",
+            "title": "returns.T1 Start the return form",
+            "html_url": "https://github.com/acme/shop/pull/14",
+            "user": { "login": "dan-marin" },
+            "requested_reviewers": [],
+            "requested_teams": []
+          }
+        ]
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls/12/reviews?per_page=100" },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 801,
+            "user": { "login": "dan-marin" },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-03T10:15:00Z",
+            "html_url": "https://github.com/acme/shop/pull/12#pullrequestreview-801"
+          },
+          {
+            "id": 802,
+            "user": { "login": "dan-marin" },
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T10:20:00Z",
+            "html_url": "https://github.com/acme/shop/pull/12#pullrequestreview-802"
+          },
+          {
+            "id": 803,
+            "user": { "login": "ana-pop" },
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-03T10:30:00Z",
+            "html_url": "https://github.com/acme/shop/pull/12#pullrequestreview-803"
+          }
+        ]
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls/14/reviews?per_page=100" },
+      "response": { "status": 200, "body": [] }
+    }
+  ]
+}

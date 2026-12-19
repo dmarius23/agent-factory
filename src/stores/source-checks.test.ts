@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { inventProject, sampleProject } from '../core/index.js';
 import type { Sources } from '../core/index.js';
+import { createCodeSource } from './code-store.js';
 import { createConfluenceSource } from './confluence-store.js';
 import { createJiraSource } from './jira-store.js';
 import { replayFetch } from './recording.js';
@@ -10,6 +11,10 @@ import { checkSourceFacts } from './source-checks.js';
 
 const recording = JSON.parse(
   readFileSync(new URL('./recordings/jira-af-search.json', import.meta.url), 'utf8'),
+) as Recording;
+
+const githubRecording = JSON.parse(
+  readFileSync(new URL('./recordings/github-acme-shop-pulls.json', import.meta.url), 'utf8'),
 ) as Recording;
 
 const confluenceRecording = JSON.parse(
@@ -57,6 +62,29 @@ const SOURCES: [string, () => Promise<Partial<Omit<Sources, 'unreadable'>>>][] =
           requirementsPage: '692355073',
         },
       });
+      if (!('facts' in reading)) throw new Error('unavailable');
+      return reading.facts;
+    },
+  ],
+  [
+    'the code store',
+    async () => {
+      const reading = await createCodeSource({
+        fetch: replayFetch(githubRecording),
+        environment: { GH_TOKEN: 'tok-1' },
+        // The answers of git for a small repository: its history is built in the tests of the store.
+        git: async ([verb, ...rest]) => {
+          if (verb === 'for-each-ref') return 'refs/remotes/origin/dan/payments.T2-refund\n';
+          if (verb !== 'log') return '';
+          const sha = rest.includes('--not') ? 'b'.repeat(40) : 'a'.repeat(40);
+          const message = rest.includes('--not')
+            ? 'WIP refunds for payments.T2'
+            : 'payments.T1 Add the payment form';
+          return `${sha}\u001f${message}\n\u001e`;
+        },
+        loginToken: async () => undefined,
+        pageSize: 2,
+      })({ code: { gitHost: 'github', repository: 'acme/shop', defaultBranch: 'main' } });
       if (!('facts' in reading)) throw new Error('unavailable');
       return reading.facts;
     },

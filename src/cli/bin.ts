@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { registerConfluenceSource, registerJiraSource } from '../stores/index.js';
+import {
+  registerCodeSource,
+  registerConfluenceSource,
+  registerJiraSource,
+} from '../stores/index.js';
+import { gitIn, githubLoginToken } from './local-machine.js';
 import { runAsync } from './run-async.js';
 import { createSourceRegistry } from './source-registry.js';
 
@@ -17,6 +22,12 @@ function readFile(path: string): string | undefined {
 const sources = createSourceRegistry();
 registerJiraSource(sources, { fetch, environment: process.env });
 registerConfluenceSource(sources, { fetch, environment: process.env });
+registerCodeSource(sources, {
+  fetch,
+  environment: process.env,
+  git: gitIn(process.cwd()),
+  loginToken: githubLoginToken,
+});
 
 process.exitCode = await runAsync(
   process.argv.slice(2),
