@@ -32,5 +32,6 @@ export type { GitHubOptions, SpecReview, SpecReviewResult } from './spec-pull-re
 export { limitAwareFetch, systemOfUrl } from './limits.js';
 export type { LimitOptions, LimitWatch } from './limits.js';
 export { createGitHubIssuesSource, registerGitHubIssuesSource } from './github-issues-store.js';
+export { createLocalMarkdownSource, registerLocalMarkdownSource } from './local-markdown-store.js';
 export { approveOnGitHubIssue, requestChangesOnGitHubIssue } from './github-issue-actions.js';
 export type { GitHubActionResult } from './github-issue-actions.js';

@@ -5,6 +5,7 @@ import type {
   RequirementsListFacts,
   SpecFacts,
 } from '../core/index.js';
+import { breakdownApprovalsOf } from './breakdown-approvals.js';
 import {
   NO_CREDENTIAL,
   Refused,
@@ -170,6 +171,12 @@ export function createRepositorySpecSource(options: RepositorySpecStoreOptions):
         );
         if (approver === undefined) continue;
         for (const feature of features) {
+          // A Spec that was approved was submitted: the pull request was opened to have it approved.
+          const entry = entryOf(feature);
+          const opened = utc(pull.created_at);
+          if (entry.specSubmitted === undefined || entry.specSubmitted.at < opened) {
+            entry.specSubmitted = { at: opened, link: pull.html_url ?? '' };
+          }
           const path = files.find(([, name]) => name === feature)?.[0] ?? `${folder}/${feature}.md`;
           entryOf(feature).specApprovals.push({
             by: { name: approver, account: approver },
@@ -178,6 +185,20 @@ export function createRepositorySpecSource(options: RepositorySpecStoreOptions):
             link: pull.html_url ?? '',
           });
         }
+      }
+      // The breakdown is approved where the Tracker records it, whichever Tracker the project uses.
+      const breakdown = await breakdownApprovalsOf(options, configuration);
+      if (breakdown !== undefined && 'unavailable' in breakdown) {
+        // The Specs were read: only the approvals, which the Tracker keeps in part, are missing.
+        return {
+          facts: { specStore: { specs, ...(requirements ? { requirements } : {}) } },
+          unreadable: [
+            { source: 'approvals', reason: breakdown.unavailable, failure: breakdown.failure },
+          ],
+        };
+      }
+      for (const { feature, breakdownApprovals } of breakdown?.features ?? []) {
+        entryOf(feature).breakdownApprovals.push(...breakdownApprovals);
       }
       return {
         facts: {
@@ -207,7 +228,7 @@ export function registerRepositorySpecSource(
  * Who approved a pull request: the reviewer whose last review is an approval, the latest one if
  * several are. Nobody, when a reviewer's last review still asks for changes.
  */
-function approverOf(reviews: Review[]): string | undefined {
+export function approverOf(reviews: Review[]): string | undefined {
   const last = new Map<string, Review>();
   for (const review of reviews) {
     const login = review.user?.login;
@@ -241,7 +262,7 @@ async function versionMerged(
 }
 
 /** A time as ISO 8601 in UTC without fractions of a second. */
-function utc(time: string | undefined): string {
+export function utc(time: string | undefined): string {
   const date = new Date(time ?? '');
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }

@@ -1,0 +1,1277 @@
+{
+  "_recording": {
+    "source": "Jira Cloud REST v3, POST /rest/api/3/search/jql (https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/), the sample shop in the project SHOP, with the changelog of its Epics",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project: the sample shop (repository acme/shop, people Ana Pop and Ion Radu), held once in every Tracker and every Spec store, so that the six combinations can be compared. To replace this file by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the project with the Jira store and your own credentials, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/search/jql",
+        "body": {
+          "jql": "project = \"SHOP\" ORDER BY key ASC",
+          "fields": [
+            "summary",
+            "description",
+            "status",
+            "issuetype",
+            "assignee",
+            "parent",
+            "labels",
+            "issuelinks"
+          ],
+          "maxResults": 100
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "issues": [
+            {
+              "id": "10001",
+              "key": "SHOP-1",
+              "fields": {
+                "summary": "Shopping basket",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: basket"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Shopping basket of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10002",
+              "key": "SHOP-2",
+              "fields": {
+                "summary": "Checkout",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: checkout"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Checkout of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10003",
+              "key": "SHOP-3",
+              "fields": {
+                "summary": "Product search",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: search"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Product search of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10004",
+              "key": "SHOP-4",
+              "fields": {
+                "summary": "Product reviews",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: reviews"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Product reviews of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10005",
+              "key": "SHOP-5",
+              "fields": {
+                "summary": "Loyalty points",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: loyalty"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Loyalty points of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Dropped",
+                  "statusCategory": {
+                    "key": "done"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10006",
+              "key": "SHOP-6",
+              "fields": {
+                "summary": "Invoices and payments",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: payments"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Invoices and payments of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10007",
+              "key": "SHOP-7",
+              "fields": {
+                "summary": "Wish list",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: wishlist"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Wish list of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10008",
+              "key": "SHOP-101",
+              "fields": {
+                "summary": "Add a product to the basket",
+                "issuetype": {
+                  "name": "Story",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "basket.T1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Traces to: basket/S1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "## What to build"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Add a product to the basket."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Ready for agent",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": null,
+                "parent": {
+                  "key": "SHOP-1"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10009",
+              "key": "SHOP-102",
+              "fields": {
+                "summary": "Change the quantity of a product",
+                "issuetype": {
+                  "name": "Story",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "basket.T2"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Traces to: basket/S2"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "## What to build"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Change the quantity of a product."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Ready for agent",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": null,
+                "parent": {
+                  "key": "SHOP-1"
+                },
+                "labels": [],
+                "issuelinks": [
+                  {
+                    "type": {
+                      "name": "Blocks"
+                    },
+                    "inwardIssue": {
+                      "key": "SHOP-101"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10010",
+              "key": "SHOP-103",
+              "fields": {
+                "summary": "Confirm the order",
+                "issuetype": {
+                  "name": "Story",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "checkout.T1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Traces to: checkout/S1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "## What to build"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Confirm the order."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Needs triage",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": null,
+                "parent": {
+                  "key": "SHOP-2"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10011",
+              "key": "SHOP-104",
+              "fields": {
+                "summary": "Search products by name",
+                "issuetype": {
+                  "name": "Story",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "search.T1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Traces to: search/S1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "## What to build"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Search products by name."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Needs triage",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": null,
+                "parent": {
+                  "key": "SHOP-3"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10012",
+              "key": "SHOP-106",
+              "fields": {
+                "summary": "Who may write a review?",
+                "issuetype": {
+                  "name": "Question",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "reviews.Q1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Who may write a review?"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Open",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "parent": {
+                  "key": "SHOP-4"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10013",
+              "key": "SHOP-105",
+              "fields": {
+                "summary": "Take a card payment",
+                "issuetype": {
+                  "name": "Story",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "payments.T1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Traces to: payments/S1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "## What to build"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Take a card payment."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Ready for agent",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": null,
+                "parent": {
+                  "key": "SHOP-6"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            }
+          ],
+          "isLast": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/search/jql",
+        "body": {
+          "jql": "project = \"SHOP\" AND issuetype = Epic ORDER BY key ASC",
+          "fields": [
+            "description",
+            "status"
+          ],
+          "expand": "changelog",
+          "maxResults": 100
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "issues": [
+            {
+              "id": "10001",
+              "key": "SHOP-1",
+              "fields": {
+                "summary": "Shopping basket",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: basket"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Shopping basket of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 3,
+                "histories": [
+                  {
+                    "id": "40000",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-07T15:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Spec in progress",
+                        "toString": "Spec awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "40001",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-08T10:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Spec awaiting approval",
+                        "toString": "Breakdown awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "40002",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-09T09:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Breakdown awaiting approval",
+                        "toString": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10002",
+              "key": "SHOP-2",
+              "fields": {
+                "summary": "Checkout",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: checkout"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Checkout of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 1,
+                "histories": [
+                  {
+                    "id": "40000",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-10T08:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Spec in progress",
+                        "toString": "Spec awaiting approval"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10003",
+              "key": "SHOP-3",
+              "fields": {
+                "summary": "Product search",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: search"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Product search of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 2,
+                "histories": [
+                  {
+                    "id": "40000",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-05T16:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Spec in progress",
+                        "toString": "Spec awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "40001",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-06T11:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Spec awaiting approval",
+                        "toString": "Breakdown awaiting approval"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10004",
+              "key": "SHOP-4",
+              "fields": {
+                "summary": "Product reviews",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: reviews"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Product reviews of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 0,
+                "histories": []
+              }
+            },
+            {
+              "id": "10005",
+              "key": "SHOP-5",
+              "fields": {
+                "summary": "Loyalty points",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: loyalty"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Loyalty points of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 1,
+                "histories": [
+                  {
+                    "id": "40000",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-06T08:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Spec in progress",
+                        "toString": "Dropped"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10006",
+              "key": "SHOP-6",
+              "fields": {
+                "summary": "Invoices and payments",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: payments"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Invoices and payments of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 3,
+                "histories": [
+                  {
+                    "id": "40000",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-02T12:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Spec in progress",
+                        "toString": "Spec awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "40001",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-03T10:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Spec awaiting approval",
+                        "toString": "Breakdown awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "40002",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-04T10:00:00.000+0000",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "fromString": "Breakdown awaiting approval",
+                        "toString": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10007",
+              "key": "SHOP-7",
+              "fields": {
+                "summary": "Wish list",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: wishlist"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Wish list of the shop."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 0,
+                "histories": []
+              }
+            }
+          ],
+          "isLast": true
+        }
+      }
+    }
+  ]
+}

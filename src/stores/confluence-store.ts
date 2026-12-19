@@ -10,6 +10,7 @@ import { atlassianCredentials, atlassianRequest } from './atlassian-credentials.
 import { noCredentials, refusal, unreachable } from './failures.js';
 import type { Unavailable } from './failures.js';
 import { approvalsFromGitHubLabels } from './github-issue-approvals.js';
+import { approvalsFromLocalMarkdown } from './approvals-from-local-markdown.js';
 import { issuesGet } from './github-issues-store.js';
 import { approvalsFromJira } from './jira-approvals.js';
 import type { PageVersion } from './jira-approvals.js';
@@ -195,6 +196,18 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
                 specPages,
                 versionsOf: versionsOfPage,
               });
+      } else if (tracker?.kind === 'local-markdown') {
+        read = await approvalsFromLocalMarkdown(
+          {
+            fetch: options.fetch,
+            environment: options.environment,
+            loginToken: options.loginToken ?? (async () => undefined),
+            // GitHub gives 100 items a page at most, whatever page size Confluence is asked for.
+            pageSize: GITHUB_PAGE_SIZE,
+          },
+          configuration,
+          { specs: true },
+        );
       }
       if (read !== undefined && 'unavailable' in read) {
         // The Specs were read: only the approvals, which the Tracker keeps, are missing.

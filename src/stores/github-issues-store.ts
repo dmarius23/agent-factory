@@ -43,7 +43,18 @@ export const QUESTION_LABEL = 'question';
 const FEATURE_LINE = /^Feature:\s/;
 const BLOCKED_BY = /^Blocked by:[^\S\n]*(.+)$/m;
 
-export function issuesGet(options: GitHubOptions, token: string, repository: string): IssuesGet {
+/** What a read of GitHub was about, to word the reason when GitHub says no. Without it, the issues of the Tracker. */
+export interface ReadSubject {
+  of: string;
+  under: string;
+}
+
+export function issuesGet(
+  options: GitHubOptions,
+  token: string,
+  repository: string,
+  subject: ReadSubject = { of: 'issues', under: 'tracker' },
+): IssuesGet {
   return async <Answer>(path: string): Promise<Answer> => {
     const answer = await options.fetch(`${API}/repos/${repository}${path}`, {
       method: 'GET',
@@ -51,12 +62,7 @@ export function issuesGet(options: GitHubOptions, token: string, repository: str
     });
     if (answer.status !== 200) {
       throw new IssuesRefused(
-        refusal('GitHub', answer.status, {
-          kind: 'repository',
-          key: repository,
-          of: 'issues',
-          under: 'tracker',
-        }),
+        refusal('GitHub', answer.status, { kind: 'repository', key: repository, ...subject }),
         answer.status,
       );
     }

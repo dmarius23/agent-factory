@@ -1,0 +1,541 @@
+{
+  "_recording": {
+    "source": "Confluence Cloud REST v2 (https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/), the Specs of the sample shop under the page 1001 of the space SHOP, and GET /wiki/rest/api/user of the REST v1 for a name",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project: the sample shop (repository acme/shop, people Ana Pop and Ion Radu), held once in every Tracker and every Spec store, so that the six combinations can be compared. To replace this file by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the project with the Confluence store and your own credentials, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/1001/children?limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "id": "2001",
+              "status": "current",
+              "title": "Shopping basket: Spec",
+              "spaceId": "5001",
+              "childPosition": 1
+            },
+            {
+              "id": "2002",
+              "status": "current",
+              "title": "Checkout: Spec",
+              "spaceId": "5001",
+              "childPosition": 1
+            },
+            {
+              "id": "2003",
+              "status": "current",
+              "title": "Product search: Spec",
+              "spaceId": "5001",
+              "childPosition": 1
+            },
+            {
+              "id": "2004",
+              "status": "current",
+              "title": "Product reviews: Spec",
+              "spaceId": "5001",
+              "childPosition": 1
+            },
+            {
+              "id": "2006",
+              "status": "current",
+              "title": "Invoices and payments: Spec",
+              "spaceId": "5001",
+              "childPosition": 1
+            },
+            {
+              "id": "2007",
+              "status": "current",
+              "title": "Wish list: Spec",
+              "spaceId": "5001",
+              "childPosition": 1
+            },
+            {
+              "id": "2099",
+              "status": "current",
+              "title": "Notes on writing Specs",
+              "spaceId": "5001",
+              "childPosition": 1
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2001?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "2001",
+          "status": "current",
+          "title": "Shopping basket: Spec",
+          "spaceId": "5001",
+          "parentId": "1001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-02T09:00:00.000Z",
+          "version": {
+            "number": 3,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-07T09:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature: basket\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S1: As a customer, I want shopping basket to work, so that I can shop.\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S2: As a customer, I want to change quantities, so that I buy what I need.\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/SHOP/pages/2001/shopping-basket-spec"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2002?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "2002",
+          "status": "current",
+          "title": "Checkout: Spec",
+          "spaceId": "5001",
+          "parentId": "1001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-03T09:00:00.000Z",
+          "version": {
+            "number": 2,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-09T14:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature: checkout\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S1: As a customer, I want checkout to work, so that I can shop.\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/SHOP/pages/2002/checkout-spec"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2003?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "2003",
+          "status": "current",
+          "title": "Product search: Spec",
+          "spaceId": "5001",
+          "parentId": "1001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "version": {
+            "number": 2,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-05T10:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature: search\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S1: As a customer, I want product search to work, so that I can shop.\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/SHOP/pages/2003/product-search-spec"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2004?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "2004",
+          "status": "current",
+          "title": "Product reviews: Spec",
+          "spaceId": "5001",
+          "parentId": "1001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-04T09:00:00.000Z",
+          "version": {
+            "number": 1,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-04T09:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature: reviews\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S1: As a customer, I want product reviews to work, so that I can shop.\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/SHOP/pages/2004/product-reviews-spec"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2006?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "2006",
+          "status": "current",
+          "title": "Invoices and payments: Spec",
+          "spaceId": "5001",
+          "parentId": "1001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "version": {
+            "number": 2,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-02T09:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature: payments\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S1: As a customer, I want invoices and payments to work, so that I can shop.\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/SHOP/pages/2006/invoices-and-payments-spec"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2007?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "2007",
+          "status": "current",
+          "title": "Wish list: Spec",
+          "spaceId": "5001",
+          "parentId": "1001",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-11T09:00:00.000Z",
+          "version": {
+            "number": 1,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-11T09:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature: wishlist\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S1: As a customer, I want wish list to work, so that I can shop.\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/SHOP/pages/2007/wish-list-spec"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2099?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "2099",
+          "status": "current",
+          "title": "Notes on writing Specs",
+          "spaceId": "5001",
+          "version": {
+            "number": 1,
+            "createdAt": "2026-12-01T08:00:00.000Z",
+            "authorId": "account-1"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Notes with no Feature row.\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/SHOP/pages/2099/notes"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/rest/api/user?accountId=account-1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "known",
+          "accountId": "account-1",
+          "accountType": "atlassian",
+          "displayName": "Ana Pop",
+          "publicName": "Ana Pop"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2001/versions?limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 3,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-07T09:00:00.000Z",
+              "page": {
+                "id": "2001"
+              }
+            },
+            {
+              "number": 2,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-05T09:00:00.000Z",
+              "page": {
+                "id": "2001"
+              }
+            },
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-02T09:00:00.000Z",
+              "page": {
+                "id": "2001"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2002/versions?limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 2,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-09T14:00:00.000Z",
+              "page": {
+                "id": "2002"
+              }
+            },
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-03T09:00:00.000Z",
+              "page": {
+                "id": "2002"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2003/versions?limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 2,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-05T10:00:00.000Z",
+              "page": {
+                "id": "2003"
+              }
+            },
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-02T10:00:00.000Z",
+              "page": {
+                "id": "2003"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2004/versions?limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-04T09:00:00.000Z",
+              "page": {
+                "id": "2004"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2006/versions?limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 2,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-02T09:00:00.000Z",
+              "page": {
+                "id": "2006"
+              }
+            },
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "page": {
+                "id": "2006"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/2007/versions?limit=100"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-11T09:00:00.000Z",
+              "page": {
+                "id": "2007"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    }
+  ]
+}

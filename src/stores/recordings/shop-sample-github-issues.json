@@ -1,0 +1,627 @@
+{
+  "_recording": {
+    "source": "GitHub REST (https://docs.github.com/en/rest/issues/issues#list-repository-issues; https://docs.github.com/en/rest/issues/sub-issues#list-sub-issues; https://docs.github.com/en/rest/issues/issue-dependencies#list-dependencies-an-issue-is-blocked-by; https://docs.github.com/en/rest/issues/events#list-issue-events), the issues of acme/shop that hold the sample shop",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project: the sample shop (repository acme/shop, people Ana Pop and Ion Radu), held once in every Tracker and every Spec store, so that the six combinations can be compared. To replace this file by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the project with the GitHub Issues store and your own credentials, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues?labels=feature&state=all&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 1,
+            "title": "Shopping basket",
+            "state": "open",
+            "state_reason": null,
+            "body": "Feature: basket\n\nShopping basket of the shop.",
+            "html_url": "https://github.com/acme/shop/issues/1",
+            "labels": [
+              {
+                "name": "feature"
+              }
+            ],
+            "assignee": {
+              "login": "ana-pop"
+            }
+          },
+          {
+            "number": 2,
+            "title": "Checkout",
+            "state": "open",
+            "state_reason": null,
+            "body": "Feature: checkout\n\nCheckout of the shop.",
+            "html_url": "https://github.com/acme/shop/issues/2",
+            "labels": [
+              {
+                "name": "feature"
+              }
+            ],
+            "assignee": {
+              "login": "ana-pop"
+            }
+          },
+          {
+            "number": 3,
+            "title": "Product search",
+            "state": "open",
+            "state_reason": null,
+            "body": "Feature: search\n\nProduct search of the shop.",
+            "html_url": "https://github.com/acme/shop/issues/3",
+            "labels": [
+              {
+                "name": "feature"
+              }
+            ],
+            "assignee": {
+              "login": "ana-pop"
+            }
+          },
+          {
+            "number": 4,
+            "title": "Product reviews",
+            "state": "open",
+            "state_reason": null,
+            "body": "Feature: reviews\n\nProduct reviews of the shop.",
+            "html_url": "https://github.com/acme/shop/issues/4",
+            "labels": [
+              {
+                "name": "feature"
+              }
+            ],
+            "assignee": {
+              "login": "ana-pop"
+            }
+          },
+          {
+            "number": 5,
+            "title": "Loyalty points",
+            "state": "closed",
+            "state_reason": "not_planned",
+            "body": "Feature: loyalty\n\nLoyalty points of the shop.",
+            "html_url": "https://github.com/acme/shop/issues/5",
+            "labels": [
+              {
+                "name": "feature"
+              }
+            ],
+            "assignee": {
+              "login": "ana-pop"
+            }
+          },
+          {
+            "number": 6,
+            "title": "Invoices and payments",
+            "state": "open",
+            "state_reason": null,
+            "body": "Feature: payments\n\nInvoices and payments of the shop.",
+            "html_url": "https://github.com/acme/shop/issues/6",
+            "labels": [
+              {
+                "name": "feature"
+              }
+            ],
+            "assignee": {
+              "login": "ana-pop"
+            }
+          },
+          {
+            "number": 7,
+            "title": "Wish list",
+            "state": "open",
+            "state_reason": null,
+            "body": "Feature: wishlist\n\nWish list of the shop.",
+            "html_url": "https://github.com/acme/shop/issues/7",
+            "labels": [
+              {
+                "name": "feature"
+              }
+            ],
+            "assignee": {
+              "login": "ana-pop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/1/sub_issues?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 101,
+            "title": "Add a product to the basket",
+            "state": "open",
+            "state_reason": null,
+            "body": "basket.T1\n\nTraces to: basket/S1\n\n## What to build\n\nAdd a product to the basket.",
+            "html_url": "https://github.com/acme/shop/issues/101",
+            "labels": [
+              {
+                "name": "ready-for-agent"
+              }
+            ],
+            "assignee": null
+          },
+          {
+            "number": 102,
+            "title": "Change the quantity of a product",
+            "state": "open",
+            "state_reason": null,
+            "body": "basket.T2\n\nTraces to: basket/S2\n\n## What to build\n\nChange the quantity of a product.",
+            "html_url": "https://github.com/acme/shop/issues/102",
+            "labels": [
+              {
+                "name": "ready-for-agent"
+              }
+            ],
+            "assignee": null
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/2/sub_issues?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 103,
+            "title": "Confirm the order",
+            "state": "open",
+            "state_reason": null,
+            "body": "checkout.T1\n\nTraces to: checkout/S1\n\n## What to build\n\nConfirm the order.",
+            "html_url": "https://github.com/acme/shop/issues/103",
+            "labels": [
+              {
+                "name": "needs-triage"
+              }
+            ],
+            "assignee": null
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/3/sub_issues?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 104,
+            "title": "Search products by name",
+            "state": "open",
+            "state_reason": null,
+            "body": "search.T1\n\nTraces to: search/S1\n\n## What to build\n\nSearch products by name.",
+            "html_url": "https://github.com/acme/shop/issues/104",
+            "labels": [
+              {
+                "name": "needs-triage"
+              }
+            ],
+            "assignee": null
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/4/sub_issues?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 106,
+            "title": "Who may write a review?",
+            "state": "open",
+            "state_reason": null,
+            "body": "reviews.Q1\n\nWho may write a review?",
+            "html_url": "https://github.com/acme/shop/issues/106",
+            "labels": [
+              {
+                "name": "question"
+              }
+            ],
+            "assignee": {
+              "login": "ana-pop"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/5/sub_issues?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/6/sub_issues?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 105,
+            "title": "Take a card payment",
+            "state": "open",
+            "state_reason": null,
+            "body": "payments.T1\n\nTraces to: payments/S1\n\n## What to build\n\nTake a card payment.",
+            "html_url": "https://github.com/acme/shop/issues/105",
+            "labels": [
+              {
+                "name": "ready-for-agent"
+              }
+            ],
+            "assignee": null
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/7/sub_issues?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/101/dependencies/blocked_by?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/102/dependencies/blocked_by?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 101,
+            "title": "Add a product to the basket",
+            "state": "open",
+            "state_reason": null,
+            "body": "basket.T1\n\nTraces to: basket/S1\n\n## What to build\n\nAdd a product to the basket.",
+            "html_url": "https://github.com/acme/shop/issues/101",
+            "labels": [
+              {
+                "name": "ready-for-agent"
+              }
+            ],
+            "assignee": null
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/103/dependencies/blocked_by?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/104/dependencies/blocked_by?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/105/dependencies/blocked_by?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/1/events?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-01T07:00:00Z",
+            "label": {
+              "name": "feature",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 2,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-07T15:00:00Z",
+            "label": {
+              "name": "spec-submitted",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 3,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-08T10:00:00Z",
+            "label": {
+              "name": "spec-approved",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 4,
+            "event": "labeled",
+            "actor": {
+              "login": "ion-radu"
+            },
+            "created_at": "2026-12-09T09:00:00Z",
+            "label": {
+              "name": "breakdown-approved",
+              "color": "ededed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/2/events?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-01T07:00:00Z",
+            "label": {
+              "name": "feature",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 2,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-10T08:00:00Z",
+            "label": {
+              "name": "spec-submitted",
+              "color": "ededed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/3/events?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-01T07:00:00Z",
+            "label": {
+              "name": "feature",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 2,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-05T16:00:00Z",
+            "label": {
+              "name": "spec-submitted",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 3,
+            "event": "labeled",
+            "actor": {
+              "login": "ion-radu"
+            },
+            "created_at": "2026-12-06T11:00:00Z",
+            "label": {
+              "name": "spec-approved",
+              "color": "ededed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/4/events?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-01T07:00:00Z",
+            "label": {
+              "name": "feature",
+              "color": "ededed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/5/events?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-01T07:00:00Z",
+            "label": {
+              "name": "feature",
+              "color": "ededed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/6/events?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-01T07:00:00Z",
+            "label": {
+              "name": "feature",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 2,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-02T12:00:00Z",
+            "label": {
+              "name": "spec-submitted",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 3,
+            "event": "labeled",
+            "actor": {
+              "login": "ion-radu"
+            },
+            "created_at": "2026-12-03T10:00:00Z",
+            "label": {
+              "name": "spec-approved",
+              "color": "ededed"
+            }
+          },
+          {
+            "id": 4,
+            "event": "labeled",
+            "actor": {
+              "login": "ion-radu"
+            },
+            "created_at": "2026-12-04T10:00:00Z",
+            "label": {
+              "name": "breakdown-approved",
+              "color": "ededed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/issues/7/events?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 1,
+            "event": "labeled",
+            "actor": {
+              "login": "ana-pop"
+            },
+            "created_at": "2026-12-01T07:00:00Z",
+            "label": {
+              "name": "feature",
+              "color": "ededed"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
