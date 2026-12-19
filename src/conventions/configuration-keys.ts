@@ -25,6 +25,8 @@ export interface KeyReader {
     of: string,
     choices: readonly Choice[],
   ) => Choice | undefined;
+  /** The texts of a list under a key that may be left out. */
+  optionalListOfTexts: (key: string, holds: Holds) => string[] | undefined;
   /** The keys under a key that has to be there. `holds` says what they are, for the messages. */
   group: (key: string, holds: string) => KeyReader | undefined;
   /** The keys under a key that may be left out. `holds` says what they are, for the messages. */
@@ -155,6 +157,19 @@ export function keyReader(
   return {
     text: (key, holds) => read(key, 'text', textThat(holds))?.text ?? '',
     optionalText: (key, holds) => read(key, 'text', textThat(holds), { needed: false })?.text,
+    optionalListOfTexts: (key, holds) => {
+      const errorsBefore = errors;
+      const list = read(key, 'list', `a list of texts, each ${textThat(holds)}`, {
+        needed: false,
+      });
+      const items = (list?.items ?? []).map(
+        (item, index) =>
+          ofKind(item, 'text', itemOf(pathOf(key), index), item.place, textThat(holds))?.text,
+      );
+      return list === undefined || errors !== errorsBefore
+        ? undefined
+        : items.filter((item): item is string => item !== undefined);
+    },
     choice: <Choice extends string>(key: string, of: string, choices: readonly Choice[]) => {
       const written = read(key, 'text', `the kind of ${of}: ${listed(choices)}`);
       const chosen = choices.find((choice) => choice === written?.text);

@@ -51,6 +51,15 @@ The lines under a User story stand in this order, and each one you do not need i
 - The stages are `spec-approved`, `breakdown-approved` and `shipped`. Name the earliest stage the Feature really waits for, so that work that can start early does start early.
 - A Feature that waits for several Features lists them in one `Depends on:` line or in several. Each target is another Feature.
 
+## Area
+
+Each Spec declares the part of the code that its Feature owns, so that a change to that code can be traced to a Ticket of the Feature. The agent that writes a Spec adds an `Area:` line to its header: path patterns relative to the root of the repository, in the usual glob form, separated by commas. In Confluence it is a row of the header table. A pattern that matches no file yet is fine, so the Area can be declared before the Feature is built. A file in the Areas of two Features counts for both.
+
+```spec
+Feature: payments
+Area: src/payments/**, db/migrations/*payment*
+```
+
 ## Commits, branches and pull requests
 
 Cite the Ticket ID in the commit message, in the branch name and in the pull request title, so that the code traces back to its Ticket. A commit that serves two Tickets cites both.

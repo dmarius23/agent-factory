@@ -248,6 +248,34 @@ ticket-movers:
     ]);
   });
 
+  it('reports nothing for a project without the drift file: drift is not set up', () => {
+    const { exitCode, printed } = check([], {
+      readFile: (path) => FILES[path],
+      sources: registry(),
+    });
+
+    expect(exitCode).toBe(0);
+    expect(printed).toEqual(['No problems.']);
+  });
+
+  it('lists an error of the drift file with the file it is in, and exits with 1', () => {
+    const files: Record<string, string> = {
+      ...FILES,
+      'docs/agents/drift.md': '---\nexempt-types:\n  - chore\n---\n',
+    };
+
+    const { exitCode, printed } = check([], {
+      readFile: (path) => files[path],
+      sources: registry(),
+    });
+
+    expect(exitCode).toBe(1);
+    expect(printed).toEqual([
+      expect.stringMatching(/^error: docs\/agents\/drift\.md: The key "drift-since" is missing/),
+      '1 error, 0 warnings.',
+    ]);
+  });
+
   it('lists an error of the Project configuration and exits with 1', () => {
     const files: Record<string, string> = {
       ...FILES,
@@ -349,6 +377,7 @@ describe('agent-factory check on an invalid Project configuration whose stores h
   it('lists the error with its file and key and exits with 1', () => {
     const { exitCode, printed } = check([], {
       readFile: (path) => {
+        if (path === 'docs/agents/drift.md') return undefined;
         const text = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
         return path === 'docs/agents/issue-tracker.md'
           ? text.replace(/^ {2}project: .*\n/m, '')
