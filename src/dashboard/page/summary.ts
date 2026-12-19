@@ -8,6 +8,7 @@ export const SUMMARY_KEYS = [
   'shipped',
   'waiting',
   'blocked',
+  'drift',
 ] as const;
 export type SummaryKey = (typeof SUMMARY_KEYS)[number];
 
@@ -18,6 +19,7 @@ export const SUMMARY_LABELS: Record<SummaryKey, string> = {
   shipped: 'Shipped',
   waiting: 'Waiting on people',
   blocked: 'Blocked',
+  drift: 'With drift',
 };
 
 const BEHIND: Record<SummaryKey, (feature: Feature) => boolean> = {
@@ -27,6 +29,7 @@ const BEHIND: Record<SummaryKey, (feature: Feature) => boolean> = {
   shipped: (feature) => feature.status === 'shipped',
   waiting: (feature) => feature.actsNext.waitingOn === 'people',
   blocked: (feature) => feature.blocked,
+  drift: (feature) => feature.drift,
 };
 
 export function isSummaryKey(text: string | undefined): text is SummaryKey {

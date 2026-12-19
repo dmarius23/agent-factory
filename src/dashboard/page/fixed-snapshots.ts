@@ -505,3 +505,78 @@ export function traceSnapshot(): ProjectSnapshot {
 export function traceAnswer(): Extract<SnapshotAnswer, { ok: true }> {
   return shopAnswer('1.2.3', { snapshot: traceSnapshot(), mark: 'mark-trace' });
 }
+
+/**
+ * An invented shop for the drift views: `basket` has a drift finding (a commit that cites no
+ * Ticket) and two accepted commits, one with a Ticket and one with a reason; `payments` has one
+ * accepted commit; `customers` has neither.
+ */
+export function driftAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  const project = inventProject()
+    .feature('customers', {
+      title: 'Customer accounts',
+      spec: 'approved',
+      area: 'src/customers/**',
+    })
+    .feature('payments', {
+      title: 'Invoices and payments',
+      spec: 'approved',
+      area: 'src/payments/**',
+      tickets: [{ title: 'Pay by card' }],
+    })
+    .feature('basket', {
+      title: 'Shopping basket',
+      spec: 'approved',
+      area: 'src/basket/**',
+      tickets: [{ title: 'Add to basket' }],
+    })
+    .commit({
+      id: 'aaaaaaa1111',
+      message: 'Tweak the basket total',
+      paths: ['src/basket/total.ts', 'src/basket/tax.ts', 'README.md'],
+      author: 'Ion Radu',
+      date: '2026-12-10T08:00:00Z',
+    })
+    .commit({
+      id: 'bbbbbbb2222',
+      message: 'Round basket prices',
+      paths: ['src/basket/round.ts'],
+      author: 'Mara Dan',
+      date: '2026-12-09T09:30:00Z',
+    })
+    .commit({
+      id: 'ccccccc3333',
+      message: 'Fix a label of the basket',
+      paths: ['src/basket/label.ts'],
+      author: 'Ana Pop',
+      date: '2026-12-08T10:00:00Z',
+    })
+    .commit({
+      id: 'ddddddd4444',
+      message: 'Rename a payment helper',
+      paths: ['src/payments/names.ts'],
+      author: 'Ion Radu',
+      date: '2026-12-07T11:00:00Z',
+    })
+    .acceptedCommits(
+      'bbbbbbb basket.T1\nccccccc none: Typo in a label, no Ticket needed\nddddddd none: Rename only\n',
+    )
+    .build();
+  return shopAnswer('1.2.3', {
+    mark: 'mark-drift',
+    snapshot: buildProjectSnapshot({ ...project, now: NOW }),
+  });
+}
+
+/** A project whose drift file is missing: drift is not set up, so no Feature carries a mark. */
+export function driftNotSetUpAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  const project = inventProject()
+    .feature('basket', { title: 'Shopping basket', spec: 'approved', area: 'src/basket/**' })
+    .driftNotSetUp()
+    .build();
+  return shopAnswer('1.2.3', {
+    mark: 'mark-drift-off',
+    driftSetUp: false,
+    snapshot: buildProjectSnapshot({ ...project, now: NOW }),
+  });
+}

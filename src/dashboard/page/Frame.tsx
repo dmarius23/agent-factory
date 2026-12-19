@@ -41,11 +41,12 @@ export function Summary({
   const counts = summaryOf(answer.snapshot.features);
   return (
     <nav aria-label="Summary" className="summary">
-      {SUMMARY_KEYS.map((key) => (
+      {SUMMARY_KEYS.filter((key) => key !== 'drift' || answer.driftSetUp).map((key) => (
         <a key={key} href={addressOf('board', {}, key === 'all' ? {} : { show: key })}>
           <strong>{counts[key]}</strong> {SUMMARY_LABELS[key]}
         </a>
       ))}
+      {!answer.driftSetUp && <span>Drift: not set up</span>}
     </nav>
   );
 }

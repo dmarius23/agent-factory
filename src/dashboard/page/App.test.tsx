@@ -4,6 +4,8 @@ import { buildProjectSnapshot, inventProject } from '../../core/index.js';
 import { App } from './App.js';
 import type { Route } from './address.js';
 import {
+  driftAnswer,
+  driftNotSetUpAnswer,
   failedSourceAnswer,
   fakeApi,
   limitedAnswer,
@@ -129,6 +131,7 @@ describe('the summary', () => {
       '1 Shipped',
       '7 Waiting on people',
       '1 Blocked',
+      '0 With drift',
     ]);
   });
 
@@ -429,5 +432,34 @@ describe('the session', () => {
     await act(async () => session.click());
 
     expect(await screen.findByText('Unknown')).toBeInTheDocument();
+  });
+});
+
+describe('the summary: drift', () => {
+  it('counts the Features with drift and opens the board filtered to them', async () => {
+    window.location.hash = '#/board';
+    render(<App api={fakeApi([driftAnswer()]).api} />);
+
+    const link = await screen.findByRole('link', { name: '1 With drift' });
+    await act(async () => link.click());
+    await act(async () => undefined);
+
+    const board = await screen.findByRole('region', { name: 'Pipeline board' });
+    expect(
+      within(board)
+        .getAllByRole('article')
+        .map((card) => within(card).getAllByRole('link')[0]?.textContent),
+    ).toEqual(['basket']);
+  });
+
+  it('says that drift is not set up, with no number, when the project has no drift file', async () => {
+    window.location.hash = '#/board';
+    render(<App api={fakeApi([driftNotSetUpAnswer()]).api} />);
+
+    const summary = await screen.findByRole('navigation', { name: 'Summary' });
+    expect(within(summary).queryByRole('link', { name: /With drift/ })).toBeNull();
+    expect(summary).toHaveTextContent('Drift: not set up');
+    const board = await screen.findByRole('region', { name: 'Pipeline board' });
+    expect(within(board).queryByText('Drift')).toBeNull();
   });
 });
