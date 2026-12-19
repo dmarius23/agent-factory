@@ -1,7 +1,7 @@
 import type { ProjectConfiguration } from '../conventions/index.js';
 import type { PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
-import { inventedRequirementsList, inventedSpecText } from './invent-spec.js';
-import type { InventedUserStory } from './invent-spec.js';
+import { inventedInventory, inventedRequirementsList, inventedSpecText } from './invent-spec.js';
+import type { InventedEntryPoint, InventedUserStory } from './invent-spec.js';
 import { workInventor } from './invent-work.js';
 import type { InventedWork } from './invent-work.js';
 
@@ -102,6 +102,8 @@ export interface ProjectBuilder {
   feature: (name: string, feature?: InventedFeature) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
   requirements: (...ids: string[]) => ProjectBuilder;
+  /** Gives the project an inventory of legacy entry points with one row for each of the given. */
+  inventory: (...entryPoints: InventedEntryPoint[]) => ProjectBuilder;
   /** The project as far as it was described. Every call gives new facts, so they can be changed freely. */
   build: () => InventedProject;
 }
@@ -119,6 +121,7 @@ const ana = (): PersonFacts => ({ name: 'Ana Pop', account: ANA_ACCOUNT });
 export function inventProject(): ProjectBuilder {
   const features: { name: string; feature: InventedFeature }[] = [];
   let requirements: string[] | undefined;
+  let inventory: InventedEntryPoint[] | undefined;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
@@ -128,8 +131,13 @@ export function inventProject(): ProjectBuilder {
       requirements = ids;
       return builder;
     },
+    inventory: (...entryPoints) => {
+      inventory = entryPoints;
+      return builder;
+    },
     build: () => {
       const sources = inventedSources(features);
+      if (inventory !== undefined) sources.specStore.inventory = inventedInventory(SITE, inventory);
       if (requirements !== undefined) {
         sources.specStore.requirements = inventedRequirementsList(SITE, requirements);
       }

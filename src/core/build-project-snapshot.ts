@@ -1,5 +1,6 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
+import { coverageFindings } from './coverage.js';
 import { approvalsOf } from './approvals.js';
 import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
@@ -121,13 +122,16 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   };
   const workedOut = records.map((record) => workOutFeature(record, context));
   const dependencyFacts = dependenciesOf(workedOut.map(({ dependencyInput }) => dependencyInput));
-  const features = withFindings(
-    withWaitedFor(
-      workedOut.map(({ feature }) => feature),
-      dependencyFacts.of,
-    ),
-    input.findings ?? [],
+  const featuresWorkedOut = withWaitedFor(
+    workedOut.map(({ feature }) => feature),
+    dependencyFacts.of,
   );
+  const features = withFindings(featuresWorkedOut, [
+    ...(input.findings ?? []),
+    ...coverageFindings(facts.specStore.inventory, featuresWorkedOut, (text, link) =>
+      parse(text, 'inventory', link),
+    ),
+  ]);
 
   // Collecting the problems, and counting.
   problems.push(

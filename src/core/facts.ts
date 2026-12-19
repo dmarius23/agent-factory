@@ -77,9 +77,18 @@ export interface RequirementsListFacts {
   link: string;
 }
 
+/** The inventory of the legacy entry points of the Project: one table, kept where the Specs are kept. */
+export interface InventoryFacts {
+  /** The text of the inventory, with its table of entry points. */
+  text: string;
+  link: string;
+}
+
 /** What `core` asks of a Spec store. */
 export interface SpecStoreFacts {
   specs: SpecFacts[];
+  /** Left out when the Project has no inventory of legacy entry points. */
+  inventory?: InventoryFacts;
   /** Left out when the Project has no requirements list. */
   requirements?: RequirementsListFacts;
 }

@@ -23,6 +23,7 @@ export type {
   DependencyStage,
   DependsOnLine,
   FeatureId,
+  InventoryRow,
   LegacyEntryPoint,
   LineDefinition,
   LineSyntax,

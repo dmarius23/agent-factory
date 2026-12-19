@@ -2,6 +2,7 @@ import { buildProjectSnapshot, FEATURE_STATUS_NAMES, sampleProject } from '../co
 import type { Feature, InventedProject, ProjectSnapshot } from '../core/index.js';
 import { checkProject } from './check-project.js';
 import { actsNextLines } from './acts-next-lines.js';
+import { coverageLines } from './coverage-lines.js';
 import { approvalLines } from './approval-lines.js';
 import { widest } from './column-width.js';
 import { freshnessLines } from './freshness-lines.js';
@@ -137,6 +138,7 @@ function statusLines(features: readonly Feature[], width: number): string[] {
   return features.flatMap((feature) => [
     `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${openQuestionsNote(feature)}${feature.blocked ? ' [Blocked]' : ''}`,
     ...actsNextLines(feature),
+    ...coverageLines(feature),
     ...dependencyLines(feature),
     ...ticketLines(feature),
   ]);
