@@ -22,6 +22,14 @@ In a project that replaces a legacy system, install `/coverage-check` the same w
 npx skills@latest add dmarius23/agent-factory --skill coverage-check
 ```
 
+## Extracting a Spec from a legacy system
+
+In the same project, install `/extract-spec`. Give it the short name of one Feature and the legacy code, the old documents or both. The agent writes the Spec of the Feature, with a `Source:` line and an `Evidence:` line under every User story, lands it in the Spec store and submits it for approval. A product owner or SME changes it where the new system should differ and approves it in the normal way:
+
+```sh
+npx skills@latest add dmarius23/agent-factory --skill extract-spec
+```
+
 ## Development
 
 One npm package, written in TypeScript. It needs Node.js 20 or later.
