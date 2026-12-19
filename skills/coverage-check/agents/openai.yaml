@@ -1,0 +1,5 @@
+interface:
+  display_name: "Coverage Check"
+  short_description: "List the entry points of a legacy system into an inventory"
+policy:
+  allow_implicit_invocation: false
