@@ -1,0 +1,597 @@
+{
+  "_recording": {
+    "source": "Jira Cloud REST v3, POST /rest/api/3/search/jql with expand=changelog (https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/), the Epics of the project AF with the history of their statuses",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project (Jira AF: the Epics of conventions, core and stores moved through Spec awaiting approval, Breakdown awaiting approval and Ready). To replace it by a real recording: wrap fetch in recordingFetch (src/stores/recording.ts), read the approvals of the project AF with the Confluence store and your own credentials, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/search/jql",
+        "body": {
+          "jql": "project = \"AF\" AND issuetype = Epic ORDER BY key ASC",
+          "fields": ["description", "status"],
+          "expand": "changelog",
+          "maxResults": 2
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "issues": [
+            {
+              "id": "10001",
+              "key": "AF-4",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10001",
+              "fields": {
+                "summary": "Wayfinder map of the extension",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Destination: a map of the extension."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Spec in progress"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 0,
+                "histories": []
+              }
+            },
+            {
+              "id": "10020",
+              "key": "AF-20",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10020",
+              "fields": {
+                "summary": "Conventions",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: conventions"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "The conventions of the project."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Ready"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 6,
+                "histories": [
+                  {
+                    "id": "30001",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-03T09:00:12.345+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10386",
+                        "fromString": "Spec in progress",
+                        "to": "10390",
+                        "toString": "Spec awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30002",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-03T09:05:00.000+0100",
+                    "items": [
+                      {
+                        "field": "assignee",
+                        "fieldtype": "jira",
+                        "fieldId": "assignee",
+                        "from": null,
+                        "fromString": null,
+                        "to": "account-1",
+                        "toString": "Ana Pop"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30003",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-04T10:30:40.101+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10390",
+                        "fromString": "Spec awaiting approval",
+                        "to": "10386",
+                        "toString": "Spec in progress"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30004",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-05T08:15:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10386",
+                        "fromString": "Spec in progress",
+                        "to": "10390",
+                        "toString": "Spec awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30005",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-06T14:00:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10390",
+                        "fromString": "Spec awaiting approval",
+                        "to": "10391",
+                        "toString": "Breakdown awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30006",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-08T11:20:30.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10391",
+                        "fromString": "Breakdown awaiting approval",
+                        "to": "10392",
+                        "toString": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "isLast": false,
+          "nextPageToken": "epics-page-1"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/search/jql",
+        "body": {
+          "jql": "project = \"AF\" AND issuetype = Epic ORDER BY key ASC",
+          "fields": ["description", "status"],
+          "expand": "changelog",
+          "maxResults": 2,
+          "nextPageToken": "epics-page-1"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "issues": [
+            {
+              "id": "10021",
+              "key": "AF-21",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10021",
+              "fields": {
+                "summary": "Core",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: core"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Depends on: conventions@spec-approved"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "The core of the project."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Breakdown awaiting approval"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 2,
+                "histories": [
+                  {
+                    "id": "30011",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-05T11:00:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10386",
+                        "fromString": "Spec in progress",
+                        "to": "10390",
+                        "toString": "Spec awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30012",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-06T14:05:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10390",
+                        "fromString": "Spec awaiting approval",
+                        "to": "10391",
+                        "toString": "Breakdown awaiting approval"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10022",
+              "key": "AF-22",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10022",
+              "fields": {
+                "summary": "Stores",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: stores"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Depends on: core@spec-approved"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "The stores of the project."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Ready"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 3,
+                "histories": [
+                  {
+                    "id": "30021",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-10T10:30:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10386",
+                        "fromString": "Spec in progress",
+                        "to": "10390",
+                        "toString": "Spec awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30022",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-10T23:04:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10390",
+                        "fromString": "Spec awaiting approval",
+                        "to": "10391",
+                        "toString": "Breakdown awaiting approval"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "30023",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-19T12:19:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10391",
+                        "fromString": "Breakdown awaiting approval",
+                        "to": "10392",
+                        "toString": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "isLast": false,
+          "nextPageToken": "epics-page-2"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/search/jql",
+        "body": {
+          "jql": "project = \"AF\" AND issuetype = Epic ORDER BY key ASC",
+          "fields": ["description", "status"],
+          "expand": "changelog",
+          "maxResults": 2,
+          "nextPageToken": "epics-page-2"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "issues": [
+            {
+              "id": "10023",
+              "key": "AF-23",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10023",
+              "fields": {
+                "summary": "Payments",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: payments"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Dropped before it started."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Dropped"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 1,
+                "histories": [
+                  {
+                    "id": "30031",
+                    "author": {
+                      "accountId": "account-1",
+                      "displayName": "Ana Pop",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-02T09:00:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10386",
+                        "fromString": "Spec in progress",
+                        "to": "10399",
+                        "toString": "Dropped"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10024",
+              "key": "AF-24",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10024",
+              "fields": {
+                "summary": "Legacy notes",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Notes without a Feature line, moved to Ready by mistake."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Ready"
+                }
+              },
+              "changelog": {
+                "startAt": 0,
+                "maxResults": 100,
+                "total": 1,
+                "histories": [
+                  {
+                    "id": "30041",
+                    "author": {
+                      "accountId": "account-2",
+                      "displayName": "Ion Radu",
+                      "active": true,
+                      "accountType": "atlassian"
+                    },
+                    "created": "2026-12-07T09:00:00.000+0100",
+                    "items": [
+                      {
+                        "field": "status",
+                        "fieldtype": "jira",
+                        "fieldId": "status",
+                        "from": "10391",
+                        "fromString": "Breakdown awaiting approval",
+                        "to": "10392",
+                        "toString": "Ready"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "isLast": true
+        }
+      }
+    }
+  ]
+}

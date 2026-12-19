@@ -20,7 +20,17 @@ function fileMadeOf(blockParts: readonly string[], proseParts: readonly string[]
 
 const JIRA = {
   name: 'jira',
-  read: { kind: 'jira', site: 'example.atlassian.net', project: 'SHOP' },
+  read: {
+    kind: 'jira',
+    site: 'example.atlassian.net',
+    project: 'SHOP',
+    epicStatuses: {
+      specAwaitingApproval: 'Spec awaiting approval',
+      specApproved: 'Breakdown awaiting approval',
+      breakdownApproved: 'Ready',
+      dropped: 'Dropped',
+    },
+  },
 };
 const GITHUB_ISSUES = {
   name: 'github-issues',
@@ -71,7 +81,10 @@ describe('the templates of the Project configuration, with their example values'
           ['# Issue tracker\n'],
         ),
         triageLabels: fileMadeOf(
-          [template('triage-labels/ticket-statuses.yaml')],
+          [
+            template('triage-labels/ticket-statuses.yaml'),
+            template('triage-labels/question-statuses.yaml'),
+          ],
           ['# Triage Labels\n'],
         ),
         agentFactory: fileMadeOf(
@@ -99,6 +112,7 @@ describe('the templates of the Project configuration, with their example values'
             'in-review': 'in-review',
             done: 'done',
           },
+          questionStatusNames: { open: 'Open', answered: 'Answered', closed: 'Closed' },
           specApprovers: [ANA],
           breakdownApprovers: [ANA],
           ticketMovers: [ANA, { name: 'Ion Radu', gitHostAccount: 'ionradu' }],

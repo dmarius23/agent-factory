@@ -640,7 +640,7 @@ describe('a key the parser does not know', () => {
       block: `${TICKET_STATUSES_BLOCK}\nrefresh-seconds: 20`,
       path: 'docs/agents/triage-labels.md',
       message:
-        'The key "refresh-seconds" in docs/agents/triage-labels.md is not known to this version of the tool and is not read. Check its spelling. The keys read here are: ticket-statuses.',
+        'The key "refresh-seconds" in docs/agents/triage-labels.md is not known to this version of the tool and is not read. Check its spelling. The keys read here are: ticket-statuses, question-statuses.',
       place: { line: 11, column: 1, length: 15 },
     },
     {
@@ -649,7 +649,7 @@ describe('a key the parser does not know', () => {
       block: `${JIRA.block}\n  board: 209\n${SPEC_STORE_AND_CODE}`,
       path: 'docs/agents/issue-tracker.md',
       message:
-        'The key "tracker.board" in docs/agents/issue-tracker.md is not known to this version of the tool and is not read. Check its spelling. The keys read here are: kind, site, project.',
+        'The key "tracker.board" in docs/agents/issue-tracker.md is not known to this version of the tool and is not read. Check its spelling. The keys read here are: kind, site, project, epic-statuses.',
       place: { line: 6, column: 3, length: 5 },
     },
     {
@@ -658,7 +658,7 @@ describe('a key the parser does not know', () => {
       block: `${JIRA.block}\n  repository: acme/shop\n${SPEC_STORE_AND_CODE}`,
       path: 'docs/agents/issue-tracker.md',
       message:
-        'The key "tracker.repository" in docs/agents/issue-tracker.md is not known to this version of the tool and is not read. Check its spelling. The keys read here are: kind, site, project.',
+        'The key "tracker.repository" in docs/agents/issue-tracker.md is not known to this version of the tool and is not read. Check its spelling. The keys read here are: kind, site, project, epic-statuses.',
       place: { line: 6, column: 3, length: 10 },
     },
     {
@@ -975,5 +975,128 @@ describe('the pinned version of the tool in the Project configuration', () => {
       'configuration-value-wrong-kind',
     ]);
     expect(parsed.problems[0]?.key).toBe('agent-factory-version');
+  });
+});
+
+const EPIC_STATUSES_BLOCK =
+  '  epic-statuses:\n    spec-awaiting-approval: Spec awaiting approval\n    spec-approved: Breakdown awaiting approval\n    breakdown-approved: Ready\n    dropped: Dropped';
+const JIRA_TRACKER = 'tracker:\n  kind: jira\n  site: example.atlassian.net\n  project: SHOP';
+
+describe('the Epic statuses of a Jira Tracker in the Project configuration', () => {
+  it('are the names of the statuses that mean Spec awaiting approval, Spec approved, breakdown approved and dropped', () => {
+    const parsed = parseProjectConfiguration(
+      withBlock('issueTracker', `${JIRA_TRACKER}\n${EPIC_STATUSES_BLOCK}\n${SPEC_STORE_AND_CODE}`),
+    );
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.tracker).toEqual({
+      kind: 'jira',
+      site: 'example.atlassian.net',
+      project: 'SHOP',
+      epicStatuses: {
+        specAwaitingApproval: 'Spec awaiting approval',
+        specApproved: 'Breakdown awaiting approval',
+        breakdownApproved: 'Ready',
+        dropped: 'Dropped',
+      },
+    });
+  });
+
+  it('are left out of the Tracker when the Project configuration does not name them', () => {
+    const parsed = parseProjectConfiguration(JIRA_WITH_CONFLUENCE);
+
+    expect(parsed.configuration.tracker).toEqual({
+      kind: 'jira',
+      site: 'example.atlassian.net',
+      project: 'SHOP',
+    });
+  });
+
+  it.each([
+    {
+      key: 'spec-awaiting-approval',
+      block: EPIC_STATUSES_BLOCK.replace(
+        '    spec-awaiting-approval: Spec awaiting approval\n',
+        '',
+      ),
+      message:
+        'The key "tracker.epic-statuses.spec-awaiting-approval" is missing in docs/agents/issue-tracker.md. Add it with the name Jira uses for the Epic status that means the Spec awaits approval, such as "Spec awaiting approval".',
+    },
+    {
+      key: 'spec-approved',
+      block: EPIC_STATUSES_BLOCK.replace('    spec-approved: Breakdown awaiting approval\n', ''),
+      message:
+        'The key "tracker.epic-statuses.spec-approved" is missing in docs/agents/issue-tracker.md. Add it with the name Jira uses for the Epic status that means the Spec was approved, such as "Breakdown awaiting approval".',
+    },
+    {
+      key: 'breakdown-approved',
+      block: EPIC_STATUSES_BLOCK.replace('    breakdown-approved: Ready\n', ''),
+      message:
+        'The key "tracker.epic-statuses.breakdown-approved" is missing in docs/agents/issue-tracker.md. Add it with the name Jira uses for the Epic status that means the breakdown was approved, such as "Ready".',
+    },
+    {
+      key: 'dropped',
+      block: EPIC_STATUSES_BLOCK.replace('\n    dropped: Dropped', ''),
+      message:
+        'The key "tracker.epic-statuses.dropped" is missing in docs/agents/issue-tracker.md. Add it with the name Jira uses for the Epic status that means a dropped Feature, such as "Dropped".',
+    },
+  ])('are an error when the key $key is missing', ({ key, block, message }) => {
+    const parsed = parseProjectConfiguration(
+      withBlock('issueTracker', `${JIRA_TRACKER}\n${block}\n${SPEC_STORE_AND_CODE}`),
+    );
+
+    expect(
+      parsed.problems.map(({ code, severity, key: path, message: text }) => ({
+        code,
+        severity,
+        path,
+        text,
+      })),
+    ).toEqual([
+      {
+        code: 'configuration-key-missing',
+        severity: 'error',
+        path: `tracker.epic-statuses.${key}`,
+        text: message,
+      },
+    ]);
+    expect(parsed.configuration.tracker).toBeUndefined();
+  });
+});
+
+const QUESTION_STATUSES_BLOCK =
+  'question-statuses:\n  open: Open\n  answered: Answered\n  closed: Closed';
+
+describe('the Question status names in the Project configuration', () => {
+  it('are the names the Tracker uses for an open, an answered and a closed Question', () => {
+    const parsed = parseProjectConfiguration({
+      ...JIRA_WITH_CONFLUENCE,
+      triageLabels: `---\n${TICKET_STATUSES_BLOCK}\n${QUESTION_STATUSES_BLOCK}\n---\n`,
+    });
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.questionStatusNames).toEqual({
+      open: 'Open',
+      answered: 'Answered',
+      closed: 'Closed',
+    });
+  });
+
+  it('are left out when the Project configuration does not name them', () => {
+    const parsed = parseProjectConfiguration(JIRA_WITH_CONFLUENCE);
+
+    expect(parsed.configuration).not.toHaveProperty('questionStatusNames');
+  });
+
+  it('are an error when one of the three is missing', () => {
+    const parsed = parseProjectConfiguration({
+      ...JIRA_WITH_CONFLUENCE,
+      triageLabels: `---\n${TICKET_STATUSES_BLOCK}\nquestion-statuses:\n  open: Open\n  closed: Closed\n---\n`,
+    });
+
+    expect(parsed.problems.map(({ code, key }) => [code, key])).toEqual([
+      ['configuration-key-missing', 'question-statuses.answered'],
+    ]);
+    expect(parsed.configuration).not.toHaveProperty('questionStatusNames');
   });
 });

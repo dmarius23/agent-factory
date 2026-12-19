@@ -1,7 +1,7 @@
 import type { Problem, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
-import type { SourceName } from './facts.js';
+import type { FailureReason, SourceName } from './facts.js';
 import type { FeatureStatusProblem } from './feature-status.js';
 import type { SameIdProblem } from './same-id.js';
 import type { TicketStatusProblem } from './ticket-status.js';
@@ -115,7 +115,7 @@ export interface Finding {
 /** Whether one source was read, and if not, why. */
 export type SourceReading =
   | { source: SourceName; read: true }
-  | { source: SourceName; read: false; reason: string };
+  | { source: SourceName; read: false; reason: string; failure?: FailureReason };
 
 /**
  * Something that is wrong in the project, in the one shape of the list of problems: a problem that

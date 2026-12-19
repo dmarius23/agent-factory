@@ -1,0 +1,961 @@
+{
+  "_recording": {
+    "source": "GitHub REST (https://docs.github.com/en/rest/git/trees#get-a-tree; https://docs.github.com/en/rest/repos/contents#get-repository-content; https://docs.github.com/en/rest/pulls/pulls: list pull requests and list pull requests files; https://docs.github.com/en/rest/pulls/reviews#list-reviews-for-a-pull-request), the default branch and the pull requests of acme/shop, which hold the sample shop as local markdown in .scratch and as Spec files in docs/specs. The words in double braces ({{version:basket}}) stand for the commit hashes of the small git repository that the test builds",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project: the sample shop (repository acme/shop, people Ana Pop and Ion Radu), held once in every Tracker and every Spec store, so that the six combinations can be compared. To replace this file by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the project with the local markdown store and the repository-files store and your own credentials, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/git/trees/main?recursive=1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "sha": "0036739e0036739e0036739e0036739e0036739e",
+          "truncated": false,
+          "tree": [
+            {
+              "path": ".scratch",
+              "type": "tree",
+              "sha": "1d46c30c1d46c30c1d46c30c1d46c30c1d46c30c"
+            },
+            {
+              "path": "docs",
+              "type": "tree",
+              "sha": "002f223b002f223b002f223b002f223b002f223b"
+            },
+            {
+              "path": "docs/specs",
+              "type": "tree",
+              "sha": "fc9a0f44fc9a0f44fc9a0f44fc9a0f44fc9a0f44"
+            },
+            {
+              "path": ".scratch/basket/feature.md",
+              "type": "blob",
+              "sha": "1cc24f351cc24f351cc24f351cc24f351cc24f35",
+              "size": 82
+            },
+            {
+              "path": ".scratch/basket/issues/01-add-a-product-to-the-basket.md",
+              "type": "blob",
+              "sha": "d18ffaa4d18ffaa4d18ffaa4d18ffaa4d18ffaa4",
+              "size": 104
+            },
+            {
+              "path": ".scratch/basket/issues/02-change-the-quantity-of-a-product.md",
+              "type": "blob",
+              "sha": "e6038ef3e6038ef3e6038ef3e6038ef3e6038ef3",
+              "size": 124
+            },
+            {
+              "path": ".scratch/checkout/feature.md",
+              "type": "blob",
+              "sha": "1aff90751aff90751aff90751aff90751aff9075",
+              "size": 53
+            },
+            {
+              "path": ".scratch/search/feature.md",
+              "type": "blob",
+              "sha": "a09ac213a09ac213a09ac213a09ac213a09ac213",
+              "size": 80
+            },
+            {
+              "path": ".scratch/search/issues/01-search-products-by-name.md",
+              "type": "blob",
+              "sha": "8112550381125503811255038112550381125503",
+              "size": 97
+            },
+            {
+              "path": ".scratch/reviews/feature.md",
+              "type": "blob",
+              "sha": "328efde6328efde6328efde6328efde6328efde6",
+              "size": 66
+            },
+            {
+              "path": ".scratch/reviews/questions/01-who-may-write-a-review.md",
+              "type": "blob",
+              "sha": "3e2157e93e2157e93e2157e93e2157e93e2157e9",
+              "size": 36
+            },
+            {
+              "path": ".scratch/loyalty/feature.md",
+              "type": "blob",
+              "sha": "2351f4db2351f4db2351f4db2351f4db2351f4db",
+              "size": 80
+            },
+            {
+              "path": ".scratch/payments/feature.md",
+              "type": "blob",
+              "sha": "566a682e566a682e566a682e566a682e566a682e",
+              "size": 96
+            },
+            {
+              "path": ".scratch/payments/issues/01-take-a-card-payment.md",
+              "type": "blob",
+              "sha": "15a0e5c015a0e5c015a0e5c015a0e5c015a0e5c0",
+              "size": 100
+            },
+            {
+              "path": ".scratch/wishlist/feature.md",
+              "type": "blob",
+              "sha": "f3a73296f3a73296f3a73296f3a73296f3a73296",
+              "size": 55
+            },
+            {
+              "path": ".scratch/README.md",
+              "type": "blob",
+              "sha": "2a9b8e942a9b8e942a9b8e942a9b8e942a9b8e94",
+              "size": 29
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/basket/feature.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "feature.md",
+          "path": ".scratch/basket/feature.md",
+          "sha": "1cc24f351cc24f351cc24f351cc24f351cc24f35",
+          "size": 82,
+          "content": "RmVhdHVyZTogYmFza2V0ClNwZWMgYXBwcm92ZWQ6IDMKCiMgU2hvcHBpbmcg\nYmFza2V0CgpTaG9wcGluZyBiYXNrZXQgb2YgdGhlIHNob3AuCg==\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/basket/feature.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/basket/issues/01-add-a-product-to-the-basket.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "01-add-a-product-to-the-basket.md",
+          "path": ".scratch/basket/issues/01-add-a-product-to-the-basket.md",
+          "sha": "d18ffaa4d18ffaa4d18ffaa4d18ffaa4d18ffaa4",
+          "size": 104,
+          "content": "YmFza2V0LlQxCgpTdGF0dXM6IHJlYWR5LWZvci1hZ2VudApUcmFjZXMgdG86\nIGJhc2tldC9TMQoKIyMgV2hhdCB0byBidWlsZAoKQWRkIGEgcHJvZHVjdCB0\nbyB0aGUgYmFza2V0Lgo=\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/basket/issues/01-add-a-product-to-the-basket.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/basket/issues/02-change-the-quantity-of-a-product.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "02-change-the-quantity-of-a-product.md",
+          "path": ".scratch/basket/issues/02-change-the-quantity-of-a-product.md",
+          "sha": "e6038ef3e6038ef3e6038ef3e6038ef3e6038ef3",
+          "size": 124,
+          "content": "YmFza2V0LlQyCgpTdGF0dXM6IHJlYWR5LWZvci1hZ2VudApUcmFjZXMgdG86\nIGJhc2tldC9TMgpCbG9ja2VkIGJ5OiAwMQoKIyMgV2hhdCB0byBidWlsZAoK\nQ2hhbmdlIHRoZSBxdWFudGl0eSBvZiBhIHByb2R1Y3QuCg==\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/basket/issues/02-change-the-quantity-of-a-product.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/checkout/feature.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "feature.md",
+          "path": ".scratch/checkout/feature.md",
+          "sha": "1aff90751aff90751aff90751aff90751aff9075",
+          "size": 53,
+          "content": "RmVhdHVyZTogY2hlY2tvdXQKCiMgQ2hlY2tvdXQKCkNoZWNrb3V0IG9mIHRo\nZSBzaG9wLgo=\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/checkout/feature.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/search/feature.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "feature.md",
+          "path": ".scratch/search/feature.md",
+          "sha": "a09ac213a09ac213a09ac213a09ac213a09ac213",
+          "size": 80,
+          "content": "RmVhdHVyZTogc2VhcmNoClNwZWMgYXBwcm92ZWQ6IDIKCiMgUHJvZHVjdCBz\nZWFyY2gKClByb2R1Y3Qgc2VhcmNoIG9mIHRoZSBzaG9wLgo=\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/search/feature.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/search/issues/01-search-products-by-name.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "01-search-products-by-name.md",
+          "path": ".scratch/search/issues/01-search-products-by-name.md",
+          "sha": "8112550381125503811255038112550381125503",
+          "size": 97,
+          "content": "c2VhcmNoLlQxCgpTdGF0dXM6IG5lZWRzLXRyaWFnZQpUcmFjZXMgdG86IHNl\nYXJjaC9TMQoKIyMgV2hhdCB0byBidWlsZAoKU2VhcmNoIHByb2R1Y3RzIGJ5\nIG5hbWUuCg==\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/search/issues/01-search-products-by-name.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/reviews/feature.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "feature.md",
+          "path": ".scratch/reviews/feature.md",
+          "sha": "328efde6328efde6328efde6328efde6328efde6",
+          "size": 66,
+          "content": "RmVhdHVyZTogcmV2aWV3cwoKIyBQcm9kdWN0IHJldmlld3MKClByb2R1Y3Qg\ncmV2aWV3cyBvZiB0aGUgc2hvcC4K\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/reviews/feature.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/reviews/questions/01-who-may-write-a-review.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "01-who-may-write-a-review.md",
+          "path": ".scratch/reviews/questions/01-who-may-write-a-review.md",
+          "sha": "3e2157e93e2157e93e2157e93e2157e93e2157e9",
+          "size": 36,
+          "content": "cmV2aWV3cy5RMQoKV2hvIG1heSB3cml0ZSBhIHJldmlldz8K\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/reviews/questions/01-who-may-write-a-review.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/loyalty/feature.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "feature.md",
+          "path": ".scratch/loyalty/feature.md",
+          "sha": "2351f4db2351f4db2351f4db2351f4db2351f4db",
+          "size": 80,
+          "content": "RmVhdHVyZTogbG95YWx0eQpTdGF0dXM6IGRyb3BwZWQKCiMgTG95YWx0eSBw\nb2ludHMKCkxveWFsdHkgcG9pbnRzIG9mIHRoZSBzaG9wLgo=\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/loyalty/feature.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/payments/feature.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "feature.md",
+          "path": ".scratch/payments/feature.md",
+          "sha": "566a682e566a682e566a682e566a682e566a682e",
+          "size": 96,
+          "content": "RmVhdHVyZTogcGF5bWVudHMKU3BlYyBhcHByb3ZlZDogMgoKIyBJbnZvaWNl\ncyBhbmQgcGF5bWVudHMKCkludm9pY2VzIGFuZCBwYXltZW50cyBvZiB0aGUg\nc2hvcC4K\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/payments/feature.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/payments/issues/01-take-a-card-payment.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "01-take-a-card-payment.md",
+          "path": ".scratch/payments/issues/01-take-a-card-payment.md",
+          "sha": "15a0e5c015a0e5c015a0e5c015a0e5c015a0e5c0",
+          "size": 100,
+          "content": "cGF5bWVudHMuVDEKClN0YXR1czogcmVhZHktZm9yLWFnZW50ClRyYWNlcyB0\nbzogcGF5bWVudHMvUzEKCiMjIFdoYXQgdG8gYnVpbGQKClRha2UgYSBjYXJk\nIHBheW1lbnQuCg==\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/payments/issues/01-take-a-card-payment.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/wishlist/feature.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "feature.md",
+          "path": ".scratch/wishlist/feature.md",
+          "sha": "f3a73296f3a73296f3a73296f3a73296f3a73296",
+          "size": 55,
+          "content": "RmVhdHVyZTogd2lzaGxpc3QKCiMgV2lzaCBsaXN0CgpXaXNoIGxpc3Qgb2Yg\ndGhlIHNob3AuCg==\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/wishlist/feature.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/README.md?ref=main"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "name": "README.md",
+          "path": ".scratch/README.md",
+          "sha": "2a9b8e942a9b8e942a9b8e942a9b8e942a9b8e94",
+          "size": 29,
+          "content": "Tm90ZXMgb24gdGhlIHNjcmF0Y2ggZm9sZGVyLgo=\n",
+          "html_url": "https://github.com/acme/shop/blob/main/.scratch/README.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls?state=open&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 8,
+            "title": "Approve the Spec of checkout",
+            "state": "open",
+            "html_url": "https://github.com/acme/shop/pull/8",
+            "created_at": "2026-12-10T08:00:00Z",
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "b734db8bb734db8bb734db8bb734db8bb734db8b"
+            }
+          },
+          {
+            "number": 11,
+            "title": "Tickets of checkout",
+            "state": "open",
+            "html_url": "https://github.com/acme/shop/pull/11",
+            "created_at": "2026-12-10T09:00:00Z",
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "314b9e93314b9e93314b9e93314b9e93314b9e93"
+            }
+          },
+          {
+            "number": 24,
+            "title": "Spec of checkout",
+            "state": "open",
+            "html_url": "https://github.com/acme/shop/pull/24",
+            "created_at": "2026-12-10T08:00:00Z",
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "2f66954f2f66954f2f66954f2f66954f2f66954f"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls?state=closed&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 5,
+            "title": "Approve the Spec of basket",
+            "state": "closed",
+            "html_url": "https://github.com/acme/shop/pull/5",
+            "created_at": "2026-12-07T15:00:00Z",
+            "merged_at": "2026-12-08T10:00:00Z",
+            "merge_commit_sha": "38d77be038d77be038d77be038d77be038d77be0",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "b734db88b734db88b734db88b734db88b734db88"
+            }
+          },
+          {
+            "number": 6,
+            "title": "Approve the Spec of search",
+            "state": "closed",
+            "html_url": "https://github.com/acme/shop/pull/6",
+            "created_at": "2026-12-05T16:00:00Z",
+            "merged_at": "2026-12-06T11:00:00Z",
+            "merge_commit_sha": "38d77be138d77be138d77be138d77be138d77be1",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "b734db89b734db89b734db89b734db89b734db89"
+            }
+          },
+          {
+            "number": 7,
+            "title": "Approve the Spec of payments",
+            "state": "closed",
+            "html_url": "https://github.com/acme/shop/pull/7",
+            "created_at": "2026-12-02T12:00:00Z",
+            "merged_at": "2026-12-03T10:00:00Z",
+            "merge_commit_sha": "38d77be238d77be238d77be238d77be238d77be2",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "b734db8ab734db8ab734db8ab734db8ab734db8a"
+            }
+          },
+          {
+            "number": 9,
+            "title": "Tickets of basket",
+            "state": "closed",
+            "html_url": "https://github.com/acme/shop/pull/9",
+            "created_at": "2026-12-08T10:00:00Z",
+            "merged_at": "2026-12-09T09:00:00Z",
+            "merge_commit_sha": "38d77be438d77be438d77be438d77be438d77be4",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "b734db8cb734db8cb734db8cb734db8cb734db8c"
+            }
+          },
+          {
+            "number": 10,
+            "title": "Tickets of payments",
+            "state": "closed",
+            "html_url": "https://github.com/acme/shop/pull/10",
+            "created_at": "2026-12-03T10:00:00Z",
+            "merged_at": "2026-12-04T10:00:00Z",
+            "merge_commit_sha": "e217ffd4e217ffd4e217ffd4e217ffd4e217ffd4",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "2f66952c2f66952c2f66952c2f66952c2f66952c"
+            }
+          },
+          {
+            "number": 21,
+            "title": "Spec of basket",
+            "state": "closed",
+            "html_url": "https://github.com/acme/shop/pull/21",
+            "created_at": "2026-12-07T15:00:00Z",
+            "merged_at": "2026-12-08T10:00:00Z",
+            "merge_commit_sha": "{{version:basket}}",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "2f66954c2f66954c2f66954c2f66954c2f66954c"
+            }
+          },
+          {
+            "number": 22,
+            "title": "Spec of search",
+            "state": "closed",
+            "html_url": "https://github.com/acme/shop/pull/22",
+            "created_at": "2026-12-05T16:00:00Z",
+            "merged_at": "2026-12-06T11:00:00Z",
+            "merge_commit_sha": "{{version:search}}",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "2f66954d2f66954d2f66954d2f66954d2f66954d"
+            }
+          },
+          {
+            "number": 23,
+            "title": "Spec of payments",
+            "state": "closed",
+            "html_url": "https://github.com/acme/shop/pull/23",
+            "created_at": "2026-12-02T12:00:00Z",
+            "merged_at": "2026-12-03T10:00:00Z",
+            "merge_commit_sha": "{{version:payments}}",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "sha": "2f66954e2f66954e2f66954e2f66954e2f66954e"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/5/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "1cc24f351cc24f351cc24f351cc24f351cc24f35",
+            "filename": ".scratch/basket/feature.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/b734db88b734db88b734db88b734db88b734db88/.scratch/basket/feature.md",
+            "patch": "@@ -1,4 +1,5 @@\n Feature: basket\n+Spec approved: 3\n"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/5/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 50,
+            "user": {
+              "login": "ana-pop"
+            },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-08T10:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/6/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "a09ac213a09ac213a09ac213a09ac213a09ac213",
+            "filename": ".scratch/search/feature.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/b734db89b734db89b734db89b734db89b734db89/.scratch/search/feature.md",
+            "patch": "@@ -1,4 +1,5 @@\n Feature: search\n+Spec approved: 2\n"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/6/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 60,
+            "user": {
+              "login": "ion-radu"
+            },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-06T11:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/7/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "566a682e566a682e566a682e566a682e566a682e",
+            "filename": ".scratch/payments/feature.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/b734db8ab734db8ab734db8ab734db8ab734db8a/.scratch/payments/feature.md",
+            "patch": "@@ -1,4 +1,5 @@\n Feature: payments\n+Spec approved: 2\n"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/7/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 70,
+            "user": {
+              "login": "ion-radu"
+            },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-03T10:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/8/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "1aff90751aff90751aff90751aff90751aff9075",
+            "filename": ".scratch/checkout/feature.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/b734db8bb734db8bb734db8bb734db8bb734db8b/.scratch/checkout/feature.md",
+            "patch": "@@ -1,4 +1,5 @@\n Feature: checkout\n+Spec approved: 2\n"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/9/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "d18ffaa4d18ffaa4d18ffaa4d18ffaa4d18ffaa4",
+            "filename": ".scratch/basket/issues/01-add-a-product-to-the-basket.md",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/b734db8cb734db8cb734db8cb734db8cb734db8c/.scratch/basket/issues/01-add-a-product-to-the-basket.md",
+            "patch": "@@ -0,0 +1,3 @@\n+basket.T1"
+          },
+          {
+            "sha": "e6038ef3e6038ef3e6038ef3e6038ef3e6038ef3",
+            "filename": ".scratch/basket/issues/02-change-the-quantity-of-a-product.md",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/b734db8cb734db8cb734db8cb734db8cb734db8c/.scratch/basket/issues/02-change-the-quantity-of-a-product.md",
+            "patch": "@@ -0,0 +1,3 @@\n+basket.T2"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/9/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 90,
+            "user": {
+              "login": "ion-radu"
+            },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-09T09:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/10/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "15a0e5c015a0e5c015a0e5c015a0e5c015a0e5c0",
+            "filename": ".scratch/payments/issues/01-take-a-card-payment.md",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/2f66952c2f66952c2f66952c2f66952c2f66952c/.scratch/payments/issues/01-take-a-card-payment.md",
+            "patch": "@@ -0,0 +1,3 @@\n+payments.T1"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/10/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 100,
+            "user": {
+              "login": "ion-radu"
+            },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-04T10:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/11/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "242bb9dd242bb9dd242bb9dd242bb9dd242bb9dd",
+            "filename": ".scratch/checkout/issues/01-confirm-the-order.md",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/314b9e93314b9e93314b9e93314b9e93314b9e93/.scratch/checkout/issues/01-confirm-the-order.md",
+            "patch": "@@ -0,0 +1,3 @@\n+checkout.T1"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/contents/.scratch/checkout/issues/01-confirm-the-order.md?ref=314b9e93314b9e93314b9e93314b9e93314b9e93"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "file",
+          "encoding": "base64",
+          "path": ".scratch/checkout/issues/01-confirm-the-order.md",
+          "sha": "242bb9dd242bb9dd242bb9dd242bb9dd242bb9dd",
+          "content": "Y2hlY2tvdXQuVDEKClN0YXR1czogbmVlZHMtdHJpYWdlClRyYWNlcyB0bzog\nY2hlY2tvdXQvUzEKCiMjIFdoYXQgdG8gYnVpbGQKCkNvbmZpcm0gdGhlIG9y\nZGVyLgo=\n",
+          "html_url": "https://github.com/acme/shop/blob/314b9e93314b9e93314b9e93314b9e93314b9e93/.scratch/checkout/issues/01-confirm-the-order.md"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/21/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "ef1af1b4ef1af1b4ef1af1b4ef1af1b4ef1af1b4",
+            "filename": "docs/specs/basket.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/2f66954c2f66954c2f66954c2f66954c2f66954c/docs/specs/basket.md",
+            "patch": "@@ -1 +1 @@\n+basket"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/21/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 210,
+            "user": {
+              "login": "ana-pop"
+            },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-08T10:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/22/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "bacb2292bacb2292bacb2292bacb2292bacb2292",
+            "filename": "docs/specs/search.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/2f66954d2f66954d2f66954d2f66954d2f66954d/docs/specs/search.md",
+            "patch": "@@ -1 +1 @@\n+search"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/22/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 220,
+            "user": {
+              "login": "ion-radu"
+            },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-06T11:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/23/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "fba365adfba365adfba365adfba365adfba365ad",
+            "filename": "docs/specs/payments.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/2f66954e2f66954e2f66954e2f66954e2f66954e/docs/specs/payments.md",
+            "patch": "@@ -1 +1 @@\n+payments"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/23/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "id": 230,
+            "user": {
+              "login": "ion-radu"
+            },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-03T10:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/24/files?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "sha": "b50cc4f4b50cc4f4b50cc4f4b50cc4f4b50cc4f4",
+            "filename": "docs/specs/checkout.md",
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "blob_url": "https://github.com/acme/shop/blob/2f66954f2f66954f2f66954f2f66954f2f66954f/docs/specs/checkout.md",
+            "patch": "@@ -1 +1 @@\n+checkout"
+          }
+        ]
+      }
+    }
+  ]
+}
