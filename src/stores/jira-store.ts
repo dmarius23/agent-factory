@@ -66,7 +66,7 @@ interface SearchPage {
  * one paged search, as the facts `core` asks of a Tracker.
  */
 export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
-  return async (configuration): Promise<StoreReading> => {
+  return async (configuration, context): Promise<StoreReading> => {
     const { tracker } = configuration;
     if (tracker?.kind !== 'jira') {
       return {
@@ -102,6 +102,11 @@ export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
         const page = (await answer.json()) as SearchPage;
         issues.push(...(page.issues ?? []));
         nextPageToken = page.isLast === false ? page.nextPageToken : undefined;
+        context?.onProgress?.({
+          store: 'tracker',
+          loaded: issues.length,
+          ...(nextPageToken === undefined ? { finished: true as const } : {}),
+        });
       } while (nextPageToken !== undefined);
     } catch {
       return unreachable('Jira', tracker.site, 'tracker');

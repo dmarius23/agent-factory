@@ -6,6 +6,7 @@ import {
   cacheSources,
   createStoreCache,
   defaultProbes,
+  limitAwareFetch,
   registerCodeSource,
   registerConfluenceSource,
   registerJiraSource,
@@ -31,6 +32,11 @@ const { environment, notes } = environmentWithCredentialsFile(process.env, {
 });
 notes.forEach((note) => console.error(note));
 
+// A system that limits requests is waited for as long as it asks, and asked again.
+const { fetch, watch: limits } = limitAwareFetch(globalThis.fetch, {
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+});
+
 const sources = createSourceRegistry();
 registerJiraSource(sources, { fetch, environment });
 registerConfluenceSource(sources, { fetch, environment });
@@ -51,6 +57,7 @@ const { version } = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
 ) as { version: string };
 cacheSources(sources, {
+  limits,
   cache: createStoreCache(cacheFileIn(process.cwd()), version),
   probes: defaultProbes({
     fetch,

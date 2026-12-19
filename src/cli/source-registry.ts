@@ -4,6 +4,28 @@ import type { FailureReason, Sources, UnreadableSource } from '../core/index.js'
 /** The stores of a Project whose kind the Project configuration names. */
 export type StoreName = 'tracker' | 'spec-store' | 'code';
 
+/** How far a source is in reading its system, for a caller that shows it on a large first load. */
+export interface Progress {
+  store: StoreName;
+  /** How many records (such as issues) were read so far. */
+  loaded: number;
+  /** Set on the last report of a reading. */
+  finished?: true;
+}
+
+/** What a caller may hand to a source. */
+export interface ReadContext {
+  onProgress?: (progress: Progress) => void;
+}
+
+/** A source served from its cache because its system limits requests. */
+export interface Limited {
+  /** How old the facts are, in seconds. */
+  ageSeconds: number;
+  /** When the system lets requests through again, as ISO 8601 in UTC, when the system said so. */
+  retryAt?: string;
+}
+
 /**
  * What a source gives for its store: the facts it read, or why it cannot read them, in words that
  * say what to do, such as a credential that is missing. The reason never holds a password or a token.
@@ -15,6 +37,8 @@ export type StoreReading =
       unreadable?: UnreadableSource[];
       /** When the facts were last known to be current, as ISO 8601 in UTC. Set by a source that keeps a cache. */
       lastRead?: string;
+      /** Set when the facts come from the cache because the system limits requests. */
+      limited?: Limited;
     }
   | { unavailable: string; failure?: FailureReason };
 
@@ -25,7 +49,10 @@ export type StoreSource = (configuration: ProjectConfiguration) => StoreReading;
  * A source that has to wait for its system, such as one that asks over the network. The command
  * line runs it with `runAsync`, which waits for the reading before it works out the status.
  */
-export type AsyncStoreSource = (configuration: ProjectConfiguration) => Promise<StoreReading>;
+export type AsyncStoreSource = (
+  configuration: ProjectConfiguration,
+  context?: ReadContext,
+) => Promise<StoreReading>;
 
 /** The sources the tool can read from, by store and by kind of store, such as `tracker` and `jira`. */
 export interface SourceRegistry {
