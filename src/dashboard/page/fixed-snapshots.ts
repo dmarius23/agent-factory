@@ -160,3 +160,50 @@ export function fakeApi(answers: SnapshotAnswer[] = [shopAnswer()]) {
   };
   return { api, calls };
 }
+
+/**
+ * An invented shop with problems of several kinds and severities: a Feature record that the parser
+ * rejects (error), a dependency on a Feature that does not exist (error), a drift finding, a gap in
+ * the legacy coverage, an entry point that no Feature owns, and a file that lies in no Area.
+ */
+export function problemsSnapshot(): ProjectSnapshot {
+  return buildProjectSnapshot({
+    ...inventProject()
+      .feature('payments', {
+        title: 'Invoices and payments',
+        spec: 'approved',
+        area: 'src/payments/**',
+        dependsOn: ['ghost@shipped'],
+        userStories: [{ tracesTo: 'legacy:GET /invoices' }],
+      })
+      .feature('customers', {
+        title: 'Customer accounts',
+        spec: 'approved',
+        area: 'src/customers/**',
+      })
+      .feature('broken', { record: 'no feature line here' })
+      .commit({ id: 'abcdef1234567', message: 'Fix', paths: ['src/payments/a.ts'] })
+      .files('src/payments/a.ts', 'src/misc/x.ts')
+      .inventory(
+        { name: 'GET /invoices', feature: 'payments' },
+        { name: 'GET /gap', feature: 'payments' },
+        { name: 'GET /orphans' },
+      )
+      .build(),
+    now: NOW,
+  });
+}
+
+/** The Snapshot answer for `problemsSnapshot`. */
+export function problemsAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  return shopAnswer('1.2.3', { snapshot: problemsSnapshot(), mark: 'mark-problems' });
+}
+
+/** The Snapshot answer for a snapshot of a Feature without a single problem or finding. */
+export function cleanAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  const snapshot = buildProjectSnapshot({
+    ...inventProject().feature('customers', { spec: 'approved' }).build(),
+    now: NOW,
+  });
+  return shopAnswer('1.2.3', { snapshot, mark: 'mark-clean' });
+}
