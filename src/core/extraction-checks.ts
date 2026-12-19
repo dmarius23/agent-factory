@@ -1,3 +1,4 @@
+import { QUESTION_LINE_KEYS, userStoryId } from '../conventions/index.js';
 import type { ParsedArtifact } from '../conventions/index.js';
 import type { ExtractionProblem } from './snapshot.js';
 
@@ -22,28 +23,33 @@ export function extractionProblems(input: {
 }): ExtractionProblem[] {
   const { feature, link, parsed, extracted, userStories, questions } = input;
   const problems: ExtractionProblem[] = [];
-  const problem = (
+  const report = (
     code: ExtractionProblem['code'],
     severity: ExtractionProblem['severity'],
     userStory: number,
     message: string,
   ): void => {
-    problems.push({ code, severity, artifact: `${feature}/S${userStory}`, message, link });
+    problems.push({ code, severity, artifact: userStoryId(feature, userStory), message, link });
   };
 
   if (extracted) {
-    const origin = new Set<number>();
+    const withEvidence = new Set<number>();
     for (const line of parsed.lines) {
-      if (line.kind === 'evidence' && line.pieces.length > 0) origin.add(line.userStory);
-      if (line.kind === 'traces-to' && line.userStory !== undefined) {
-        if (line.targets.some((target) => target.kind === 'requirement'))
-          origin.add(line.userStory);
+      if (line.kind === 'evidence' && line.pieces.length > 0) {
+        withEvidence.add(line.userStory);
+      }
+      if (
+        line.kind === 'traces-to' &&
+        line.userStory !== undefined &&
+        line.targets.some((target) => target.kind === 'requirement')
+      ) {
+        withEvidence.add(line.userStory);
       }
     }
     for (const number of [...userStories].sort((a, b) => a - b)) {
-      if (origin.has(number)) continue;
-      const id = `${feature}/S${number}`;
-      problem(
+      if (withEvidence.has(number)) continue;
+      const id = userStoryId(feature, number);
+      report(
         'extracted-user-story-without-evidence',
         'warning',
         number,
@@ -55,26 +61,26 @@ export function extractionProblems(input: {
   for (const line of parsed.lines) {
     if (line.kind !== 'open' && line.kind !== 'decided-by') continue;
     if (!userStories.has(line.userStory)) continue;
-    const key = line.kind === 'open' ? 'Open' : 'Decided by';
-    const id = `${feature}/S${line.userStory}`;
+    const key = QUESTION_LINE_KEYS[line.kind];
+    const id = userStoryId(feature, line.userStory);
     for (const target of line.targets) {
       const question = questions.get(target.id);
       if (target.feature !== feature) {
-        problem(
+        report(
           'user-story-names-question-of-another-feature',
           'error',
           line.userStory,
           `${id} names ${target.id} in its "${key}:" line, a Question of another Feature. Name a Question of ${feature}, or move the User story to the Spec of ${target.feature}.`,
         );
       } else if (question === undefined) {
-        problem(
+        report(
           'user-story-names-unknown-question',
           'error',
           line.userStory,
           `${id} names ${target.id} in its "${key}:" line, and the Tracker has no such Question. Correct the Question ID, or raise the Question in the Tracker.`,
         );
       } else if (line.kind === 'open' && !question.open) {
-        problem(
+        report(
           'user-story-open-on-answered-question',
           'warning',
           line.userStory,

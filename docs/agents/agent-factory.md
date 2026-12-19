@@ -55,7 +55,17 @@ Three lines link the artifacts: `Feature:`, `Depends on:` and `Traces to:`. Each
 | `Feature: <short name>` | The first line of the Feature record | `Feature: payments` |
 | `Depends on: <short name>@<stage>` | The Feature record, under the `Feature:` line | `Depends on: customers@spec-approved, catalogue@shipped` |
 | `Traces to: <User story>, <User story>` | A Ticket, naming User stories of its own Feature | `Traces to: payments/S3, payments/S4` |
-| `Traces to: <Requirement>` or `Traces to: <legacy entry point>` | A Spec, on a line of its own directly under the User story | `Traces to: REQ-12`, `Traces to: legacy:GET /invoices` |
+| `Traces to: <Requirement>` or `Traces to: <legacy entry point>` | A Spec, on a line of its own under the User story, after its `Evidence:`, `Open:` and `Decided by:` lines | `Traces to: REQ-12`, `Traces to: legacy:GET /invoices` |
+
+A Spec that was extracted from legacy code and documents has three more lines under each User story. They link nothing: they say where the User story came from and what it waits for.
+
+| Line | Where it is written | What it says |
+| --- | --- | --- |
+| `Evidence:` | A Spec, on a line of its own directly under the User story | The files or the sections of documents the User story came from, separated by semicolons |
+| `Open:` | A Spec, under the `Evidence:` line | The Question the User story waits for, such as `payments.Q3` |
+| `Decided by:` | A Spec, in the place of the `Open:` line once the Question is answered | The answered Question that settled the User story, such as `payments.Q3` |
+
+The lines under a User story stand in this order, and each one you do not need is left out: `Evidence:`, `Open:`, `Decided by:`, `Traces to:`. Each stands on a line of its own.
 
 - The stages are `spec-approved`, `breakdown-approved` and `shipped`. Name the earliest stage the Feature really waits for, so that work that can start early does start early.
 - A Feature that waits for several Features lists them in one `Depends on:` line or in several. Each target is another Feature.
@@ -133,7 +143,7 @@ Which card schemes do we accept at launch?
 
 The page of a Spec carries the short name of its Feature as plain text, in a `Feature:` line or in a Feature row of its header table, so that the page can be renamed.
 
-The Source row of a Spec starts with `Written` or `Extracted`. A Spec that was extracted from legacy code and documents then names each repository with its commit and the paths that were read, and each document, separated by semicolons.
+The Source row of a Spec starts with `Written` or `Extracted`. A Spec that was extracted from legacy code and documents then names each repository with its commit and the paths that were read, and each document, separated by semicolons. Under each User story of an extracted Spec, an `Evidence:` line names the places it came from (see Lines above).
 
 Part of a Spec:
 
@@ -144,10 +154,15 @@ Source: Extracted from legacy-billing@4f2a9c1 (src/Invoices); Operations manual 
 ## User stories
 
 1. S1: As a customer, I want to pay an invoice by card, so that I do not have to make a bank transfer.
+   Evidence: src/Invoices/PayInvoice.cs; Operations manual v3, chapter 2
    Traces to: REQ-11
 2. S2: As a clerk, I want to see the open invoices of a customer, so that I can answer questions about them.
+   Evidence: src/Invoices/InvoiceList.cs
+   Open: payments.Q2
    Traces to: legacy:GET /invoices, legacy:GET /customers/{id}/balance
 3. S3: As a clerk, I want to refund a card payment, so that a customer who was charged by mistake gets the money back.
+   Evidence: src/Invoices/RefundPayment.cs
+   Decided by: payments.Q1
    Traces to: REQ-12
 4. S4: (removed)
 ```

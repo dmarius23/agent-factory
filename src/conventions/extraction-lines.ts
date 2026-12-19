@@ -1,4 +1,4 @@
-import { readNumberedId } from './id-forms.js';
+import { questionId, readNumberedId } from './id-forms.js';
 import type { LineForm, LinkingLine } from './linking-lines.js';
 import type {
   ArtifactFindings,
@@ -22,77 +22,82 @@ export const EVIDENCE: LineForm = {
   valueForm: '<file or section>; <file or section>',
   separator: ';',
   reportedWhereNotRead: false,
-  read: (lines, text) => readEvidence(lines, text),
+  read: (lines, text) =>
+    readLinesUnderUserStories('Evidence', lines, text, ({ targets, place }, userStory) => ({
+      line: {
+        kind: 'evidence',
+        userStory,
+        pieces: targets.map(({ written, place: where }) => ({ value: written, place: where })),
+        place,
+      },
+      problems: [],
+    })),
 };
 
+/** The key of each kind of line that names a Question, as it is written. */
+export const QUESTION_LINE_KEYS = {
+  open: 'Open',
+  'decided-by': 'Decided by',
+} as const satisfies Record<QuestionLine['kind'], string>;
+
 /** `Open:` names the Question that the User story waits for. */
-export const OPEN: LineForm = questionForm('Open', 'open');
+export const OPEN: LineForm = questionForm('open');
 
 /** `Decided by:` names the answered Question that settled the User story. */
-export const DECIDED_BY: LineForm = questionForm('Decided by', 'decided-by');
+export const DECIDED_BY: LineForm = questionForm('decided-by');
 
-function questionForm(key: string, kind: QuestionLine['kind']): LineForm {
+function questionForm(kind: QuestionLine['kind']): LineForm {
   return {
-    key,
+    key: QUESTION_LINE_KEYS[kind],
     artifacts: ['spec'],
     valueForm: '<Question ID>',
     separator: ',',
     reportedWhereNotRead: false,
     looksLikeATarget: (written) => readQuestion(written) !== undefined,
-    read: (lines, text) => readQuestionLines(kind, key, lines, text),
+    read: (lines, text) =>
+      readLinesUnderUserStories(QUESTION_LINE_KEYS[kind], lines, text, (line, userStory) => {
+        const targets: QuestionReference[] = [];
+        const problems: Problem[] = [];
+        for (const target of line.targets) {
+          const question = readQuestion(target.written);
+          if (question === undefined) {
+            problems.push({
+              code: 'question-line-target-invalid',
+              severity: 'error',
+              message: `"${target.written}" is not a Question ID. Under a User story, "${QUESTION_LINE_KEYS[kind]}:" names a Question such as "billing.Q3".`,
+              place: target.place,
+            });
+          } else {
+            targets.push({ ...question, place: target.place });
+          }
+        }
+        return { line: { kind, userStory, targets, place: line.place }, problems };
+      }),
   };
 }
 
-function readEvidence(found: readonly LinkingLine[], text: ArtifactText): ArtifactFindings {
-  const userStoryAbove = userStoryAboveIn(text);
-  const lines: EvidenceLine[] = [];
-  const problems: Problem[] = [];
-  for (const { targets, place } of found) {
-    const userStory = userStoryAbove(place);
-    if (userStory === undefined) {
-      problems.push(withoutUserStory('Evidence', place));
-      continue;
-    }
-    lines.push({
-      kind: 'evidence',
-      userStory: userStory.number,
-      pieces: targets.map(({ written, place: where }) => ({ value: written, place: where })),
-      place,
-    });
-  }
-  return { lines, problems };
-}
-
-function readQuestionLines(
-  kind: QuestionLine['kind'],
+/**
+ * Reads the lines of one key of a Spec: each belongs to the User story above it, and one that
+ * stands under none is a problem. `readLine` turns a line under a User story into what it says.
+ */
+function readLinesUnderUserStories<Line extends EvidenceLine | QuestionLine>(
   key: string,
   found: readonly LinkingLine[],
   text: ArtifactText,
+  readLine: (line: LinkingLine, userStory: number) => { line: Line; problems: Problem[] },
 ): ArtifactFindings {
   const userStoryAbove = userStoryAboveIn(text);
-  const lines: QuestionLine[] = [];
+  const lines: Line[] = [];
   const problems: Problem[] = [];
-  for (const { targets: written, place } of found) {
-    const userStory = userStoryAbove(place);
+  for (const line of found) {
+    const userStory = userStoryAbove(line.place);
     if (userStory === undefined) {
-      problems.push(withoutUserStory(key, place));
+      problems.push(withoutUserStory(key, line.place));
       continue;
     }
-    const targets: QuestionReference[] = [];
-    for (const target of written) {
-      const question = readQuestion(target.written);
-      if (question === undefined) {
-        problems.push({
-          code: 'question-line-target-invalid',
-          severity: 'error',
-          message: `"${target.written}" is not a Question ID. Under a User story, "${key}:" names a Question such as "billing.Q3".`,
-          place: target.place,
-        });
-      } else {
-        targets.push({ ...question, place: target.place });
-      }
-    }
-    lines.push({ kind, userStory: userStory.number, targets, place });
+    const read = readLine(line, userStory.number);
+    lines.push(read.line);
+    problems.push(...read.problems);
   }
   return { lines, problems };
 }
@@ -101,7 +106,7 @@ function readQuestion(written: string): Omit<QuestionReference, 'place'> | undef
   const { feature, number } = readNumberedId('question', written) ?? {};
   return feature === undefined || number === undefined
     ? undefined
-    : { id: `${feature}.Q${number}`, feature, number };
+    : { id: questionId(feature, number), feature, number };
 }
 
 function withoutUserStory(key: string, place: Problem['place']): Problem {
