@@ -2,6 +2,7 @@ import type { ChangeEvent } from 'react';
 import type { Actor, ActorRole, Feature, FeatureStatus } from '../../../core/index.js';
 import { FEATURE_STATUS_NAMES } from '../../../core/feature-status.js';
 import type { ViewProps } from '../address.js';
+import { FeatureLink } from '../FeatureLink.js';
 import { SUMMARY_LABELS, featuresBehind, isSummaryKey } from '../summary.js';
 
 /** The columns of the board, in the order of the pipeline. Dropped and Unknown come only when needed. */
@@ -183,8 +184,7 @@ export function BoardView({ answer, query, addressOf }: ViewProps) {
               <ul aria-label={`Waiting on ${who}`}>
                 {items.map((item) => (
                   <li key={item.feature}>
-                    <a href={addressOf('feature', { name: item.feature })}>{item.feature}</a>:{' '}
-                    {item.ask}
+                    <FeatureLink name={item.feature} addressOf={addressOf} />: {item.ask}
                   </li>
                 ))}
               </ul>

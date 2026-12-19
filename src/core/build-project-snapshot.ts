@@ -8,7 +8,7 @@ import type { DriftResult } from './drift.js';
 import type { AcceptedCommit } from './accepted-commits.js';
 import { acceptedCommitsOf, commitIdOf } from './accepted-commits.js';
 import { approvalsOf } from './approvals.js';
-import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
+import type { CodeFacts, PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
 import { dependenciesOf, noDependencies } from './dependencies.js';
 import type { DependencyInput, FeatureDependencies } from './dependencies.js';
@@ -97,6 +97,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     })),
     parse,
   });
+  const pullRequestOf = pullRequestsByTicket(facts.code);
   const ticketsOf = groupBy(
     ticketsRead.map((ticket) => {
       const ticketStatus = statusOf(ticket.id, ticket.facts);
@@ -114,6 +115,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
         title: ticketFacts.title,
         status: unknownWithoutCode ? 'unknown' : ticketStatus.status,
         ...links.linksOf(ticket),
+        ...optionalPullRequest(pullRequestOf.get(ticket.id)),
         link: ticketFacts.link,
       };
       return { feature: ticket.feature, entry };
@@ -319,9 +321,20 @@ function workOutFeature(
           }),
       actsNext,
       tickets,
-      questions: questions.map(({ id, open, assignee, link }) => ({
+      ...(spec === undefined
+        ? {}
+        : {
+            spec: {
+              link: spec.link,
+              version: spec.version,
+              editedAt: spec.editedAt,
+              editedBy: spec.editedBy.name,
+            },
+          }),
+      questions: questions.map(({ id, open, answer, assignee, link }) => ({
         id,
         open,
+        ...(answer === undefined ? {} : { answer }),
         ...(assignee === undefined ? {} : { assignee: assignee.name }),
         link,
       })),
@@ -417,9 +430,11 @@ function readTickets(tracker: TrackerFacts, parse: ReadArtifact): ReadTicket[] {
 
 /** The Questions of the Tracker whose text opens with a Question ID, each with the short name of its Feature. */
 function readQuestions(tracker: TrackerFacts, parse: ReadArtifact): ReadQuestion[] {
-  return tracker.questions.flatMap(({ text, open, assignee, link }) => {
+  return tracker.questions.flatMap(({ text, open, answer, assignee, link }) => {
     const id = parse(text, 'question', link).ids.find((found) => found.kind === 'question');
-    return id === undefined ? [] : [{ id: id.id, feature: id.feature, open, assignee, link }];
+    return id === undefined
+      ? []
+      : [{ id: id.id, feature: id.feature, open, answer, assignee, link }];
   });
 }
 
@@ -452,6 +467,7 @@ interface ReadQuestion {
   id: string;
   feature: string;
   open: boolean;
+  answer?: string | undefined;
   assignee?: PersonFacts | undefined;
   link: string;
 }
@@ -469,4 +485,23 @@ function acceptedOfFeature(
     of === feature ? [commit] : [],
   );
   return ofFeature.length === 0 ? {} : { acceptedCommits: ofFeature };
+}
+
+/** The first open pull request that cites each Ticket, by Ticket ID. */
+function pullRequestsByTicket(code: CodeFacts): Map<string, { title: string; link: string }> {
+  const found = new Map<string, { title: string; link: string }>();
+  for (const pullRequest of code.openPullRequests) {
+    for (const cited of parseArtifact(pullRequest.title, 'pull-request-title').ids) {
+      if (cited.kind === 'ticket' && !found.has(cited.id)) {
+        found.set(cited.id, { title: pullRequest.title, link: pullRequest.link });
+      }
+    }
+  }
+  return found;
+}
+
+function optionalPullRequest(pullRequest: { title: string; link: string } | undefined): {
+  pullRequest?: { title: string; link: string };
+} {
+  return pullRequest === undefined ? {} : { pullRequest };
 }

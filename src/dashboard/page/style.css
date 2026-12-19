@@ -163,4 +163,20 @@ summary:focus-visible {
   min-width: 13rem;
   border-left: 3px solid var(--orange);
   padding-left: 0.75rem;
+.with-feature-list {
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  gap: 1.5rem;
+}
+.feature-list ul {
+  list-style: none;
+  padding: 0;
+}
+.feature-list [aria-current='page'] {
+  font-weight: 700;
+  color: var(--orange);
+}
+.no-ticket {
+  color: var(--orange);
+  font-weight: 600;
 }
