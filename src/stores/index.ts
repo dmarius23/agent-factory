@@ -20,3 +20,5 @@ export { cleanRecording, recordingFetch, replayFetch } from './recording.js';
 export type { Exchange, HttpAnswer, HttpFetch, Recording } from './recording.js';
 export { linesOfRichText } from './rich-text.js';
 export { checkSourceFacts } from './source-checks.js';
+export { approveInJira, requestChangesInJira } from './jira-approval-actions.js';
+export type { JiraActionInput, JiraActionResult } from './jira-approval-actions.js';
