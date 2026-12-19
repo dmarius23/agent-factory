@@ -109,6 +109,29 @@ describe('the templates of the Project configuration, with their example values'
   );
 });
 
+describe('the optional template of the pinned version', () => {
+  it('adds the version of the command-line tool to the Project configuration, without problems', () => {
+    const parsed = parseProjectConfiguration({
+      issueTracker: fileMadeOf(
+        [
+          template('issue-tracker/tracker-jira.yaml'),
+          template('issue-tracker/spec-store-confluence.yaml'),
+          template('issue-tracker/code-github.yaml'),
+        ],
+        [],
+      ),
+      triageLabels: fileMadeOf([template('triage-labels/ticket-statuses.yaml')], []),
+      agentFactory: fileMadeOf(
+        [template('agent-factory/people.yaml'), template('agent-factory/version.yaml')],
+        [],
+      ),
+    });
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.agentFactoryVersion).toBe('1.0.0');
+  });
+});
+
 /** The whole artifacts that a part shows: its fenced blocks, each labelled with the kind of artifact it is. */
 function exampleArtifacts(part: string): ParsedArtifact[] {
   return [...template(`agent-factory/${part}`).matchAll(/^```([a-z-]+)\n([\s\S]*?)^```$/gm)].map(

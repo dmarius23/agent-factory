@@ -1,0 +1,2 @@
+# Only for a project without a Node.js package file, for example a .NET project: the version of the command-line tool, which is run through npx at that version. A project with a package file pins the version there instead, as a development dependency, and leaves this key out.
+agent-factory-version: 1.0.0

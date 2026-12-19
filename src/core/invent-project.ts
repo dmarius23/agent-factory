@@ -1,0 +1,291 @@
+import type { ProjectConfiguration } from '../conventions/index.js';
+import type { PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
+import { inventedRequirementsList, inventedSpecText } from './invent-spec.js';
+import type { InventedUserStory } from './invent-spec.js';
+import { workInventor } from './invent-work.js';
+import type { InventedWork } from './invent-work.js';
+
+/** An invented project: a Project configuration and in-memory sources filled with its facts. */
+export interface InventedProject {
+  configuration: ProjectConfiguration;
+  sources: Sources;
+}
+
+/**
+ * How far the Spec of an invented Feature has come: there is none, it is written and was never
+ * submitted, it is submitted and not approved, or it is approved. After that it was edited, which
+ * gave it version 2, and then version 2 was approved again.
+ *
+ * Each step takes a day: written on December 1, 2026 at 09:00 UTC, submitted on December 2,
+ * approved on December 3, edited on December 5, approved again on December 6.
+ */
+export type InventedSpec =
+  | 'none'
+  | 'written'
+  | 'submitted'
+  | 'approved'
+  | 'approved-then-edited'
+  | 'approved-again';
+
+/**
+ * How far the breakdown of an invented Feature has come: it is not approved, or it was approved on
+ * December 4, 2026 at 09:00 UTC, the day after the Spec was first approved.
+ */
+export type InventedBreakdown = 'not-approved' | 'approved';
+
+/** A Ticket of an invented Feature. Its Ticket ID is the next free one of the Feature. */
+export interface InventedTicket {
+  title?: string;
+  /** The Tracker's own name for the status of the Ticket. Without it, `Ready for agent`. */
+  status?: string;
+  /** The work in git that cites the Ticket. Without it, none does. */
+  work?: InventedWork[];
+  /**
+   * What the `Traces to:` line of the Ticket names, as it is written, such as
+   * `payments/S1, payments/S2`. Without it, the first User story of the Feature.
+   */
+  tracesTo?: string;
+  /** The Ticket IDs of the Tickets that block it, of any Feature of the project. Without them, nothing blocks it. */
+  blockedBy?: string[];
+  /** Who the Ticket is assigned to. Without it, nobody. */
+  assignee?: PersonFacts;
+  /** The whole text of the Ticket, for a Ticket that is not written by the conventions. */
+  text?: string;
+}
+
+/** A Question of an invented Feature. Its Question ID is the next free one of the Feature. */
+export interface InventedQuestion {
+  open: boolean;
+  /** Who the Question is assigned to. Without it, Ana Pop; `'nobody'` leaves it unassigned. */
+  assignee?: PersonFacts | 'nobody';
+  /** The whole text of the Question, for a Question that is not written by the conventions. */
+  text?: string;
+}
+
+/** What a test or the sample project says about an invented Feature. The rest is made up. */
+export interface InventedFeature {
+  title?: string;
+  /** The owner of the Feature. Without it, Ana Pop; `'nobody'` leaves it without an owner. */
+  owner?: PersonFacts | 'nobody';
+  /** The whole text of the Feature record, for a record that is not written by the conventions. */
+  record?: string;
+  /** Whether the Feature was dropped in the Tracker. Without it, it was not. */
+  dropped?: boolean;
+  /**
+   * What each `Depends on:` line of the Feature record names, as it is written, such as
+   * `payments@spec-approved, customers@shipped`. Without it, the Feature depends on nothing.
+   */
+  dependsOn?: string[];
+  /** Without it, the Feature has no Spec. */
+  spec?: InventedSpec;
+  /** The User stories of the Spec. Without them, the Spec has one User story, S1. */
+  userStories?: InventedUserStory[];
+  /** Who approved the Spec, each time it was approved. Without it, Ana Pop did. */
+  specApprovedBy?: PersonFacts;
+  /** Without it, the breakdown is not approved. */
+  breakdown?: InventedBreakdown;
+  /** Who approved the breakdown. Without it, Ana Pop did. */
+  breakdownApprovedBy?: PersonFacts;
+  tickets?: InventedTicket[];
+  questions?: InventedQuestion[];
+}
+
+/** Builds an invented project, Feature by Feature. */
+export interface ProjectBuilder {
+  /** Adds a Feature with the given short name. */
+  feature: (name: string, feature?: InventedFeature) => ProjectBuilder;
+  /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
+  requirements: (...ids: string[]) => ProjectBuilder;
+  /** The project as far as it was described. Every call gives new facts, so they can be changed freely. */
+  build: () => InventedProject;
+}
+
+const SITE = 'https://example.atlassian.net';
+const ANA_ACCOUNT = '712020:0a1b2c3d';
+/** Ana Pop, who owns every invented Feature and approves its Spec. A new object on every call. */
+const ana = (): PersonFacts => ({ name: 'Ana Pop', account: ANA_ACCOUNT });
+
+/**
+ * Starts an invented project: a shop that tracks its work in Jira and keeps its Specs in
+ * Confluence, both at example.atlassian.net. The tests of `core` and the sample project describe
+ * their projects with it.
+ */
+export function inventProject(): ProjectBuilder {
+  const features: { name: string; feature: InventedFeature }[] = [];
+  let requirements: string[] | undefined;
+  const builder: ProjectBuilder = {
+    feature: (name, feature = {}) => {
+      features.push({ name, feature });
+      return builder;
+    },
+    requirements: (...ids) => {
+      requirements = ids;
+      return builder;
+    },
+    build: () => {
+      const sources = inventedSources(features);
+      if (requirements !== undefined) {
+        sources.specStore.requirements = inventedRequirementsList(SITE, requirements);
+      }
+      return { configuration: inventedConfiguration(), sources };
+    },
+  };
+  return builder;
+}
+
+/** Ana Pop unless the invented project says otherwise; nobody for `'nobody'`. */
+function optional<K extends string>(
+  key: K,
+  value: PersonFacts | undefined,
+): { [P in K]?: PersonFacts } {
+  return (value === undefined ? {} : { [key]: value }) as { [P in K]?: PersonFacts };
+}
+
+function personOrAna(who: PersonFacts | 'nobody' | undefined): PersonFacts | undefined {
+  if (who === 'nobody') return undefined;
+  return who === undefined ? ana() : { ...who };
+}
+
+function inventedConfiguration(): ProjectConfiguration {
+  return {
+    tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'SHOP' },
+    specStore: {
+      kind: 'confluence',
+      site: 'example.atlassian.net',
+      space: 'SHOPDOCS',
+      parentPage: '1001',
+    },
+    code: { gitHost: 'github', repository: 'acme/shop', defaultBranch: 'main' },
+    ticketStatusNames: {
+      'needs-triage': 'Draft',
+      'needs-info': 'Needs info',
+      'ready-for-agent': 'Ready for agent',
+      'ready-for-human': 'Ready for human',
+      wontfix: "Won't do",
+      'in-build': 'In build',
+      'in-review': 'In review',
+      done: 'Done',
+    },
+    specApprovers: [{ name: 'Ana Pop', trackerAccount: ANA_ACCOUNT, gitHostAccount: 'anapop' }],
+    breakdownApprovers: [
+      { name: 'Ana Pop', trackerAccount: ANA_ACCOUNT, gitHostAccount: 'anapop' },
+    ],
+    ticketMovers: [{ name: 'Ion Radu', gitHostAccount: 'ionradu' }],
+  };
+}
+
+function inventedSources(features: readonly { name: string; feature: InventedFeature }[]): Sources {
+  const sources: Sources = {
+    tracker: { features: [], tickets: [], questions: [] },
+    specStore: { specs: [] },
+    code: { unmergedBranches: [], commits: [], openPullRequests: [] },
+    approvals: { features: [] },
+  };
+  let issues = 0;
+  const nextIssue = (): string => `${SITE}/browse/SHOP-${++issues}`;
+  const inventWork = workInventor(sources.code);
+  const linkOfTicket = new Map<string, string>();
+  const blockers: { blocked: string[]; by: readonly string[] }[] = [];
+
+  features.forEach(({ name, feature }, index) => {
+    const title = feature.title ?? titleFrom(name);
+    const link = nextIssue();
+    sources.tracker.features.push({
+      record: feature.record ?? featureRecord(name, title, feature.dependsOn ?? []),
+      title,
+      ...optional('owner', personOrAna(feature.owner)),
+      dropped: feature.dropped ?? false,
+      link,
+    });
+
+    (feature.tickets ?? []).forEach((ticket, ticketIndex) => {
+      const ticketTitle = ticket.title ?? `Part ${ticketIndex + 1} of ${title.toLowerCase()}`;
+      const ticketLink = nextIssue();
+      const blockedBy: string[] = [];
+      linkOfTicket.set(`${name}.T${ticketIndex + 1}`, ticketLink);
+      blockers.push({ blocked: blockedBy, by: ticket.blockedBy ?? [] });
+      sources.tracker.tickets.push({
+        text:
+          ticket.text ??
+          `${name}.T${ticketIndex + 1}\n\nTraces to: ${ticket.tracesTo ?? `${name}/S1`}\n\n${ticketTitle}.`,
+        title: ticketTitle,
+        status: ticket.status ?? 'Ready for agent',
+        blockedBy,
+        ...(ticket.assignee === undefined ? {} : { assignee: { ...ticket.assignee } }),
+        link: ticketLink,
+      });
+      inventWork(`${name}.T${ticketIndex + 1}`, ticketTitle, ticket.work ?? []);
+    });
+
+    (feature.questions ?? []).forEach((question, questionIndex) => {
+      sources.tracker.questions.push({
+        text:
+          question.text ??
+          `${name}.Q${questionIndex + 1}\n\nWhat is still open about ${title.toLowerCase()}?`,
+        open: question.open,
+        ...optional('assignee', personOrAna(question.assignee)),
+        link: nextIssue(),
+      });
+    });
+
+    const spec = feature.spec ?? 'none';
+    if (spec === 'none') return;
+    const edited = spec === 'approved-then-edited' || spec === 'approved-again';
+    sources.specStore.specs.push({
+      feature: name,
+      text: inventedSpecText(title, feature.userStories),
+      version: edited ? '2' : '1',
+      editedAt: edited ? '2026-12-05T09:00:00Z' : '2026-12-01T09:00:00Z',
+      editedBy: ana(),
+      link: `${SITE}/wiki/spaces/SHOPDOCS/pages/${2001 + index}`,
+    });
+    if (spec === 'written') return;
+    sources.approvals.features.push({
+      feature: name,
+      specSubmitted: { at: '2026-12-02T09:00:00Z', link },
+      specApprovals: inventedSpecApprovals(spec, feature.specApprovedBy ?? ana(), link),
+      breakdownApprovals:
+        feature.breakdown === 'approved'
+          ? [
+              {
+                by: { ...(feature.breakdownApprovedBy ?? ana()) },
+                at: '2026-12-04T09:00:00Z',
+                link,
+              },
+            ]
+          : [],
+    });
+  });
+  for (const { blocked, by } of blockers) {
+    blocked.push(...by.flatMap((id) => linkOfTicket.get(id) ?? []));
+  }
+  return sources;
+}
+
+/** The approvals of a Spec that was submitted: of version 1, and of version 2 once it was approved again. */
+function inventedSpecApprovals(
+  spec: InventedSpec,
+  approver: PersonFacts,
+  link: string,
+): SpecApprovalFacts[] {
+  const approvals: SpecApprovalFacts[] = [];
+  if (spec !== 'submitted') {
+    approvals.push({ by: { ...approver }, at: '2026-12-03T09:00:00Z', version: '1', link });
+  }
+  if (spec === 'approved-again') {
+    approvals.push({ by: { ...approver }, at: '2026-12-06T09:00:00Z', version: '2', link });
+  }
+  return approvals;
+}
+
+/** The text of a Feature record: its `Feature:` line, its `Depends on:` lines and its title. */
+function featureRecord(name: string, title: string, dependsOn: readonly string[]): string {
+  const lines = [`Feature: ${name}`, ...dependsOn.map((written) => `Depends on: ${written}`)];
+  return `${lines.join('\n')}\n\n${title}.`;
+}
+
+/** A title for a short name: `extract-spec` gives `Extract spec`. */
+function titleFrom(name: string): string {
+  const words = name.replaceAll('-', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

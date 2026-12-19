@@ -23,4 +23,49 @@ npm install
 npm test          # all tests, with Vitest
 npm run typecheck
 npm run build     # writes dist/
+node dist/cli/bin.js status --sample   # the command-line tool, on the built-in sample project
+node dist/cli/bin.js check --sample   # what the CI of this repository runs
 ```
+
+## The command-line tool
+
+`agent-factory` reads the Project configuration of the repository it is run in (the three files of `docs/agents/`) and prints the status of the project.
+
+```sh
+agent-factory status                  # every Feature with its Feature status
+agent-factory status payments         # one Feature: approvals, User stories, Tickets and Questions
+agent-factory status --json           # the same, as JSON with the content of the project snapshot
+agent-factory status payments --json
+agent-factory status --sample         # on the sample project, invented data that ships with the package
+```
+
+### Checking the project
+
+```sh
+agent-factory check            # every problem, errors first: severity, artifact, message and link
+agent-factory check --json     # the same, as one JSON document: { errors, warnings, problems }
+agent-factory check --sample   # on the sample project
+```
+
+`check` lists the problems of the Project configuration as well, so run it after `/setup-agent-factory` and in CI. A problem without an artifact or a link is printed without them. Exit codes: 0 when there is no error (warnings alone do not fail it), 1 when at least one error was found, 2 when the tool could not run (see below). An error in the Project configuration is listed and gives 1; a missing configuration, a missing source, or no source at all that can be read gives 2. When only some sources cannot be read, the tool builds the project from the others, names the ones that failed, and shows Unknown where a fact is missing.
+
+### Exit codes of the other commands
+
+Exit codes of `status`: 0 when all is well, 2 when the tool could not run (no Project configuration, a problem in it, no source for a configured store, a credential that is missing, no source at all that can be read, or a name that no Feature has). The tool never prints a password or a token.
+
+Until the feature `stores` ships, no source is registered for any store: the tool says so and offers `--sample`.
+
+### Pinning the version
+
+- A project with a Node.js package file adds the tool as a development dependency (`npm install --save-dev agent-factory`) and runs it with `npx agent-factory status`. The package file pins the version.
+- A project without one, for example a .NET project, records the version in `docs/agents/agent-factory.md`, in the block at the top of the file, and runs the tool through npx at that version:
+
+  ```yaml
+  agent-factory-version: 1.0.0
+  ```
+
+  ```sh
+  npx agent-factory@1.0.0 status
+  ```
+
+  The package is private for now; this is the documented form for when it is published. The template for the key is `skills/setup-agent-factory/templates/agent-factory/version.yaml`.
