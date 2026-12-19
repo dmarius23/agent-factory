@@ -4,7 +4,7 @@ import {
   sampleProject,
   TICKET_STATUS_NAMES,
 } from '../core/index.js';
-import type { Feature, ProjectSnapshot } from '../core/index.js';
+import type { Actor, Feature, ProjectSnapshot } from '../core/index.js';
 import { approvalLines } from './approval-lines.js';
 import { userStoryLines } from './user-story-lines.js';
 
@@ -74,9 +74,29 @@ function projectLines(snapshot: ProjectSnapshot): string[] {
 function statusLines(features: readonly Feature[], width: number): string[] {
   return features.flatMap((feature) => [
     `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${feature.blocked ? ' [Blocked]' : ''}`,
+    ...actsNextLines(feature),
     ...dependencyLines(feature),
     ...ticketLines(feature),
   ]);
+}
+
+const ROLE_NAMES: Readonly<Record<Actor['role'], string>> = {
+  'feature-owner': 'Feature owner',
+  'question-assignee': 'Question assignee',
+  'spec-approver': 'Spec approver',
+  'breakdown-approver': 'breakdown approver',
+  'ticket-assignee': 'Ticket assignee',
+  reviewer: 'reviewer',
+  agent: 'agent',
+};
+
+/** Who acts next on a Feature, by role and by person where known, and what it waits on. */
+function actsNextLines({ actsNext }: Feature): string[] {
+  if (actsNext.actors.length === 0) return ['  Acts next: nobody'];
+  const actors = actsNext.actors.map(
+    ({ role, person }) => `${ROLE_NAMES[role]}${person === undefined ? '' : ` ${person.name}`}`,
+  );
+  return [`  Acts next: ${actors.join(', ')} (waits on ${actsNext.waitingOn})`];
 }
 
 /**

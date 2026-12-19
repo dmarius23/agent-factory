@@ -10,8 +10,9 @@ function statusOf(feature: string): string[] {
 
 describe('agent-factory status <feature> and Blocked', () => {
   it('shows the Blocked mark beside the Feature status, and what the Feature waits for', () => {
-    expect(statusOf('returns').slice(0, 2)).toEqual([
+    expect(statusOf('returns').slice(0, 3)).toEqual([
       'returns  Spec in progress [Blocked]',
+      '  Acts next: Spec approver Ana Pop (waits on people)',
       '  Waits for payments at spec-approved (Spec awaiting approval)',
     ]);
   });
@@ -21,8 +22,9 @@ describe('agent-factory status <feature> and Blocked', () => {
   });
 
   it('names the Features that wait for a Feature', () => {
-    expect(statusOf('payments').slice(0, 2)).toEqual([
+    expect(statusOf('payments').slice(0, 3)).toEqual([
       'payments  Spec awaiting approval',
+      '  Acts next: Spec approver Ana Pop (waits on people)',
       '  Waited for by returns',
     ]);
   });

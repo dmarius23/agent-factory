@@ -28,6 +28,7 @@ describe('agent-factory status <feature>, once the breakdown of the Feature is a
   it('does not count the Ticket closed as wontfix, and still lists it', () => {
     expect(statusOf('reviews').printed).toEqual([
       'reviews  Shipped (2 of 2 Tickets done)',
+      '  Acts next: nobody',
       '  reviews.T1  done     Write a review',
       '  reviews.T2  done     Show the reviews of a product',
       '  reviews.T3  wontfix  Import reviews from the old shop',
@@ -48,6 +49,7 @@ describe('agent-factory status <feature> for a Dropped Feature', () => {
     expect(errors).toEqual([]);
     expect(printed).toEqual([
       'vouchers  Dropped',
+      '  Acts next: nobody',
       '  Spec: not approved',
       '  Breakdown: not approved',
       '  User stories: none',

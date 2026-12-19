@@ -1,9 +1,10 @@
 import type { Problem, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
-import type { DependencyProblem, FeatureDependencies } from './dependencies.js';
+import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
 import type { FeatureStatusProblem } from './feature-status.js';
 import type { SameIdProblem } from './same-id.js';
 import type { TicketStatusProblem } from './ticket-status.js';
+import type { NextActor } from './who-acts-next.js';
 import type {
   Commit,
   Requirement,
@@ -51,6 +52,13 @@ export interface Feature extends FeatureDependencies {
   name: string;
   title: string;
   status: FeatureStatus;
+  /**
+   * Who has to act next, and whether the Feature waits on people, on agents or on nothing. For a
+   * Blocked Feature that waits for other Features it is whoever acts next on those Features.
+   */
+  actsNext: NextActor;
+  /** What the Feature waits for, each with who acts next on the Feature waited for. */
+  waitsFor: (UnmetDependency & { actsNext: NextActor })[];
   /** The Tickets of the Feature, in the order the Tracker gives them. Empty while none exist yet. */
   tickets: Ticket[];
   /** How many of its Tickets are done. */
@@ -139,6 +147,8 @@ export interface ProjectSnapshot {
   legacyEntryPoints: SnapshotLegacyEntryPoint[];
   /** The commits of the code, in the order the code gives them, each with the Tickets it cites. */
   commits: Commit[];
+  /** How many of the Features wait on people, on agents and on nothing. Dropped Features are not counted. */
+  waitingOn: { people: number; agents: number; nothing: number };
   /** The time the snapshot was built: the current time that was passed in, as ISO 8601 in UTC. */
   builtAt: string;
 }

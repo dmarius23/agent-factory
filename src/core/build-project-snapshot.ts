@@ -1,12 +1,14 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
 import { approvalsOf } from './approvals.js';
-import type { Sources, TrackerFacts } from './facts.js';
+import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { dependenciesOf } from './dependencies.js';
 import type { FeatureDependencies } from './dependencies.js';
 import { approvedBreakdownProblems, featureStatusOf, ticketsDoneOf } from './feature-status.js';
 import type { Feature, ProjectSnapshot, Ticket } from './snapshot.js';
 import { ticketStatusRules } from './ticket-status.js';
+import { nextActorOf, nextActorOfWaited, reviewersByTicket } from './who-acts-next.js';
+import type { NextActor } from './who-acts-next.js';
 import { traceLinks, userStoriesWithoutTicket } from './trace-links.js';
 import type { ReadArtifact, ReadTicket, TicketLinks } from './trace-links.js';
 
@@ -43,6 +45,8 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   const withOpenQuestion = new Set(
     questions.filter(({ open }) => open).map(({ feature }) => feature),
   );
+  const assigneeOf = new Map(ticketsRead.map(({ id, facts }) => [id, facts.assignee]));
+  const reviewersOf = reviewersByTicket(code);
   const links = traceLinks({
     featuresAndQuestions: [
       ...records.map(({ name, facts }) => ({
@@ -63,6 +67,9 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     return { status: standing.status, ...links.linksOf(ticket) };
   });
 
+  const statusById = new Map(
+    [...tickets.values()].flat().map((ticket) => [ticket.id, ticket.status]),
+  );
   const built = records.map(({ name, facts, dependencies }) => {
     const ticketsOfFeature = tickets.get(name) ?? [];
     const ticketStatuses = ticketsOfFeature.map((ticket) => ticket.status);
@@ -92,11 +99,30 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
       breakdownApproved: featureApprovals.breakdownApproval !== undefined,
       ticketStatuses,
     });
+    const actsNext = nextActorOf({
+      status,
+      ...(facts.owner === undefined ? {} : { owner: facts.owner }),
+      openQuestionAssignees: questions.flatMap((question) =>
+        question.feature === name && question.open && question.assignee !== undefined
+          ? [question.assignee]
+          : [],
+      ),
+      tickets: ticketsOfFeature.map((ticket) => ({
+        id: ticket.id,
+        status: ticket.status,
+        assignee: assigneeOf.get(ticket.id),
+        blockedBy: ticket.blockedBy,
+      })),
+      reviewersOf,
+      configuration: input.configuration,
+      statusOfTicket: (id) => statusById.get(id),
+    });
     return {
       feature: {
         name,
         title: facts.title,
         status,
+        actsNext,
         tickets: ticketsOfFeature,
         ...ticketsDoneOf(ticketStatuses),
         userStories: links.userStoriesOf(name),
@@ -114,12 +140,22 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     };
   });
   const waiting = dependenciesOf(built.map(({ dependencyInput }) => dependencyInput));
-  const features = built.map(
-    ({ feature }): Feature => ({
+  const ownActsNext = new Map(built.map(({ feature }) => [feature.name, feature.actsNext]));
+  const nobody: NextActor = { waitingOn: 'nothing', actors: [] };
+  const features = built.map(({ feature }): Feature => {
+    const mine = waiting.of.get(feature.name) as FeatureDependencies;
+    const waitsFor = mine.waitsFor.map((unmet) => ({
+      ...unmet,
+      actsNext: ownActsNext.get(unmet.feature) ?? nobody,
+    }));
+    return {
       ...feature,
-      ...(waiting.of.get(feature.name) as FeatureDependencies),
-    }),
-  );
+      ...mine,
+      waitsFor,
+      actsNext:
+        waitsFor.length > 0 ? nextActorOfWaited(waitsFor.map((w) => w.actsNext)) : feature.actsNext,
+    };
+  });
   problems.push(
     ...problemsOfTheWork,
     ...links.problems,
@@ -133,8 +169,15 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     requirements: links.requirements,
     legacyEntryPoints: links.legacyEntryPoints,
     commits: links.commits,
+    waitingOn: waitingCounts(features.filter((feature) => feature.status !== 'dropped')),
     builtAt: input.now.toISOString(),
   };
+}
+
+function waitingCounts(features: readonly Feature[]): ProjectSnapshot['waitingOn'] {
+  const counts = { people: 0, agents: 0, nothing: 0 };
+  for (const feature of features) counts[feature.actsNext.waitingOn] += 1;
+  return counts;
 }
 
 /** The Features that the `Depends on:` lines of a Feature record name, each with its stage, in the order written. */
@@ -170,9 +213,15 @@ function ticketsByFeature(
 function readQuestions(
   tracker: TrackerFacts,
   read: ReadArtifact,
-): { id: string; feature: string; open: boolean; link: string }[] {
-  return tracker.questions.flatMap(({ text, open, link }) => {
+): {
+  id: string;
+  feature: string;
+  open: boolean;
+  assignee?: PersonFacts | undefined;
+  link: string;
+}[] {
+  return tracker.questions.flatMap(({ text, open, assignee, link }) => {
     const id = read(text, 'question', link).ids.find((found) => found.kind === 'question');
-    return id === undefined ? [] : [{ id: id.id, feature: id.feature, open, link }];
+    return id === undefined ? [] : [{ id: id.id, feature: id.feature, open, assignee, link }];
   });
 }

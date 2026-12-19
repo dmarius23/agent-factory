@@ -55,3 +55,5 @@ export type {
   TicketLinks,
   TraceProblem,
 } from './trace-links.js';
+export { featuresWaitingFor } from './who-acts-next.js';
+export type { Actor, ActorRole, NextActor } from './who-acts-next.js';

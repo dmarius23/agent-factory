@@ -114,7 +114,7 @@ describe('what a Feature waits for', () => {
   it('names the Feature, the stage needed and the status of that Feature', () => {
     const invoices = invoicesWhenPayments('payments@breakdown-approved', { spec: 'approved' });
 
-    expect(invoices.waitsFor).toEqual([
+    expect(invoices.waitsFor).toMatchObject([
       { feature: 'payments', stage: 'breakdown-approved', status: 'breakdown-awaiting-approval' },
     ]);
   });
@@ -131,7 +131,7 @@ describe('what a Feature waits for', () => {
         .build(),
     );
 
-    expect(snapshot.features[3]?.waitsFor).toEqual([
+    expect(snapshot.features[3]?.waitsFor).toMatchObject([
       { feature: 'shipping', stage: 'shipped', status: 'spec-in-progress' },
       { feature: 'payments', stage: 'spec-approved', status: 'spec-awaiting-approval' },
     ]);

@@ -47,6 +47,8 @@ export interface InventedTicket {
   tracesTo?: string;
   /** The Ticket IDs of the Tickets that block it, of any Feature of the project. Without them, nothing blocks it. */
   blockedBy?: string[];
+  /** Who the Ticket is assigned to. Without it, nobody. */
+  assignee?: PersonFacts;
   /** The whole text of the Ticket, for a Ticket that is not written by the conventions. */
   text?: string;
 }
@@ -54,6 +56,8 @@ export interface InventedTicket {
 /** A Question of an invented Feature. Its Question ID is the next free one of the Feature. */
 export interface InventedQuestion {
   open: boolean;
+  /** Who the Question is assigned to. Without it, Ana Pop; `'nobody'` leaves it unassigned. */
+  assignee?: PersonFacts | 'nobody';
   /** The whole text of the Question, for a Question that is not written by the conventions. */
   text?: string;
 }
@@ -61,6 +65,8 @@ export interface InventedQuestion {
 /** What a test or the sample project says about an invented Feature. The rest is made up. */
 export interface InventedFeature {
   title?: string;
+  /** The owner of the Feature. Without it, Ana Pop; `'nobody'` leaves it without an owner. */
+  owner?: PersonFacts | 'nobody';
   /** The whole text of the Feature record, for a record that is not written by the conventions. */
   record?: string;
   /** Whether the Feature was dropped in the Tracker. Without it, it was not. */
@@ -127,6 +133,19 @@ export function inventProject(): ProjectBuilder {
   return builder;
 }
 
+/** Ana Pop unless the invented project says otherwise; nobody for `'nobody'`. */
+function optional<K extends string>(
+  key: K,
+  value: PersonFacts | undefined,
+): { [P in K]?: PersonFacts } {
+  return (value === undefined ? {} : { [key]: value }) as { [P in K]?: PersonFacts };
+}
+
+function personOrAna(who: PersonFacts | 'nobody' | undefined): PersonFacts | undefined {
+  if (who === 'nobody') return undefined;
+  return who === undefined ? ana() : { ...who };
+}
+
 function inventedConfiguration(): ProjectConfiguration {
   return {
     tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'SHOP' },
@@ -174,7 +193,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     sources.tracker.features.push({
       record: feature.record ?? featureRecord(name, title, feature.dependsOn ?? []),
       title,
-      owner: ana(),
+      ...optional('owner', personOrAna(feature.owner)),
       dropped: feature.dropped ?? false,
       link,
     });
@@ -192,6 +211,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
         title: ticketTitle,
         status: ticket.status ?? 'Ready for agent',
         blockedBy,
+        ...(ticket.assignee === undefined ? {} : { assignee: { ...ticket.assignee } }),
         link: ticketLink,
       });
       inventWork(`${name}.T${ticketIndex + 1}`, ticketTitle, ticket.work ?? []);
@@ -203,7 +223,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
           question.text ??
           `${name}.Q${questionIndex + 1}\n\nWhat is still open about ${title.toLowerCase()}?`,
         open: question.open,
-        assignee: ana(),
+        ...optional('assignee', personOrAna(question.assignee)),
         link: nextIssue(),
       });
     });
