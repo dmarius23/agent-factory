@@ -1,10 +1,12 @@
 import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/source-registry.js';
 import type {
   FeatureApprovalFacts,
+  InventoryFacts,
   PersonFacts,
   RequirementsListFacts,
   SpecFacts,
 } from '../core/index.js';
+import { originOfSpec } from './spec-origin.js';
 import { breakdownApprovalsOf } from './breakdown-approvals.js';
 import {
   NO_CREDENTIAL,
@@ -123,6 +125,7 @@ export function createRepositorySpecSource(options: RepositorySpecStoreOptions):
         specs.push({
           feature,
           text,
+          ...originOfSpec(text),
           version,
           editedAt: utc(committed),
           editedBy: await personOf(version, name),
@@ -143,6 +146,25 @@ export function createRepositorySpecSource(options: RepositorySpecStoreOptions):
           };
         }
       }
+
+      let inventory: InventoryFacts | undefined;
+      if (specStore.inventoryFile !== undefined) {
+        const path = specStore.inventoryFile;
+        try {
+          const inventoryText = await options.git(['show', `${ref}:${path}`]);
+          const last = await options.git(['log', '-1', '--format=%H', ref, '--', path]);
+          inventory = { text: inventoryText, version: last.trim(), link: `${base}/${path}` };
+        } catch {
+          return {
+            unavailable: `The branch "${defaultBranch}" has no file "${path}". Correct "inventory-file" under "spec-store" in docs/agents/issue-tracker.md, or leave it out when the Project replaces no legacy system.`,
+          };
+        }
+      }
+      const specStoreFacts = {
+        specs,
+        ...(inventory ? { inventory } : {}),
+        ...(requirements ? { requirements } : {}),
+      };
 
       const approvals = new Map<string, FeatureApprovalFacts>();
       const entryOf = (feature: string): FeatureApprovalFacts => {
@@ -191,7 +213,7 @@ export function createRepositorySpecSource(options: RepositorySpecStoreOptions):
       if (breakdown !== undefined && 'unavailable' in breakdown) {
         // The Specs were read: only the approvals, which the Tracker keeps in part, are missing.
         return {
-          facts: { specStore: { specs, ...(requirements ? { requirements } : {}) } },
+          facts: { specStore: specStoreFacts },
           unreadable: [
             { source: 'approvals', reason: breakdown.unavailable, failure: breakdown.failure },
           ],
@@ -202,7 +224,7 @@ export function createRepositorySpecSource(options: RepositorySpecStoreOptions):
       }
       return {
         facts: {
-          specStore: { specs, ...(requirements ? { requirements } : {}) },
+          specStore: specStoreFacts,
           approvals: { features: [...approvals.values()] },
         },
       };
