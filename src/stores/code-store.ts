@@ -1,5 +1,12 @@
 import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/source-registry.js';
-import type { BranchFacts, CommitFacts, PersonFacts, PullRequestFacts } from '../core/index.js';
+import type {
+  BranchFacts,
+  CodeFacts,
+  CommitFacts,
+  PersonFacts,
+  PullRequestFacts,
+} from '../core/index.js';
+import type { CommitCache } from './cache.js';
 import { noCredentials, refusal } from './failures.js';
 import type { Unavailable } from './failures.js';
 import { API, allOf, githubGetter, githubToken } from './github-http.js';
@@ -22,6 +29,8 @@ export interface CodeStoreOptions {
   remote?: string;
   /** How many pull requests one answer of GitHub holds. Without it, 100. */
   pageSize?: number;
+  /** Keeps the facts of each commit of the default branch, which never change. Without it, every commit is read each time. */
+  commitCache?: CommitCache;
 }
 
 /** The reason a read failed, in words that say what to do: the caller returns it as `unavailable`. */
@@ -39,6 +48,7 @@ const LOOKS_LIKE_A_TICKET_ID = /[A-Za-z][A-Za-z0-9-]*\.[Tt]\d/;
 
 interface Pull {
   number: number;
+  head?: { ref?: string };
   title?: string;
   html_url?: string;
   user?: { login?: string };
@@ -96,10 +106,15 @@ export function createCodeSource(options: CodeStoreOptions): AsyncStoreSource {
       }
 
       const base = `https://github.com/${repository}`;
-      const commits: CommitFacts[] = [];
-      for (const [sha, message] of await commitsOf(options.git, [defaultRef])) {
-        commits.push({ message, onDefaultBranch: true, link: `${base}/commit/${sha}` });
-      }
+      const { drift } = configuration;
+      const commits: CommitFacts[] =
+        drift === undefined
+          ? (await commitsOf(options.git, [defaultRef])).map(([sha, message]) => ({
+              message,
+              onDefaultBranch: true,
+              link: `${base}/commit/${sha}`,
+            }))
+          : await commitsAfter(options, token, repository, defaultRef, drift.since);
       for (const [sha, message] of await commitsOf(options.git, [
         `--remotes=${remote}`,
         '--not',
@@ -123,7 +138,25 @@ export function createCodeSource(options: CodeStoreOptions): AsyncStoreSource {
         .map((name) => ({ name, link: `${base}/tree/${name}` }));
 
       const openPullRequests = await pullRequestsOf(options, token, repository);
-      return { facts: { code: { unmergedBranches, commits, openPullRequests } } };
+      const driftFacts: Partial<CodeFacts> = {};
+      if (drift !== undefined) {
+        driftFacts.driftSince = drift.since;
+        driftFacts.files = (await options.git(['ls-tree', '-r', '--name-only', '-z', defaultRef]))
+          .split('\0')
+          .filter((path) => path !== '');
+        try {
+          const text = await options.git(['show', `${defaultRef}:${drift.acceptedCommitsFile}`]);
+          driftFacts.acceptedCommits = {
+            text,
+            link: `${base}/blob/${defaultBranch}/${drift.acceptedCommitsFile}`,
+          };
+        } catch {
+          // The default branch has no such file: no commit is accepted.
+        }
+      }
+      return {
+        facts: { code: { unmergedBranches, commits, openPullRequests, ...driftFacts } },
+      };
     } catch (error) {
       if (error instanceof Refused) return error.reading;
       return {
@@ -155,6 +188,83 @@ async function commitsOf(
       return [sha, message.trim()];
     })
     .filter(([, message]) => LOOKS_LIKE_A_TICKET_ID.test(message));
+}
+
+/**
+ * Every commit of the default branch after the baseline, the newest first, with the facts the
+ * drift rule needs. A commit that the cache holds is not read again; one that is read is kept.
+ * Every commit is given when the clone has no commit that fits the baseline.
+ */
+async function commitsAfter(
+  options: CodeStoreOptions,
+  token: string,
+  repository: string,
+  defaultRef: string,
+  since: string,
+): Promise<CommitFacts[]> {
+  let range = defaultRef;
+  try {
+    const baseline = (
+      await options.git(['rev-parse', '--verify', '--quiet', `${since}^{commit}`])
+    ).trim();
+    range = `${baseline}..${defaultRef}`;
+  } catch {
+    // The baseline is not in the clone: every commit is given, and `core` judges what it can.
+  }
+  const out = await options.git([
+    'log',
+    `--format=%H${FIELD}%P${FIELD}%an${FIELD}%ae${FIELD}%ct${FIELD}%B${RECORD}`,
+    range,
+  ]);
+  const get = githubGetter(
+    options.fetch,
+    token,
+    `${API}/repos/${repository}`,
+    (status) => new Refused(refusal('GitHub', status, { kind: 'repository', key: repository })),
+  );
+  const facts: CommitFacts[] = [];
+  for (const entry of out.split(RECORD)) {
+    if (entry.trim() === '') continue;
+    const [sha = '', parents = '', name = '', email = '', seconds = '0', message = ''] = entry
+      .trim()
+      .split(FIELD);
+    const kept = options.commitCache?.get(repository, sha);
+    if (kept !== undefined) {
+      facts.push(kept);
+      continue;
+    }
+    const parentIds = parents.split(' ').filter((parent) => parent !== '');
+    const paths = (
+      await options.git([
+        'diff-tree',
+        '-r',
+        '--name-only',
+        '--no-commit-id',
+        '-z',
+        ...(parentIds.length === 0 ? ['--root', sha] : [`${sha}^1`, sha]),
+      ])
+    )
+      .split('\0')
+      .filter((path) => path !== '');
+    const pulls = await get<Pull[]>(`/commits/${sha}/pulls?per_page=100`);
+    const pull = pulls.find(({ title }) => title !== undefined);
+    const read: CommitFacts = {
+      id: sha,
+      message: message.trim(),
+      author: { name, account: email },
+      date: new Date(Number(seconds) * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      paths,
+      ...(parentIds.length > 1 ? { merge: true } : {}),
+      ...(pull === undefined
+        ? {}
+        : { pullRequest: { title: pull.title ?? '', branch: pull.head?.ref ?? '' } }),
+      onDefaultBranch: true,
+      link: `https://github.com/${repository}/commit/${sha}`,
+    };
+    options.commitCache?.set(repository, sha, read);
+    facts.push(read);
+  }
+  return facts;
 }
 
 async function pullRequestsOf(

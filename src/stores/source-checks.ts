@@ -94,25 +94,43 @@ export function checkSourceFacts(facts: Partial<Omit<Sources, 'unreadable'>>): s
     link('A commit', commit.link);
     const what = `The commit "${firstLine(commit.message)}"`;
     if (commit.id === '') wrong.push(`${what} has an ID that is empty.`);
+    if (commit.merge !== undefined && commit.merge !== true)
+      wrong.push(
+        `${what} says "${String(commit.merge)}" for whether it is a merge, and it is true or left out.`,
+      );
+    if (commit.pullRequest?.title === '') wrong.push(`${what} has a pull request without a title.`);
+    if (commit.pullRequest?.branch === '')
+      wrong.push(`${what} has a pull request without a branch name.`);
     if (commit.date !== undefined) time(what, commit.date);
     for (const path of commit.paths ?? []) {
-      if (
-        path === '' ||
-        path.startsWith('/') ||
-        path.includes('\\') ||
-        path.split('/').includes('..')
-      ) {
+      if (isNotRelative(path)) {
         wrong.push(
           `${what} touches "${path}", a path that is not relative to the root of the repository.`,
         );
       }
     }
   }
+  for (const file of code?.files ?? []) {
+    if (isNotRelative(file)) {
+      wrong.push(
+        `The file "${file}" on the default branch is not a path relative to the root of the repository.`,
+      );
+    }
+  }
+  if (code?.driftSince === '') wrong.push('The baseline of drift is empty.');
+  if (code?.acceptedCommits !== undefined)
+    link('The accepted-commits file', code.acceptedCommits.link);
   for (const branch of code?.unmergedBranches ?? [])
     link(`The branch "${branch.name}"`, branch.link);
   for (const pullRequest of code?.openPullRequests ?? [])
     link(`The pull request "${pullRequest.title}"`, pullRequest.link);
   return wrong;
+}
+
+function isNotRelative(path: string): boolean {
+  return (
+    path === '' || path.startsWith('/') || path.includes('\\') || path.split('/').includes('..')
+  );
 }
 
 function firstLine(text: string): string {

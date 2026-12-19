@@ -1,0 +1,140 @@
+{
+  "_recording": {
+    "source": "GitHub REST (https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit), the pull requests that produced commits of the default branch of the repository acme/shop",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data (repository acme/shop, people Ana Pop and Dan Marin); the commit IDs are those of the small repository that src/stores/code-store-commits.test.ts builds with fixed dates. To replace it by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read a real repository with the code store and your own login, and pass the exchanges through cleanRecording."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls?state=open&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/commits/d0c8d3897e530caf3c0c680d71e4e99118c76e71/pulls?per_page=100"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/commits/c13950df38ba5585162d777a35f169251872d7e2/pulls?per_page=100"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 7,
+            "state": "closed",
+            "title": "payments.T1 Add the payment form",
+            "html_url": "https://github.com/acme/shop/pull/7",
+            "user": {
+              "login": "ana-pop"
+            },
+            "head": {
+              "ref": "ana/payments.T1-form"
+            },
+            "base": {
+              "ref": "main"
+            },
+            "merged_at": "2026-12-02T09:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/commits/6042857a14f5f1b630bc337188ec72e78c81d90f/pulls?per_page=100"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 9,
+            "state": "closed",
+            "title": "Round the refunds",
+            "html_url": "https://github.com/acme/shop/pull/9",
+            "user": {
+              "login": "dan-marin"
+            },
+            "head": {
+              "ref": "dan/refund-fix"
+            },
+            "base": {
+              "ref": "main"
+            },
+            "merged_at": "2026-12-04T09:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/commits/ca70f9e810e3319f5d064698312332ba6c36b11f/pulls?per_page=100"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 9,
+            "state": "closed",
+            "title": "Round the refunds",
+            "html_url": "https://github.com/acme/shop/pull/9",
+            "user": {
+              "login": "dan-marin"
+            },
+            "head": {
+              "ref": "dan/refund-fix"
+            },
+            "base": {
+              "ref": "main"
+            },
+            "merged_at": "2026-12-04T09:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/commits/50021cda41627ae08dffde2d1ae051d18a9f522c/pulls?per_page=100"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/commits/d2ab2fadac179b39c94e53028f57f5e77aa8cc2a/pulls?per_page=100"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/commits/2e66bfe39a248b2d1f2886d11ba29ce9acb1a4d0/pulls?per_page=100"
+      },
+      "response": {
+        "status": 200,
+        "body": []
+      }
+    }
+  ]
+}

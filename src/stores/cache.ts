@@ -1,4 +1,4 @@
-import type { Sources } from '../core/index.js';
+import type { CommitFacts, Sources } from '../core/index.js';
 
 /**
  * The cache of what was read: it only saves time. It holds the facts of each source, when they
@@ -64,5 +64,25 @@ export function createStoreCache(file: CacheFile, version: string): StoreCache {
         // The cache only saves time: a folder that cannot be written is not an error.
       }
     },
+  };
+}
+
+/** The facts of the commits of one repository, one by one: a commit never changes, so it is read once. */
+export interface CommitCache {
+  get: (repository: string, id: string) => CommitFacts | undefined;
+  set: (repository: string, id: string, facts: CommitFacts) => void;
+}
+
+/** The commit cache of a repository, kept in the store cache under keys of its own. */
+export function commitCacheOf(cache: StoreCache): CommitCache {
+  const keyOf = (repository: string, id: string): string => `commit:${repository}:${id}`;
+  return {
+    get: (repository, id) => cache.get(keyOf(repository, id))?.facts.code?.commits[0],
+    set: (repository, id, facts) =>
+      cache.set(keyOf(repository, id), {
+        marker: null,
+        facts: { code: { unmergedBranches: [], commits: [facts], openPullRequests: [] } },
+        lastRead: '1970-01-01T00:00:00Z',
+      }),
   };
 }

@@ -255,6 +255,21 @@ describe('the shared checks of the commits of the code', () => {
       'The commit "Fix rounding" has a time that is not ISO 8601 in UTC: "10 Dec 2026".',
     ],
     ['an empty ID', { id: '' }, 'The commit "Fix rounding" has an ID that is empty.'],
+    [
+      'a pull request without a title',
+      { pullRequest: { title: '', branch: 'dan/fix' } },
+      'The commit "Fix rounding" has a pull request without a title.',
+    ],
+    [
+      'a pull request without a branch name',
+      { pullRequest: { title: 'Fix', branch: '' } },
+      'The commit "Fix rounding" has a pull request without a branch name.',
+    ],
+    [
+      'a merge flag that is not true or false',
+      { merge: 'yes' },
+      'The commit "Fix rounding" says "yes" for whether it is a merge, and it is true or left out.',
+    ],
   ])('finds a commit with %s', (_name, fields, problem) => {
     expect(checkSourceFacts({ code: code(fields) })).toEqual([problem]);
   });
@@ -268,6 +283,65 @@ describe('the shared checks of the commits of the code', () => {
     };
 
     expect(checkSourceFacts({ code: code(fields) })).toEqual([]);
+  });
+});
+
+describe('the shared checks of the drift facts of the code', () => {
+  const code = (fields: Record<string, unknown>) => ({
+    unmergedBranches: [],
+    openPullRequests: [],
+    commits: [],
+    ...fields,
+  });
+
+  it.each([
+    [
+      'a file that is not relative to the root of the repository',
+      { files: ['src/a.ts', '/etc/passwd'] },
+      'The file "/etc/passwd" on the default branch is not a path relative to the root of the repository.',
+    ],
+    ['a baseline that is empty', { driftSince: '' }, 'The baseline of drift is empty.'],
+    [
+      'an accepted-commits file without a link that opens it',
+      { acceptedCommits: { text: '', link: 'docs/agents/accepted-commits.md' } },
+      'The accepted-commits file has no link that opens it: "docs/agents/accepted-commits.md".',
+    ],
+  ])('finds %s', (_name, fields, problem) => {
+    expect(checkSourceFacts({ code: code(fields) })).toEqual([problem]);
+  });
+
+  it('accepts files, a baseline, an accepted-commits file and a merge with a pull request', () => {
+    const facts = code({
+      files: ['README.md', 'src/payments/fees.ts'],
+      driftSince: '2f00d00',
+      acceptedCommits: { text: '', link: 'https://x.example/blob/main/accepted.md' },
+      commits: [
+        {
+          id: '3a1',
+          message: 'Merge',
+          merge: true,
+          pullRequest: { title: 'payments.T1 Fees', branch: 'ana/fees' },
+          onDefaultBranch: true,
+          link: 'https://x.example/commit/3a1',
+        },
+      ],
+    });
+    expect(checkSourceFacts({ code: facts })).toEqual([]);
+  });
+
+  it('is passed by the facts that an invented project of core supplies', () => {
+    const { code: facts } = inventProject()
+      .feature('payments', { spec: 'approved', area: 'src/payments/**' })
+      .commit({
+        message: 'Fix rounding',
+        paths: ['src/payments/fees.ts'],
+        pullRequest: { title: 'payments.T1 Fees', branch: 'ana/fees' },
+      })
+      .driftSince('2f00d00')
+      .files('src/payments/fees.ts')
+      .acceptedCommits('2f00d00 none: tidy')
+      .build().sources;
+    expect(checkSourceFacts({ code: facts })).toEqual([]);
   });
 });
 
