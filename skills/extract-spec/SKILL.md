@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Write the **Spec** of one **Feature** from what the old system left behind: its code, its documents, or both. The result is an **extracted Spec**: the same template as a written one, so that a product owner or SME reads it, changes it and approves it in the way they already know. Three things make it approvable: the Spec says what it was extracted from, every User story names the place it came from, and nothing in it is an improvement.
 
-This is a prompt-driven skill. Ask, read, show the plan, raise Questions, write, submit, report. One run extracts one Feature. Three rules hold in every step:
+This is a prompt-driven skill. Ask, read, show the plan, raise Questions, write, submit, report. One run extracts one Feature. A Feature without a Spec gets the **first run**, steps 1 to 8. A Feature that has a Spec gets the **second run** after its Questions are answered, which is the section after step 8. Three rules hold in every step:
 
 - **Describe today.** Write what the system does now, as its users experience it. Redesign and improvement are the product owner's, made in the Spec after it is written.
 - **Evidence for every claim.** Each User story points at the file or the section of a document it came from. The `Evidence:` line is a pointer for the reviewer, not a map of classes.
@@ -22,10 +22,10 @@ Read what the project holds now:
 
 - **The conventions**: `docs/agents/agent-factory.md` for the IDs, the lines and where the Spec store keeps a Spec, and `docs/agents/issue-tracker.md` for the Tracker, the Spec store and how to read and write them.
 - **The Feature**: the Feature record in the Tracker, found by the short name the person gives (step 2). Read its title and its owner.
-- **Whether it has a Spec**: look in the place of the Spec store. When the Feature already has a Spec, stop and say that the Feature already has a Spec, and where it is.
+- **Whether it has a Spec**: look in the place of the Spec store. When the Feature has a Spec, this is a second run: tell the person where the Spec is, skip to the section "Second run", and ask for nothing else.
 - **The inventory**, when the project has one: the `spec-store.inventory-page` key (Confluence) or the `spec-store.inventory-file` key (repository files) in `docs/agents/issue-tracker.md`. Read the rows that belong to this Feature.
 
-Done when you have the Feature record or know that it does not exist, and know whether the Feature has a Spec and whether the project has an inventory.
+Done when you have the Feature record or know that it does not exist, and know whether the Feature has a Spec (second run) or not (first run) and whether the project has an inventory.
 
 ### 2. Ask
 
@@ -157,3 +157,38 @@ End with a short report:
 - **Where**: the place of the Spec, and that it waits for a person to approve it.
 
 Done when the report holds each of these.
+
+## Second run
+
+The second run brings a Spec up to date after the Questions on its Feature are answered, and keeps everything that points to the User stories valid: Tickets, traces and the answers themselves name User stories by number. A person starts it; the inputs of step 2 are not asked again.
+
+### A. Read
+
+Read the Spec in its place, and every Question of the Feature in the Tracker with its status and its answer. List each User story that has an `Open:` line, and sort them: the **answered** ones, whose Question has an answer, and the **waiting** ones, whose Question has none. Done when every `Open:` line of the Spec is in one of the two lists.
+
+### B. Rewrite the answered User stories
+
+Change each answered User story and nothing else: a waiting User story, a User story without `Open:` and every other section stay as they are, also where you see something to improve.
+
+For an answered User story:
+
+- Rewrite it to the answer: the text of the User story says what the answer decided, with the exact values of the answer. An answer of another number or another rule is written as the person gave it.
+- Keep its number, its `Evidence:` line and its `Traces to:` lines.
+- Replace the `Open: <Question ID>` line, in the same place, with `Decided by: <Question ID>`.
+- When the answer chooses the version the User story already says, the text stays, and only the line changes.
+- When the answer is unclear, or decides more than the one User story, leave the User story open and name it in the report.
+
+Numbers are kept, and a number that was used is never used again: each User story keeps its number, a new User story takes the highest number ever used in the Spec plus one, and the number of a User story that an answer removes stays unused. Then bring the places of the Spec that quote the old text up to date, such as an example under Testing decisions or the list of Questions in Further notes, and change nothing else there.
+
+Done when each answered User story has the answer in its text and a `Decided by:` line, and a comparison of the new Spec with the old one shows no other change than these.
+
+### C. Write, submit and check
+
+Write the Spec back to its place. An edit to an approved Spec sends the Feature back to Spec awaiting approval, as for any Spec: submit it as in step 7, with the same status move, and never approve it. Then run the check command of the project, `agent-factory check`, and read its problems for this Feature. Done when the Spec is in its place, the Feature record shows it as awaiting approval, and the check command reports no problem for the Feature, or you have named each problem in the report.
+
+### D. Report
+
+- **Changed**: each User story rewritten, by number, with the Question that decided it.
+- **Unchanged**: the number of User stories left as they were.
+- **Still open**: each waiting User story with its Question, and each answered one that you left open with the reason.
+- **Where**: the place of the Spec, and that it waits for a person to approve it.
