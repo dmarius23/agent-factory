@@ -1,6 +1,6 @@
 ---
 name: coverage-check
-description: "List the entry points of the legacy system from its code, propose a Feature for each, and write the inventory for an SME to confirm. Run in a project that replaces a legacy system."
+description: "List the entry points of the legacy system from its code, propose a Feature for each, and write the inventory for an SME to confirm. On a later run, propose the new entry points and report the vanished ones. Run in a project that replaces a legacy system."
 disable-model-invocation: true
 ---
 
@@ -10,8 +10,10 @@ Build the **inventory**: one table of the **legacy entry points**, every route, 
 
 This is a prompt-driven skill. Explore, ask, show the proposal, then write. Two rules hold in every step:
 
-- **Rows belong to people.** People edit the inventory directly, like a Spec: they add an entry point the agent missed and remove one that is wrong. This skill writes rows into a place that holds none, and never removes or changes a row that is already there.
-- **The SME confirms.** The `Confirmed by:` line carries a person's name and a date, so only that person writes it. This skill leaves it out.
+- **Rows belong to people.** People edit the inventory directly, like a Spec: they add an entry point the agent missed and remove one that is wrong. This skill adds rows the person agreed to, and never removes or changes a row that is already there. Confirmed rows stay exactly as the SME left them.
+- **The SME confirms.** The `Confirmed by:` line carries a person's name and a date, so only that person writes it. This skill never writes it and never edits it.
+
+A run is a **first run** when the place of the inventory holds no rows, and a **later run** when it holds rows. A run covers all the legacy code it was given, or one **part** of it at a time when the code is too large for one session. A partial list is always labelled partial.
 
 ## Process
 
@@ -20,11 +22,11 @@ This is a prompt-driven skill. Explore, ask, show the proposal, then write. Two 
 Read what the project holds now:
 
 - **The place of the inventory**: the `spec-store.inventory-page` key (Confluence) or the `spec-store.inventory-file` key (repository files) in the block at the top of `docs/agents/issue-tracker.md`. When neither key is there, stop. Say that coverage is off for this project and that `/setup-agent-factory` turns it on after asking whether the project replaces a legacy system.
-- **What the place holds**: a page or file that already has an inventory table is the SME's. Stop, show the person that table, and say that this version of the skill writes a first inventory only; they edit the rows by hand.
+- **What the place holds**: no rows means a first run. A table with rows means a later run: read every row, the `Scanned:` line (the parts already listed) and the `Confirmed by:` line (present or absent, with its date).
 - **The conventions**: `docs/agents/agent-factory.md` for the short name of a Feature and the form of a legacy entry point, and `docs/agents/issue-tracker.md` for how to read the Features of the Tracker.
 - **The Features in the Tracker**: the short name and title of each Feature. Skip Features that were dropped.
 
-Done when you have the place of the inventory, found it free of rows, and have the list of Features.
+Done when you have the place of the inventory, can say whether this is a first or a later run, and have the list of Features.
 
 ### 2. Ask
 
@@ -32,13 +34,15 @@ Ask for these, in one message:
 
 - **Where the legacy code is**: a folder of this repository, or another repository by its path or address. The code is read where it is and is never copied into this project.
 - **An existing feature list**, optional: a document, spreadsheet or page that already splits the old system into parts. Read it in full.
-- **The part of the code to work on**, optional: the folders to list, when the person wants only a part. Default: all of it.
+- **The part of the code to work on**, optional: the folders to list, when the person wants only a part. Default on a first run: all of it. Default on a later run: the parts the `Scanned:` line names, so that new and vanished entry points are found there.
 
-Done when you can name the code you will read and have said which of the three the person did not give.
+On a later run the legacy code is the one the `Scanned:` line names, unless the person says it moved. Done when you can name the code and the part you will read and have said which of the three the person did not give.
 
-### 3. List the entry points
+### 3. Size the work, then list the entry points
 
-Go through the legacy code and list every entry point of each kind:
+Count the files of the part you were given before reading any of them. When you can read every one of them in this session, the part is one **part**. When you cannot, cut it into parts along its folders, such as one top-level folder or one module each, and say how many parts there are and in which order you will take them.
+
+Work through the parts one at a time and finish each before the next: go through its code and list every entry point of each kind.
 
 | Kind | Examples of what to look for |
 | --- | --- |
@@ -55,20 +59,32 @@ For each entry point record three things:
 - **Kind**: one of the six in the table.
 - **Where in the code**: the file or class that defines it, relative to the root of the legacy code.
 
-Search by what runs: read the registration of routes, the scheduler and its job list, the menu definitions, the report catalogue and the command table, then open each file they point to. Done when every file under the part you were given is either behind an entry point you listed or has been read and has none.
+Search by what runs: read the registration of routes, the scheduler and its job list, the menu definitions, the report catalogue and the command table, then open each file they point to. A part is finished when every file under it is either behind an entry point you listed or has been read and has none. A part you did not finish is not finished: it stays out of the `Scanned:` line.
 
-### 4. Propose a Feature for each entry point
+Stop taking parts when the next one no longer fits in this session. Done when every part you took is finished, and you can name the parts that are left, if any.
 
-Give each entry point the short name of exactly one Feature, taken from the Features in the Tracker and from the feature list. Match by what the entry point does, and by where it sits in the code when the code is grouped by part.
+### 4. Compare with the inventory (later run)
+
+Skip this step on a first run. Compare your list of this run with the rows of the inventory, by entry point name, exactly as spelled:
+
+- **New**: an entry point in your list with no row. Propose a row for it in step 5.
+- **Vanished**: a row whose `Where in the code` lies in a part you finished in this run, and whose entry point you did not find. Report it, with the file where it used to be. Look for it once more, by name, in the whole part, before you call it vanished: a renamed or moved entry point is a new row and a vanished row at once, so say that they may be the same.
+- **Unchanged**: every other row. A row outside the parts you finished is not judged: say that you did not look at it.
+
+The SME decides about each new and vanished entry point: whether to add the row, remove it or retire it. You change no row of the inventory, a confirmed one least of all, and you never fill the `Retired` column. Done when every row of the inventory is in one of the three groups, or marked as not looked at.
+
+### 5. Propose a Feature for each new entry point
+
+On a first run every entry point of your list is new. Give each new entry point the short name of exactly one Feature, taken from the Features in the Tracker and from the feature list. Match by what the entry point does, and by where it sits in the code when the code is grouped by part.
 
 - **An entry point that fits no Feature** keeps an empty Feature cell. Never invent a Feature to hold it.
 - **Retired stays empty.** Only the SME retires an entry point, and gives the reason.
 
-Show the person the proposal as a table with the columns Entry point, Kind, Feature, Retired and Where in the code. Take their corrections, redraft, and show it again. Done when the person has agreed to the table you showed last.
+Show the person the proposal as a table with the columns Entry point, Kind, Feature, Retired and Where in the code, holding only the new rows. On a later run show beside it the vanished entry points, each with its row as it stands. Take their corrections, redraft, and show it again. Done when the person has agreed to the table you showed last.
 
-### 5. Write the inventory
+### 6. Write the inventory
 
-Write the agreed table to the place of step 1: for `spec-store.inventory-page` a page of the Spec store's space with that title, for `spec-store.inventory-file` that file, with its folder made when it is missing. Write it in this form, because the parser of the agent factory reads it:
+Write the agreed rows to the place of step 1: for `spec-store.inventory-page` a page of the Spec store's space with that title, for `spec-store.inventory-file` that file, with its folder made when it is missing. On a later run, append the agreed new rows below the existing ones and update the `Scanned:` line; leave every other line and row as it is. Write it in this form, because the parser of the agent factory reads it:
 
 ```markdown
 # Legacy system
@@ -80,19 +96,24 @@ Scanned: legacy-billing@4f2a9c1 (src/Invoices)
 | `GET /invoices` | route | billing | | src/Web/InvoicesController.cs |
 ```
 
-- **The `Scanned:` line** stands on a line of its own above the table and names the parts of the legacy code you listed: the repository with the commit you read and the folders, or the folder of this repository. It tells the reader what the list does not cover.
-- **No `Confirmed by:` line.** Until a person adds it, every result that comes from the inventory is marked as provisional.
+- **The `Scanned:` line** stands on a line of its own above the table and names the finished parts of the legacy code: the repository with the commit you read and the folders, or the folder of this repository. It tells the reader what the list does not cover. Write it after each finished part, never for a part you did not finish. On a later run, keep the parts already there and add or re-date those you read now.
+- **No `Confirmed by:` line on a first run.** Until a person adds it, every result that comes from the inventory is marked as provisional. On a later run leave the line as the SME wrote it.
+- **A new row is unseen** until the SME has looked at it: it is provisional by itself, and the confirmed rows stay as confirmed as before. The table has no column for this, so say which rows are new in your closing message; the history of the page or file shows when each was added.
 - **One row per entry point**, with an empty cell where a column has nothing.
 
-Done when the place holds the table and the `Scanned:` line, and every row of the agreed table is in it.
+Done when the place holds the table and the `Scanned:` line, every agreed row is in it, and no row that was there before has changed.
 
-### 6. Ask the SME to confirm
+When parts are left, write the finished parts now, then take the next part from step 3 with the same person, or stop.
+
+### 7. Ask the SME to confirm, or hand over what is left
 
 Tell the person what you wrote and where. Ask the SME to:
 
-1. Check each row against what they know of the old system: add the entry points that are missing, remove those that are wrong, correct a Feature.
-2. Confirm the inventory by writing the line `Confirmed by: <name>, <date>` below the `Scanned:` line, for example `Confirmed by: Ion Radu, 2026-12-02`.
+1. Check each row against what they know of the old system: add the entry points that are missing, remove those that are wrong, correct a Feature. On a later run, this includes the new rows, which are unseen, and the vanished entry points you reported.
+2. Confirm the inventory by writing the line `Confirmed by: <name>, <date>` below the `Scanned:` line, for example `Confirmed by: Ion Radu, 2026-12-02`. After a later run the SME renews the date once they have seen the new rows.
 
 Say that the inventory stays provisional until that line is there, and that the line is theirs to write.
 
-Done when your message names the place of the inventory, the number of entry points by kind, the entry points with no Feature, and the two things the SME does.
+When parts are left, begin with this sentence: "This inventory is partial: it covers only <the parts of the Scanned: line>." Then name each part that is left and say that running the skill again on it continues the work. A partial list is never described as complete, in the message or in the page.
+
+Done when your message names the place of the inventory, the number of entry points by kind, the entry points with no Feature, the new rows and the vanished entry points of this run, the parts that are left, and the two things the SME does.
