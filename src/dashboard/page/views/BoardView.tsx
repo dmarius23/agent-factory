@@ -3,6 +3,7 @@ import type { Actor, ActorRole, Feature, FeatureStatus } from '../../../core/ind
 import { FEATURE_STATUS_NAMES } from '../../../core/feature-status.js';
 import type { ViewProps } from '../address.js';
 import { FeatureLink } from '../FeatureLink.js';
+import { cardCoverageText } from '../coverage.js';
 import { SUMMARY_LABELS, featuresBehind, isSummaryKey } from '../summary.js';
 
 /** The columns of the board, in the order of the pipeline. Dropped and Unknown come only when needed. */
@@ -197,6 +198,7 @@ export function BoardView({ answer, query, addressOf }: ViewProps) {
 }
 
 function Card({ feature, addressOf }: { feature: Feature; addressOf: ViewProps['addressOf'] }) {
+  const coverage = cardCoverageText(feature);
   const unknownTickets = feature.tickets.some((ticket) => ticket.status === 'unknown');
   return (
     <article className="card">
@@ -222,6 +224,7 @@ function Card({ feature, addressOf }: { feature: Feature; addressOf: ViewProps['
           : `Tickets: ${feature.ticketsDone} of ${feature.ticketsTotal} done`}
       </p>
       <p>Open Questions: {feature.openQuestions}</p>
+      {coverage !== undefined && <p>Coverage: {coverage}</p>}
       {feature.blocked && (
         <p className="mark blocked">
           <strong>Blocked</strong>

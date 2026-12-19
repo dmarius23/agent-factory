@@ -1,7 +1,14 @@
+import { readCoverage } from '../../core/index.js';
 import type { Commit, Feature, ProjectSnapshot, Ticket } from '../../core/index.js';
 
-/** What a node of a trace is. A later kind (a legacy entry point) is one more member here. */
-export type TraceKind = 'requirement' | 'user-story' | 'ticket' | 'commit' | 'pull-request';
+/** What a node of a trace is. */
+export type TraceKind =
+  | 'requirement'
+  | 'legacy-entry-point'
+  | 'user-story'
+  | 'ticket'
+  | 'commit'
+  | 'pull-request';
 
 /** One artifact in a row, with the link to its place in its store. */
 export interface TraceNode {
@@ -101,6 +108,9 @@ function rowsOfFeature(snapshot: ProjectSnapshot, feature: Feature): TraceRow[] 
           link: requirementsById.get(id)?.link ?? story.link,
         },
       })),
+      ...story.legacyEntryPoints.map((id) => ({
+        node: { kind: 'legacy-entry-point' as const, id, label: id, link: story.link },
+      })),
     ];
     const unknown = problemOf('user-story-traces-to-unknown-requirement', story.id);
     if (unknown !== undefined) {
@@ -130,6 +140,24 @@ function rowsOfFeature(snapshot: ProjectSnapshot, feature: Feature): TraceRow[] 
         });
       }
     }
+  }
+
+  const coverage = readCoverage(feature);
+  for (const gap of coverage?.state === 'counted' ? coverage.gapList : []) {
+    const id = `legacy:${gap.name}`;
+    const link = feature.spec?.link ?? feature.link;
+    rows.push({
+      feature: feature.name,
+      origin: { kind: 'legacy-entry-point', id, label: id, link },
+      code: [],
+      breaks: [
+        {
+          at: 'user-story',
+          message: `No User story traces to ${id}. Write a User story with the line "Traces to: ${id}", or mark the entry point as retired in the inventory.`,
+          link,
+        },
+      ],
+    });
   }
 
   for (const ticket of feature.tickets.filter(({ userStories }) => userStories.length === 0)) {
@@ -199,6 +227,9 @@ function allRows(snapshot: ProjectSnapshot): TraceRow[] {
 
 const matches = (node: TraceNode, wanted: string): boolean => {
   const id = node.id.toLowerCase();
+  if (node.kind === 'legacy-entry-point') {
+    return id === wanted || id === `legacy:${wanted}`;
+  }
   if (node.kind === 'commit') {
     return (
       id === wanted ||

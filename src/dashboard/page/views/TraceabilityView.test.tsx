@@ -19,7 +19,12 @@ describe('the Traceability view of a Feature', () => {
       within(region)
         .getAllByRole('columnheader')
         .map((h) => h.textContent),
-    ).toEqual(['Requirement', 'User story', 'Ticket', 'Commits and pull requests']);
+    ).toEqual([
+      'Requirement or legacy entry point',
+      'User story',
+      'Ticket',
+      'Commits and pull requests',
+    ]);
   });
 
   it('shows a full chain in one row, each artifact linking to its store', async () => {

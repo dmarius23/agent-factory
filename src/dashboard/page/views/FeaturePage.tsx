@@ -1,6 +1,8 @@
 import type { ViewProps } from '../address.js';
 import { WithFeatureList } from '../FeatureList.js';
+import { CoverageSection } from './feature/CoverageSection.js';
 import { DriftSection } from './feature/DriftSection.js';
+import { ExtractedSpecSection } from './feature/ExtractedSpecSection.js';
 import { FeatureHead } from './feature/FeatureHead.js';
 import { QuestionsSection } from './feature/QuestionsSection.js';
 import { SpecDocument } from './feature/SpecDocument.js';
@@ -35,12 +37,14 @@ export function FeaturePage({ answer, params, addressOf, api }: ViewProps) {
           <h3>Spec</h3>
           <SpecSection feature={feature} />
           <SpecDocument name={feature.name} api={api} />
+          <ExtractedSpecSection feature={feature} />
           <h3>User stories</h3>
           <UserStoriesSection feature={feature} />
           <h3>Questions</h3>
           <QuestionsSection feature={feature} />
           <h3>Tickets</h3>
           <TicketsSection feature={feature} />
+          <CoverageSection feature={feature} />
           <DriftSection feature={feature} driftSetUp={answer.driftSetUp} />
         </section>
       )}
