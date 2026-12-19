@@ -33,8 +33,12 @@ describe('coverage of the entry points of a Feature', () => {
         by: 'coverage',
         content: {
           covered: 1,
+          inDraft: 0,
+          retired: 0,
           gaps: 0,
           total: 1,
+          percent: 100,
+          gapList: [],
           entryPoints: [{ name: 'GET /invoices', state: 'covered' }],
         },
       },
@@ -51,20 +55,16 @@ describe('coverage of the entry points of a Feature', () => {
         by: 'coverage',
         content: {
           covered: 0,
+          inDraft: 0,
+          retired: 0,
           gaps: 1,
           total: 1,
+          percent: 0,
+          gapList: [{ name: 'GET /invoices', kind: 'route', where: 'src/Legacy.cs' }],
           entryPoints: [{ name: 'GET /invoices', state: 'gap' }],
         },
       },
     ]);
-  });
-
-  it('shows an entry point that only a Spec that is not approved traces to as a Gap', () => {
-    const findings = coverageOf('payments', [{ name: 'GET /invoices', feature: 'payments' }], {
-      payments: { spec: 'submitted', userStories: [{ tracesTo: 'legacy:GET /invoices' }] },
-    });
-
-    expect(findings?.[0]?.content).toMatchObject({ covered: 0, gaps: 1, total: 1 });
   });
 
   it('lets one User story cover several entry points', () => {
@@ -132,7 +132,7 @@ describe('coverage of the entry points of a Feature', () => {
       payments: { spec: 'approved', userStories: [{ tracesTo: 'legacy:GET /invoices' }] },
     });
 
-    expect(before?.[0]?.content).toMatchObject({ gaps: 1 });
+    expect(before?.[0]?.content).toMatchObject({ inDraft: 1, gaps: 0 });
     expect(after?.[0]?.content).toMatchObject({ gaps: 0, covered: 1 });
   });
 

@@ -67,6 +67,13 @@ export type {
   TicketLinks,
   TraceProblem,
 } from './trace-links.js';
-export type { CoverageFinding, EntryPointCoverage } from './coverage.js';
+export type {
+  CoverageFinding,
+  CoverageProblem,
+  EntryPointCoverage,
+  EntryPointPlace,
+  EntryPointState,
+  ProjectCoverage,
+} from './coverage.js';
 export { featuresWaitingFor } from './who-acts-next.js';
 export type { Actor, ActorRole, NextActor } from './who-acts-next.js';

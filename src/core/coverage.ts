@@ -1,62 +1,196 @@
-import { parseArtifact } from '../conventions/index.js';
-import type { Feature, Finding } from './snapshot.js';
+import type { InventoryRow, parseArtifact } from '../conventions/index.js';
+import type { Feature, Finding, RuleProblem } from './snapshot.js';
 import type { Sources } from './facts.js';
 
-/** The state of one legacy entry point: a User story of an approved Spec traces to it, or none does. */
+/**
+ * The state of one legacy entry point, from the first row of the table that applies: it is retired,
+ * a User story of an approved Spec traces to it, a User story of a Spec that is not approved (or
+ * of an edit made after the approval) traces to it, or none does.
+ */
+export type EntryPointState = 'retired' | 'covered' | 'in-draft' | 'gap';
+
+/** The state of one legacy entry point assigned to a Feature. */
 export interface EntryPointCoverage {
   name: string;
-  state: 'covered' | 'gap';
+  state: EntryPointState;
 }
 
-/** What the coverage check finds about one Feature: its entry points, and how many are covered. */
+/** A legacy entry point as the inventory lists it, for the lists of gaps and of unassigned entry points. */
+export interface EntryPointPlace {
+  name: string;
+  /** The Kind column as written. */
+  kind: string;
+  /** The Where in the code column as written. */
+  where: string;
+}
+
+/** What the coverage check finds about one Feature: its entry points, and how many are in each state. */
 export interface CoverageFinding {
   covered: number;
+  inDraft: number;
+  retired: number;
   gaps: number;
   /** How many entry points of the inventory are assigned to the Feature. */
   total: number;
+  /** Covered plus retired over the total, as a whole percentage, rounded. */
+  percent: number;
+  /** The gaps, each with its kind and its place in the code, in the order of the inventory. */
+  gapList: EntryPointPlace[];
   entryPoints: EntryPointCoverage[];
 }
+
+/** What the coverage check finds about the project as a whole. Left out when the project has no inventory. */
+export interface ProjectCoverage {
+  /** The entry points that are assigned to no Feature. */
+  unassigned: { count: number; entryPoints: EntryPointPlace[] };
+}
+
+/**
+ * Something wrong in the inventory or in the traces to it. They are warnings, as gaps are: the
+ * coverage check informs and never fails the check command. The artifact is the entry point as
+ * `legacy:<name>`, or the User story that traces to an entry point the inventory does not have.
+ */
+export type CoverageProblem = RuleProblem<
+  | 'coverage-trace-to-unknown-entry-point'
+  | 'coverage-entry-point-of-unknown-feature'
+  | 'coverage-entry-point-twice'
+  | 'coverage-entry-point-kind-unknown'
+  | 'coverage-covered-by-another-feature'
+>;
 
 /** The key under which the coverage check puts its finding on a Feature. */
 const BY = 'coverage';
 
+const KINDS = ['route', 'screen', 'batch job', 'report', 'command', 'other'];
+
+interface Coverage {
+  findings: ({ feature: string } & Finding)[];
+  problems: CoverageProblem[];
+  project: ProjectCoverage | undefined;
+}
+
 /**
- * Compares the inventory of legacy entry points with the User stories of the approved Specs. The
- * result is one finding for each Feature that has entry points assigned to it. Nothing is stored
- * and nothing is changed: a gap puts no mark on the Feature and blocks nothing.
+ * Compares the inventory of legacy entry points with the User stories of the Specs. Nothing is
+ * stored and nothing is changed: a gap puts no mark on the Feature and blocks nothing.
  */
-export function coverageFindings(
+export function coverageOf(
   inventory: Sources['specStore']['inventory'],
   features: readonly Feature[],
   parse: (text: string, link: string) => ReturnType<typeof parseArtifact>,
-): ({ feature: string } & Finding)[] {
-  if (inventory === undefined) return [];
-  const rows = parse(inventory.text, inventory.link).lines.filter(
-    (line) => line.kind === 'inventory-row',
+): Coverage {
+  if (inventory === undefined) return { findings: [], problems: [], project: undefined };
+  const problems: CoverageProblem[] = [];
+  const problem = (
+    code: CoverageProblem['code'],
+    artifact: string,
+    link: string,
+    message: string,
+  ) => problems.push({ code, severity: 'warning', artifact, message, link });
+
+  const live = new Set(
+    features.filter(({ status }) => status !== 'dropped').map(({ name }) => name),
   );
-  const tracedTo = new Set(
-    features
-      .filter((feature) => feature.specApproval?.ofCurrentVersion === true)
-      .flatMap((feature) => feature.userStories)
-      .flatMap((userStory) => userStory.legacyEntryPoints),
-  );
-  return features.flatMap((feature) => {
-    const entryPoints = rows
-      .filter((row) => row.feature === feature.name)
-      .map(
-        (row): EntryPointCoverage => ({
-          name: row.entryPoint,
-          state: tracedTo.has(`legacy:${row.entryPoint}`) ? 'covered' : 'gap',
-        }),
+  const known = new Set(features.map(({ name }) => name));
+  const seen = new Set<string>();
+  const rows: InventoryRow[] = [];
+  for (const row of parse(inventory.text, inventory.link).lines) {
+    if (row.kind !== 'inventory-row') continue;
+    const id = `legacy:${row.entryPoint}`;
+    if (seen.has(row.entryPoint)) {
+      problem(
+        'coverage-entry-point-twice',
+        id,
+        inventory.link,
+        `The inventory has more than one row named "${row.entryPoint}". Names are unique: remove the duplicate row, or give it the name the code has.`,
       );
-    if (entryPoints.length === 0) return [];
-    const covered = entryPoints.filter(({ state }) => state === 'covered').length;
+      continue;
+    }
+    seen.add(row.entryPoint);
+    rows.push(row);
+    if (!KINDS.includes(row.entryKind.toLowerCase())) {
+      problem(
+        'coverage-entry-point-kind-unknown',
+        id,
+        inventory.link,
+        `The kind "${row.entryKind}" of ${row.entryPoint} is not in the list. Write one of ${KINDS.slice(0, -1).join(', ')} or ${KINDS.at(-1)}.`,
+      );
+    }
+    if (row.feature !== '' && !live.has(row.feature)) {
+      problem(
+        'coverage-entry-point-of-unknown-feature',
+        id,
+        inventory.link,
+        `${row.entryPoint} is assigned to "${row.feature}", which is ${known.has(row.feature) ? 'a dropped Feature' : 'not a Feature of the project'}, so it shows under no Feature. Assign it to a Feature of the project, or retire it with a reason.`,
+      );
+    }
+  }
+
+  // Who traces to each entry point: the User stories of the approved Specs, and of the others.
+  const approved = new Map<string, string[]>();
+  const notApproved = new Map<string, string[]>();
+  for (const feature of features) {
+    const into = feature.specApproval?.ofCurrentVersion === true ? approved : notApproved;
+    for (const userStory of feature.userStories) {
+      for (const target of new Set(userStory.legacyEntryPoints)) {
+        const name = target.slice('legacy:'.length).trim();
+        if (!seen.has(name)) {
+          problem(
+            'coverage-trace-to-unknown-entry-point',
+            userStory.id,
+            userStory.link,
+            `${userStory.id} traces to ${target}, and the inventory has no entry point with that name. Correct the name in the "Traces to:" line, or add the entry point to the inventory.`,
+          );
+          continue;
+        }
+        into.set(name, [...(into.get(name) ?? []), userStory.id]);
+      }
+    }
+  }
+
+  const stateOf = (row: InventoryRow): EntryPointState => {
+    if (row.retired !== '') return 'retired';
+    if (approved.has(row.entryPoint)) return 'covered';
+    return notApproved.has(row.entryPoint) ? 'in-draft' : 'gap';
+  };
+  const placeOf = (row: InventoryRow): EntryPointPlace => ({
+    name: row.entryPoint,
+    kind: row.entryKind,
+    where: row.where,
+  });
+
+  for (const row of rows) {
+    const covering = approved.get(row.entryPoint) ?? [];
+    if (stateOf(row) !== 'covered' || row.feature === '' || !live.has(row.feature)) continue;
+    if (covering.some((id) => id.startsWith(`${row.feature}/`))) continue;
+    problem(
+      'coverage-covered-by-another-feature',
+      `legacy:${row.entryPoint}`,
+      inventory.link,
+      `${row.entryPoint} is assigned to ${row.feature} and is covered only by ${covering.join(', ')}, of another Feature. It counts as covered. Assign it to the Feature of that User story, or trace to it from a User story of ${row.feature}.`,
+    );
+  }
+
+  const findings = features.flatMap((feature) => {
+    const own = rows.filter((row) => row.feature === feature.name && live.has(feature.name));
+    if (own.length === 0) return [];
+    const states = own.map((row) => ({ row, state: stateOf(row) }));
+    const count = (state: EntryPointState) => states.filter((s) => s.state === state).length;
     const content: CoverageFinding = {
-      covered,
-      gaps: entryPoints.length - covered,
-      total: entryPoints.length,
-      entryPoints,
+      covered: count('covered'),
+      inDraft: count('in-draft'),
+      retired: count('retired'),
+      gaps: count('gap'),
+      total: own.length,
+      percent: Math.round(((count('covered') + count('retired')) / own.length) * 100),
+      gapList: states.filter((s) => s.state === 'gap').map(({ row }) => placeOf(row)),
+      entryPoints: states.map(({ row, state }) => ({ name: row.entryPoint, state })),
     };
     return [{ feature: feature.name, by: BY, content }];
   });
+  const unassigned = rows.filter((row) => row.feature === '').map(placeOf);
+  return {
+    findings,
+    problems,
+    project: { unassigned: { count: unassigned.length, entryPoints: unassigned } },
+  };
 }
