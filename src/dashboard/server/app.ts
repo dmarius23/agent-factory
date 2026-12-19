@@ -1,0 +1,98 @@
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize, sep } from 'node:path';
+import { timingSafeEqual } from 'node:crypto';
+import { Hono } from 'hono';
+import type { SnapshotAnswer } from '../operations/snapshot.js';
+
+/** What the local program needs. */
+export interface DashboardOptions {
+  /** Made at each start. Every operation is refused without it. */
+  secret: string;
+  /** The host names the program is addressed by, with the port: `127.0.0.1:4777`. A request for another one is refused. */
+  hosts: readonly string[];
+  /** The Snapshot operation. */
+  snapshot: () => Promise<SnapshotAnswer>;
+  /** The folder of the built page, which ships in the package. */
+  pageDirectory: string;
+}
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json; charset=utf-8',
+};
+
+/** The page may load nothing from outside the package, and may not be framed. */
+const POLICY =
+  "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+function sameSecret(given: string | undefined, secret: string): boolean {
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const actual = Buffer.from(given ?? '');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+/**
+ * The local program as a Hono app: the page, and the operations the page calls under `/api`. Tests
+ * call it through `app.request`; the command serves it on the loopback address.
+ */
+export function createApp(options: DashboardOptions): Hono {
+  const app = new Hono();
+
+  // Nothing is served to another host name (DNS rebinding) or to a request from another website.
+  app.use('*', async (c, next) => {
+    const { host } = new URL(c.req.url);
+    const origin = c.req.header('Origin');
+    const site = c.req.header('Sec-Fetch-Site');
+    const fromAnotherWebsite =
+      (origin !== undefined && origin !== 'null'
+        ? new URL(origin).host !== host
+        : origin === 'null') ||
+      (site !== undefined && site !== 'same-origin' && site !== 'none');
+    if (!options.hosts.includes(host) || fromAnotherWebsite) {
+      return c.json(
+        { error: 'This request is refused: it does not come from the dashboard page.' },
+        403,
+      );
+    }
+    await next();
+    c.header('Content-Security-Policy', POLICY);
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Cache-Control', 'no-store');
+  });
+
+  app.use('/api/*', async (c, next) => {
+    if (!sameSecret(c.req.header('Authorization'), options.secret)) {
+      return c.json(
+        { error: 'The secret is missing or wrong. Open the address the command printed.' },
+        401,
+      );
+    }
+    await next();
+  });
+
+  app.get('/api/snapshot', async (c) => {
+    const answer = await options.snapshot();
+    return c.json(answer, answer.ok ? 200 : 503);
+  });
+
+  // The files of the page hold no project data, so they need no secret: a script tag cannot send one.
+  app.get('*', async (c) => {
+    const path = decodeURIComponent(new URL(c.req.url).pathname);
+    const relative = normalize(path === '/' ? '/index.html' : path).replace(/^[/\\]+/, '');
+    if (relative.split(sep).includes('..') || relative.includes('\0')) return c.notFound();
+    const type = TYPES[extname(relative)];
+    if (type === undefined) return c.notFound();
+    try {
+      const body = await readFile(join(options.pageDirectory, relative));
+      return c.body(new Uint8Array(body), 200, { 'Content-Type': type });
+    } catch {
+      return c.notFound();
+    }
+  });
+
+  return app;
+}

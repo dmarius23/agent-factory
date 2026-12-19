@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { dashboardOptions, openInBrowser, startDashboard } from '../dashboard/command.js';
 import {
   environmentWithCredentialsFile,
   cacheSources,
@@ -75,8 +77,27 @@ cacheSources(sources, {
   }),
 });
 
-process.exitCode = await runAsync(
-  process.argv.slice(2),
-  { print: (line) => console.log(line), printError: (line) => console.error(line) },
-  { readFile, sources },
-);
+if (process.argv[2] === 'dashboard') {
+  const options = dashboardOptions(process.argv.slice(3));
+  if ('error' in options) {
+    console.error(options.error);
+    process.exit(2);
+  }
+  const dashboard = await startDashboard(options, {
+    environment: { readFile, sources },
+    version,
+    pageDirectory: fileURLToPath(new URL('../dashboard/page/', import.meta.url)),
+    print: (line) => console.log(line),
+    open: openInBrowser,
+  });
+  // It runs until the person stops it.
+  const stop = () => void dashboard.close().then(() => process.exit(0));
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+} else {
+  process.exitCode = await runAsync(
+    process.argv.slice(2),
+    { print: (line) => console.log(line), printError: (line) => console.error(line) },
+    { readFile, sources },
+  );
+}

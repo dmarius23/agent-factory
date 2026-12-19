@@ -1,0 +1,42 @@
+:root {
+  --navy: #0a2f5a;
+  --orange: #ff9c38;
+  --teal: #00c7be;
+  font-family: system-ui, sans-serif;
+  color: var(--navy);
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+h1 {
+  border-bottom: 3px solid var(--orange);
+  padding-bottom: 0.25rem;
+}
+.features {
+  list-style: none;
+  padding: 0;
+}
+.features li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #dde3ea;
+}
+.feature-status {
+  color: var(--teal);
+  font-weight: 600;
+}
+[role='alert'] {
+  border-left: 4px solid var(--orange);
+  padding-left: 0.75rem;
+}
+footer {
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}

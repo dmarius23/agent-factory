@@ -1,5 +1,11 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/cli"],
-  "exclude": ["src/**/*.test.ts"]
+  "compilerOptions": { "rootDir": "src" },
+  "include": [
+    "src/cli",
+    "src/dashboard/server",
+    "src/dashboard/operations",
+    "src/dashboard/command.ts"
+  ],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/dashboard/server/fixtures"]
 }
