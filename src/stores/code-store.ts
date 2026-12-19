@@ -191,9 +191,11 @@ async function commitsOf(
 }
 
 /**
- * Every commit of the default branch after the baseline, the newest first, with the facts the
- * drift rule needs. A commit that the cache holds is not read again; one that is read is kept.
- * Every commit is given when the clone has no commit that fits the baseline.
+ * The commits of the default branch after the baseline, the newest first, with the facts the
+ * drift rule needs, and then the baseline itself with no paths, so that `core` can tell where the
+ * judging stops. A commit that the cache holds is not read again; one that is read is kept. When
+ * the clone has no commit of the default branch that fits the baseline, no commit is given, and
+ * `core` reports that the baseline was not found.
  */
 async function commitsAfter(
   options: CodeStoreOptions,
@@ -202,19 +204,19 @@ async function commitsAfter(
   defaultRef: string,
   since: string,
 ): Promise<CommitFacts[]> {
-  let range = defaultRef;
+  let baseline: string;
   try {
-    const baseline = (
+    baseline = (
       await options.git(['rev-parse', '--verify', '--quiet', `${since}^{commit}`])
     ).trim();
-    range = `${baseline}..${defaultRef}`;
+    await options.git(['merge-base', '--is-ancestor', baseline, defaultRef]);
   } catch {
-    // The baseline is not in the clone: every commit is given, and `core` judges what it can.
+    return [];
   }
   const out = await options.git([
     'log',
     `--format=%H${FIELD}%P${FIELD}%an${FIELD}%ae${FIELD}%ct${FIELD}%B${RECORD}`,
-    range,
+    `${baseline}..${defaultRef}`,
   ]);
   const get = githubGetter(
     options.fetch,
@@ -264,6 +266,13 @@ async function commitsAfter(
     options.commitCache?.set(repository, sha, read);
     facts.push(read);
   }
+  const subject = (await options.git(['log', '-1', '--format=%s', baseline])).trim();
+  facts.push({
+    id: baseline,
+    message: subject,
+    onDefaultBranch: true,
+    link: `https://github.com/${repository}/commit/${baseline}`,
+  });
   return facts;
 }
 

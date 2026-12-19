@@ -60,6 +60,44 @@ describe('the commit rule: which commits are judged', () => {
   });
 });
 
+describe('the commit rule: the baseline', () => {
+  it('judges nothing and reports one warning when the code does not list the baseline', () => {
+    const project = shop()
+      .commit({ id: 'ddddddd1', message: 'Old fix', paths: ['src/payments/old.ts'] })
+      .commit({ id: 'ddddddd2', message: 'New fix', paths: ['src/basket/new.ts'] })
+      .driftSince('eeeeeee1')
+      .build();
+
+    const snapshot = snapshotOf(project);
+
+    expect(driftOf(project)).toEqual({ payments: false, basket: false });
+    expect(snapshot.exemptCommits).toEqual([]);
+    expect(snapshot.problems.filter(({ code }) => code === 'drift-baseline-not-found')).toEqual([
+      {
+        code: 'drift-baseline-not-found',
+        severity: 'warning',
+        artifact: 'project',
+        message: expect.stringContaining('Baseline commit not found: eeeeeee1') as string,
+        link: 'https://github.com/acme/shop',
+      },
+    ]);
+  });
+});
+
+describe('the commit rule: exempt types of the drift file', () => {
+  it.each([
+    ['docs: describe refunds', ['docs'], false],
+    ['docs: describe refunds', undefined, true],
+    ['chore: bump dependencies', ['docs'], true],
+    ['chore: bump dependencies', undefined, false],
+  ])('judges "%s" with the exempt types %j: a finding is %s', (message, types, finding) => {
+    const builder = shop().commit({ message, paths: ['src/payments/a.ts'] });
+    if (types !== undefined) builder.exemptTypes(...types);
+
+    expect(driftOf(builder.build())).toEqual({ payments: finding, basket: false });
+  });
+});
+
 describe('the commit rule: exempt commits', () => {
   it('exempts a merge commit', () => {
     const project = shop()

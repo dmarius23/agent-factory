@@ -55,6 +55,16 @@ describe('agent-factory check and drift findings', () => {
     );
   });
 
+  it('lists no approved Spec without an Area while drift is not set up', () => {
+    const { printed } = check(
+      inventProject()
+        .driftNotSetUp()
+        .feature('payments', { spec: 'approved', area: null, tickets: [{}] }),
+    );
+
+    expect(printed.join('\n')).not.toContain('has no Area');
+  });
+
   it('lists the files that no Feature owns', () => {
     const { printed } = check(
       shop().files('src/payments/pay.ts', 'src/misc/a.ts', 'src/misc/b.ts'),

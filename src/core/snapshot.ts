@@ -5,6 +5,7 @@ import type { CoverageProblem, ProjectCoverage } from './coverage-types.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
 import type { FailureReason, SourceName } from './facts.js';
 import type { FeatureStatusProblem } from './feature-status.js';
+import type { DriftBaselineProblem } from './drift.js';
 import type { UnownedCode, UnownedCodeProblem } from './unowned-code.js';
 import type { SameIdProblem } from './same-id.js';
 import type { TicketStatusProblem } from './ticket-status.js';
@@ -181,6 +182,7 @@ export type ProjectProblem =
   | ExtractionProblem
   | CoverageProblem
   | UnownedCodeProblem
+  | DriftBaselineProblem
   | AcceptedCommitProblem;
 
 /**

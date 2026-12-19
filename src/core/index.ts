@@ -2,8 +2,10 @@ export type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approva
 export { buildProjectSnapshot } from './build-project-snapshot.js';
 export type { ProjectSnapshotInput } from './build-project-snapshot.js';
 export type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
+export { commitIdMatches, commitIdOf } from './accepted-commits.js';
 export type { AcceptedCommit, AcceptedCommitProblem } from './accepted-commits.js';
-export type { DriftFinding } from './drift.js';
+export type { SpecWithoutAreaFinding } from './drift-spec.js';
+export type { DriftBaselineProblem, DriftFinding } from './drift.js';
 export type { UnownedCode, UnownedCodeProblem } from './unowned-code.js';
 export { driftSettingsOf } from './drift-settings.js';
 export type { DriftSettings } from './drift-settings.js';

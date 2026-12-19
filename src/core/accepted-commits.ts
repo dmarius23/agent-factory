@@ -129,3 +129,7 @@ export function acceptanceFor(
 /** The ID of a commit: its own, or the last part of its link. */
 export const commitIdOf = (commit: CommitFacts): string =>
   commit.id ?? commit.link.split('/').pop() ?? commit.link;
+
+/** Whether a commit ID is the one written: the same in full, or the written one is a prefix of at least 7 characters. */
+export const commitIdMatches = (id: string, written: string): boolean =>
+  id === written || (written.length >= 7 && id.startsWith(written));

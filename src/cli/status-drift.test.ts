@@ -81,6 +81,24 @@ describe('agent-factory status, the count of drifted Features and a project with
     expect(printed.join('\n')).not.toContain('[Drift]');
   });
 
+  it('shows no mark for an approved Spec without an Area while drift is not set up', () => {
+    const printed: string[] = [];
+    run(
+      ['status', '--sample'],
+      { print: (line) => printed.push(line), printError: () => undefined },
+      {
+        sample: inventProject()
+          .driftNotSetUp()
+          .feature('payments', { spec: 'approved', area: null, tickets: [{}] })
+          .build(),
+        now,
+      },
+    );
+
+    expect(printed.join('\n')).not.toContain('[Drift]');
+    expect(printed.join('\n')).not.toContain('Drift:');
+  });
+
   it('carries the setup state and the count in the JSON of the project', () => {
     const json = JSON.parse(
       printedBy(

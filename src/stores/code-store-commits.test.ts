@@ -151,7 +151,7 @@ const link = (id: string) => `https://github.com/acme/shop/commit/${id}`;
 const ana = { name: 'Ana Pop', account: 'ana@example.com' };
 
 describe('the commits of the default branch after the baseline', () => {
-  it('are the commits after the baseline, the newest first, and not the baseline itself', async () => {
+  it('are the commits after the baseline, the newest first, and then the baseline itself, with no paths', async () => {
     const { commits } = await codeOf();
     expect(commits.map(({ id }) => id)).toEqual([
       ID.accept,
@@ -159,7 +159,14 @@ describe('the commits of the default branch after the baseline', () => {
       ID.merge,
       ID.roundRefunds,
       ID.form,
+      ID.setUp,
     ]);
+    expect(commits.at(-1)).toEqual({
+      id: ID.setUp,
+      message: 'chore: set up the shop',
+      onDefaultBranch: true,
+      link: link(ID.setUp),
+    });
   });
 
   it('carry the ID, message, author, date, link and the paths they touch', async () => {
@@ -195,10 +202,11 @@ describe('the commits of the default branch after the baseline', () => {
         ID.form.slice(0, 7),
         { title: 'payments.T1 Add the payment form', branch: 'ana/payments.T1-form' },
       ],
+      [ID.setUp.slice(0, 7), undefined],
     ]);
   });
 
-  it('give every commit when the baseline is not in the clone', async () => {
+  it('give no commit of the default branch when the baseline is not in the clone', async () => {
     const { commits } = await codeOf(
       me,
       {},
@@ -207,7 +215,7 @@ describe('the commits of the default branch after the baseline', () => {
         drift: { ...drift, since: 'abcdef1' },
       },
     );
-    expect(commits.map(({ id }) => id)).toHaveLength(6);
+    expect(commits).toEqual([]);
   });
 
   it('give the baseline as the Project configuration names it', async () => {
@@ -321,6 +329,7 @@ describe('the cache of commits', () => {
       ID.merge,
       ID.roundRefunds,
       ID.form,
+      ID.setUp,
     ]);
   });
 
@@ -350,7 +359,16 @@ describe('the checkout of the person', () => {
     const { read, commands } = source(me);
     await read(configuration);
     expect(new Set(commands.map(([verb]) => verb))).toEqual(
-      new Set(['fetch', 'rev-parse', 'log', 'for-each-ref', 'diff-tree', 'ls-tree', 'show']),
+      new Set([
+        'fetch',
+        'rev-parse',
+        'merge-base',
+        'log',
+        'for-each-ref',
+        'diff-tree',
+        'ls-tree',
+        'show',
+      ]),
     );
   });
 });

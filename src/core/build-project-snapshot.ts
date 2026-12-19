@@ -2,6 +2,7 @@ import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
 import { checkCoverage, inventoryParser } from './coverage.js';
 import { driftFindings, DRIFT } from './drift.js';
+import { driftSettingsOf } from './drift-settings.js';
 import { approvedSpecs, specsWithoutArea, withDriftOwner } from './drift-spec.js';
 import type { DriftResult } from './drift.js';
 import type { AcceptedCommit } from './accepted-commits.js';
@@ -122,13 +123,21 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
 
   // Drift: only Specs that were approved have an Area to drift from.
   const approved = approvedSpecs(facts.specStore.specs, facts.approvals.features);
-  const drift = driftFindings(
-    approved,
-    facts.code,
-    new Set(ticketsRead.map(({ id }) => id)),
-    accepted.byCommit,
-  );
-  const driftFindingsOf = [...drift.findings, ...specsWithoutArea(approved)];
+  // A project without a drift file runs no rule: no finding, no mark.
+  const settings = driftSettingsOf(input.configuration);
+  const drift: DriftResult = settings.setUp
+    ? driftFindings(
+        approved,
+        facts.code,
+        new Set(ticketsRead.map(({ id }) => id)),
+        accepted.byCommit,
+        { exemptTypes: settings.exemptTypes, repository: input.configuration.code?.repository },
+      )
+    : { findings: [], exempt: [], accepted: [], problems: [] };
+  const driftFindingsOf = [
+    ...drift.findings,
+    ...(settings.setUp ? specsWithoutArea(approved) : []),
+  ];
   const drifted = new Set(driftFindingsOf.map(({ feature }) => feature));
 
   // Working out the facts of each Feature.
@@ -190,6 +199,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     ...dependencyFacts.problems,
     ...coverage.problems,
     ...unowned.problems,
+    ...drift.problems,
   );
   const live = features.filter((feature) => feature.status !== 'dropped');
   return {

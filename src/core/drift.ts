@@ -1,9 +1,9 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { ArtifactKind } from '../conventions/index.js';
 import type { CodeFacts, CommitFacts, SpecFacts } from './facts.js';
-import { acceptanceFor, commitIdOf } from './accepted-commits.js';
+import { acceptanceFor, commitIdMatches, commitIdOf } from './accepted-commits.js';
 import type { Acceptance, AcceptedCommit } from './accepted-commits.js';
-import type { ExemptCommit, Finding } from './snapshot.js';
+import type { ExemptCommit, Finding, RuleProblem } from './snapshot.js';
 
 /** The `by` of the findings of drift: the feature of the extension that finds them. */
 export const DRIFT = 'drift';
@@ -28,15 +28,25 @@ export interface DriftFinding {
   clear: string;
 }
 
-/** The Conventional Commits types that need no Ticket. */
-const EXEMPT_TYPES: readonly string[] = ['chore', 'ci', 'build', 'style'];
-
 /** What the commit rule found: the findings on the Features and the commits it exempted. */
 export interface DriftResult {
   findings: ({ feature: string } & Finding)[];
   exempt: ExemptCommit[];
   /** The commits that the accepted-commits file cleared, on the Feature they were cleared for. */
   accepted: ({ feature: string } & AcceptedCommit)[];
+  /** One warning when the code does not list the baseline: no commit is judged then. */
+  problems: DriftBaselineProblem[];
+}
+
+/** The baseline of drift is not among the commits of the code. Its artifact is `project`. */
+export type DriftBaselineProblem = RuleProblem<'drift-baseline-not-found'>;
+
+/** What the commit rule is told besides the commits. */
+export interface DriftOptions {
+  /** The Conventional Commits types that need no Ticket, from the drift file. */
+  exemptTypes: readonly string[];
+  /** The repository the warning about the baseline points to. Without it, the warning has no link. */
+  repository?: string | undefined;
 }
 
 /**
@@ -45,27 +55,39 @@ export interface DriftResult {
  * for each Feature whose Area it touches, it has to cite a Ticket of that Feature, in its message
  * or in the title or branch name of the pull request that produced it. A Ticket that does not
  * exist is no citation; one closed as wontfix is. `commits` are those of the code, the newest
- * first, and `ticketIds` the Ticket IDs the Tracker has. Nothing is stored: the findings are
+ * first, and `ticketIds` the Ticket IDs the Tracker has. When the code gives a baseline and does
+ * not list it, no commit is judged and one warning says so. Nothing is stored: the findings are
  * worked out again on every call.
  */
 export function driftFindings(
   specs: readonly SpecFacts[],
   code: Pick<CodeFacts, 'commits' | 'driftSince'>,
   ticketIds: ReadonlySet<string>,
-  accepted: ReadonlyMap<string, Acceptance> = new Map(),
+  accepted: ReadonlyMap<string, Acceptance>,
+  options: DriftOptions,
 ): DriftResult {
   const areas = areasOf(specs);
-  const result: DriftResult = { findings: [], exempt: [], accepted: [] };
-  for (const commit of judged(code)) {
+  const result: DriftResult = { findings: [], exempt: [], accepted: [], problems: [] };
+  const commits = judged(code);
+  if (commits === undefined) {
+    result.problems.push({
+      code: 'drift-baseline-not-found',
+      severity: 'warning',
+      artifact: 'project',
+      message: `Baseline commit not found: ${code.driftSince ?? ''} is none of the commits of the default branch, so no commit is judged. Fetch the default branch, or set "drift-since" in docs/agents/drift.md to a commit of the default branch.`,
+      link: options.repository === undefined ? '' : `https://github.com/${options.repository}`,
+    });
+    return result;
+  }
+  for (const commit of commits) {
     const { paths } = commit;
     if (!commit.onDefaultBranch || paths === undefined) continue;
-    const id = idOf(commit);
+    const id = commitIdOf(commit);
     const exempt = (reason: ExemptCommit['reason']): void => {
       result.exempt.push({
         commit: id,
         message: commit.message,
-        ...(commit.author === undefined ? {} : { author: commit.author.name }),
-        ...(commit.date === undefined ? {} : { date: commit.date }),
+        ...authorAndDate(commit),
         reason,
         link: commit.link,
       });
@@ -74,7 +96,7 @@ export function driftFindings(
       exempt('merge');
       continue;
     }
-    if (EXEMPT_TYPES.includes(typeOf(commit.message))) {
+    if (options.exemptTypes.includes(typeOf(commit.message))) {
       exempt('type');
       continue;
     }
@@ -95,8 +117,7 @@ export function driftFindings(
           feature,
           commit: id,
           message: commit.message,
-          ...(commit.author === undefined ? {} : { author: commit.author.name }),
-          ...(commit.date === undefined ? {} : { date: commit.date }),
+          ...authorAndDate(commit),
           ...acceptance,
           link: commit.link,
         });
@@ -105,8 +126,7 @@ export function driftFindings(
       const content: DriftFinding = {
         commit: id,
         message: commit.message,
-        ...(commit.author === undefined ? {} : { author: commit.author.name }),
-        ...(commit.date === undefined ? {} : { date: commit.date }),
+        ...authorAndDate(commit),
         files,
         link: commit.link,
         clear: `Add one line to the accepted-commits file: "${id} ${feature}.T<n>" to say which Ticket of ${feature} the commit belongs to, or "${id} none: <reason>" to say that it needs none.`,
@@ -117,16 +137,25 @@ export function driftFindings(
   return result;
 }
 
-const idOf = commitIdOf;
+/** The author name and date of a commit, each left out when the code does not say. */
+function authorAndDate(commit: CommitFacts): { author?: string; date?: string } {
+  return {
+    ...(commit.author === undefined ? {} : { author: commit.author.name }),
+    ...(commit.date === undefined ? {} : { date: commit.date }),
+  };
+}
 
-/** The commits after the baseline: those listed before it, as the newest come first. Every commit without a baseline, or when the code does not list it. */
-function judged({ commits, driftSince }: Pick<CodeFacts, 'commits' | 'driftSince'>): CommitFacts[] {
+/**
+ * The commits after the baseline: those listed before it, as the newest come first. Every commit
+ * without a baseline. Nothing, not even an empty list, when the code does not list the baseline.
+ */
+function judged({
+  commits,
+  driftSince,
+}: Pick<CodeFacts, 'commits' | 'driftSince'>): CommitFacts[] | undefined {
   if (driftSince === undefined) return [...commits];
-  const at = commits.findIndex((commit) => {
-    const id = idOf(commit);
-    return id === driftSince || (driftSince.length >= 7 && id.startsWith(driftSince));
-  });
-  return at < 0 ? [...commits] : commits.slice(0, at);
+  const at = commits.findIndex((commit) => commitIdMatches(commitIdOf(commit), driftSince));
+  return at < 0 ? undefined : commits.slice(0, at);
 }
 
 /** The Conventional Commits type at the start of the message, in lower case. Empty when there is none. */
@@ -151,14 +180,19 @@ function citedFeatures(commit: CommitFacts, ticketIds: ReadonlySet<string>): Set
   return features;
 }
 
+/** The path patterns of the `Area:` lines of a Spec text, in the order they are written. */
+export function areaPatternsOf(text: string): string[] {
+  return parseArtifact(text, 'spec').lines.flatMap((line) =>
+    line.kind === 'area' ? line.patterns.map(({ value }) => value) : [],
+  );
+}
+
 /** The Area of each Feature that has a Spec with an `Area:` line, as one matcher per pattern. */
 export function areasOf(specs: readonly SpecFacts[]): Map<string, ((path: string) => boolean)[]> {
   const areas = new Map<string, ((path: string) => boolean)[]>();
   for (const spec of specs) {
     if (areas.has(spec.feature)) continue;
-    const patterns = parseArtifact(spec.text, 'spec').lines.flatMap((line) =>
-      line.kind === 'area' ? line.patterns.map(({ value }) => value) : [],
-    );
+    const patterns = areaPatternsOf(spec.text);
     if (patterns.length > 0) areas.set(spec.feature, patterns.map(matcherOf));
   }
   return areas;

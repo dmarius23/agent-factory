@@ -1,6 +1,5 @@
-import { parseArtifact } from '../conventions/index.js';
 import type { FeatureApprovalFacts, PersonFacts, SpecFacts } from './facts.js';
-import { DRIFT } from './drift.js';
+import { DRIFT, areaPatternsOf } from './drift.js';
 import type { Actor, NextActor } from './who-acts-next.js';
 import type { Finding } from './snapshot.js';
 
@@ -36,10 +35,7 @@ export function specsWithoutArea(
   return approved.flatMap((spec) => {
     if (seen.has(spec.feature)) return [];
     seen.add(spec.feature);
-    const hasArea = parseArtifact(spec.text, 'spec').lines.some(
-      (line) => line.kind === 'area' && line.patterns.length > 0,
-    );
-    if (hasArea) return [];
+    if (areaPatternsOf(spec.text).length > 0) return [];
     const content: SpecWithoutAreaFinding = {
       kind: 'spec-without-area',
       spec: spec.link,

@@ -1,4 +1,9 @@
-import { buildProjectSnapshot, driftSettingsOf } from '../core/index.js';
+import {
+  buildProjectSnapshot,
+  commitIdMatches,
+  commitIdOf,
+  driftSettingsOf,
+} from '../core/index.js';
 import type {
   AcceptedCommit,
   CommitFacts,
@@ -6,6 +11,7 @@ import type {
   ExemptCommit,
   ProjectSnapshot,
   Sources,
+  SpecWithoutAreaFinding,
   UnownedCode,
 } from '../core/index.js';
 import type { ProjectRead } from './read-project.js';
@@ -88,7 +94,7 @@ export function snapshotWithDrift(
         code: {
           ...code,
           commits: code.commits.map((commit) =>
-            judged.ids.has(idOf(commit))
+            judged.ids.has(commitIdOf(commit))
               ? { ...commit, onDefaultBranch: true }
               : withoutPaths(commit),
           ),
@@ -104,8 +110,6 @@ export function snapshotWithDrift(
 function withoutPaths({ paths: _paths, ...commit }: CommitFacts): CommitFacts {
   return commit;
 }
-
-const idOf = (commit: CommitFacts): string => commit.id ?? commit.link.split('/').pop() ?? '';
 
 /**
  * The IDs of the commits after `from`, up to `to`, or an error line. The baseline of the drift file
@@ -123,12 +127,12 @@ function commitsOfRange(
       error: `"${range}" is not a range of commits. Write the range as <from>..<to>, or <from>.. to go up to the newest commit.`,
     };
   }
-  const names = (id: string, written: string): boolean =>
-    id === written || (written.length >= 7 && id.startsWith(written));
   const position = (written: string): number =>
-    commits.findIndex((commit) => names(idOf(commit), written));
+    commits.findIndex((commit) => commitIdMatches(commitIdOf(commit), written));
   const first =
-    position(from) < 0 && baseline !== '' && (names(baseline, from) || names(from, baseline))
+    position(from) < 0 &&
+    baseline !== '' &&
+    (commitIdMatches(baseline, from) || commitIdMatches(from, baseline))
       ? commits.length
       : position(from);
   const last = to === '' ? 0 : position(to);
@@ -143,7 +147,22 @@ function commitsOfRange(
       error: `The range ${range} is the wrong way round: ${from} is newer than ${to}. Write the older commit first.`,
     };
   }
-  return { ids: new Set(commits.slice(last, first).map(idOf)) };
+  return { ids: new Set(commits.slice(last, first).map(commitIdOf)) };
+}
+
+/** Whether the content of a drift finding is that of an approved Spec without an Area. */
+function isSpecWithoutArea(content: unknown): content is SpecWithoutAreaFinding {
+  return (
+    typeof content === 'object' &&
+    content !== null &&
+    'kind' in content &&
+    content.kind === 'spec-without-area'
+  );
+}
+
+/** Whether the content of a drift finding is that of a commit that cites no Ticket. */
+function isCommitWithoutTicket(content: unknown): content is DriftFinding {
+  return typeof content === 'object' && content !== null && 'commit' in content;
 }
 
 /** What the drift rules found in a snapshot. */
@@ -151,22 +170,13 @@ function viewOf(snapshot: ProjectSnapshot): DriftView {
   const findings = snapshot.features.flatMap((feature) =>
     (feature.findings ?? []).flatMap((finding): ListedFinding[] => {
       if (finding.by !== 'drift') return [];
-      const content = finding.content as { kind?: string };
-      return content.kind === 'spec-without-area'
-        ? [
-            {
-              feature: feature.name,
-              ...(finding.content as { spec: string; clear: string }),
-              kind: 'spec-without-area',
-            },
-          ]
-        : [
-            {
-              feature: feature.name,
-              kind: 'commit-without-ticket',
-              ...(finding.content as DriftFinding),
-            },
-          ];
+      const { content } = finding;
+      if (isSpecWithoutArea(content)) {
+        return [{ feature: feature.name, ...content }];
+      }
+      return isCommitWithoutTicket(content)
+        ? [{ feature: feature.name, kind: 'commit-without-ticket', ...content }]
+        : [];
     }),
   );
   return {

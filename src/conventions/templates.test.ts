@@ -335,6 +335,8 @@ describe('the template of the drift file', () => {
       ignoredPaths: [
         'docs/**',
         'docs/agents/**',
+        '.agents/**',
+        '.claude/**',
         '.github/**',
         'package.json',
         'package-lock.json',

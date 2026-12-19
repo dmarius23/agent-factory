@@ -5,7 +5,7 @@ import { actsNextLines } from './acts-next-lines.js';
 import { coverageLines, projectCoverageLines } from './coverage-lines.js';
 import { approvalLines } from './approval-lines.js';
 import { DRIFT_NOT_SET_UP, snapshotWithDrift } from './drift-view.js';
-import type { DriftView, SnapshotWithDrift } from './drift-view.js';
+import type { DriftView } from './drift-view.js';
 import { widest } from './column-width.js';
 import { freshnessLines } from './freshness-lines.js';
 import { questionLines } from './question-lines.js';
@@ -99,7 +99,12 @@ export function run(
   }
   projectRead.warnings.forEach(output.printError);
   if (!json) freshnessLines(projectRead.freshness ?? []).forEach(output.printError);
-  const { snapshot, drift } = snapshotWithDrift(projectRead, now) as SnapshotWithDrift;
+  const withDrift = snapshotWithDrift(projectRead, now);
+  if ('error' in withDrift) {
+    output.printError(withDrift.error);
+    return 2;
+  }
+  const { snapshot, drift } = withDrift;
   const everyFeature = [...snapshot.features, ...snapshot.droppedFeatures];
   const feature = everyFeature.find((candidate) => candidate.name === featureName);
   if (featureName !== undefined && feature === undefined) {

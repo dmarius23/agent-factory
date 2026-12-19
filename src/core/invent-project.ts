@@ -137,6 +137,8 @@ export interface ProjectBuilder {
   commit: (commit: InventedCommit) => ProjectBuilder;
   /** Sets the baseline of drift to the commit with the given ID, in full or by its first seven characters. */
   driftSince: (commit: string) => ProjectBuilder;
+  /** Sets the exempt commit types of the drift file, in place of the defaults. */
+  exemptTypes: (...types: string[]) => ProjectBuilder;
   /** Gives the code the text of the accepted-commits file, as it stands on the default branch. */
   acceptedCommits: (text: string) => ProjectBuilder;
   /** Leaves the drift file out of the Project configuration, so that drift is not set up. */
@@ -171,6 +173,7 @@ export function inventProject(): ProjectBuilder {
   const commits: InventedCommit[] = [];
   let driftSince: string | undefined;
   let driftSetUp = true;
+  let exemptTypes: string[] = [...DEFAULT_EXEMPT_COMMIT_TYPES];
   let files: string[] | undefined;
   let acceptedCommits: string | undefined;
   const builder: ProjectBuilder = {
@@ -184,6 +187,10 @@ export function inventProject(): ProjectBuilder {
     },
     driftSince: (commit) => {
       driftSince = commit;
+      return builder;
+    },
+    exemptTypes: (...types) => {
+      exemptTypes = types;
       return builder;
     },
     acceptedCommits: (text) => {
@@ -231,7 +238,7 @@ export function inventProject(): ProjectBuilder {
       if (driftSetUp) {
         configuration.drift = {
           since: driftSince ?? '',
-          exemptTypes: [...DEFAULT_EXEMPT_COMMIT_TYPES],
+          exemptTypes,
           ignoredPaths: [],
           acceptedCommitsFile: DEFAULT_ACCEPTED_COMMITS_FILE,
         };
