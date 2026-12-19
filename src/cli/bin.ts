@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { registerJiraSource } from '../stores/index.js';
+import { registerConfluenceSource, registerJiraSource } from '../stores/index.js';
 import { runAsync } from './run-async.js';
 import { createSourceRegistry } from './source-registry.js';
 
@@ -16,6 +16,7 @@ function readFile(path: string): string | undefined {
 
 const sources = createSourceRegistry();
 registerJiraSource(sources, { fetch, environment: process.env });
+registerConfluenceSource(sources, { fetch, environment: process.env });
 
 process.exitCode = await runAsync(
   process.argv.slice(2),

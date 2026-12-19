@@ -1,5 +1,7 @@
 export { atlassianCredentials } from './atlassian-credentials.js';
 export type { AtlassianCredentials } from './atlassian-credentials.js';
+export { createConfluenceSource, registerConfluenceSource } from './confluence-store.js';
+export type { ConfluenceStoreOptions } from './confluence-store.js';
 export { createJiraSource, registerJiraSource } from './jira-store.js';
 export type { JiraStoreOptions } from './jira-store.js';
 export { cleanRecording, recordingFetch, replayFetch } from './recording.js';

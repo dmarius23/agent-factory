@@ -41,7 +41,7 @@ export interface Recording {
   exchanges: Exchange[];
 }
 
-const GATEWAY_PREFIX = /^\/ex\/jira\/[^/]+/;
+const GATEWAY_PREFIX = /^\/ex\/(?:jira|confluence)\/[^/]+/;
 
 /** The path of an address with its query, and without the gateway prefix of Atlassian. */
 function pathOf(url: string): string {
@@ -103,7 +103,7 @@ export function recordingFetch(real: HttpFetch): { fetch: HttpFetch; exchanges: 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 const ACCOUNT_ID = /\b\d{5,6}:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g;
 const TOKEN = /\b(?:ATATT|ATCTT|ghp_|gho_|github_pat_)[A-Za-z0-9_\-=+/]+/g;
-const CLOUD_ID = /(\/ex\/jira\/)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+const CLOUD_ID = /(\/ex\/(?:jira|confluence)\/)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 const DROPPED_KEYS = new Set(['avatarUrls']);
 
 /**

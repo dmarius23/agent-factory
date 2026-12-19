@@ -1,0 +1,276 @@
+{
+  "_recording": {
+    "source": "Confluence Cloud REST v2 (https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/), pages under the Features page and the Requirements page of the space AgentFacto, plus GET /wiki/rest/api/user of the REST v1 for a name",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project (Confluence space AgentFacto: Features page 692322305, Requirements page 692355073). To replace it by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the space with the Confluence store and your own credentials, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/692322305/children?limit=2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "id": "693075970",
+              "status": "current",
+              "title": "AF-22 Stores",
+              "spaceId": "98306",
+              "childPosition": 1
+            },
+            {
+              "id": "693075971",
+              "status": "current",
+              "title": "Core: the rules of the factory",
+              "spaceId": "98306",
+              "childPosition": 1
+            }
+          ],
+          "_links": {
+            "next": "/wiki/api/v2/pages/692322305/children?limit=2&cursor=eyJpZCI6IjY5MzA3NTk3MSJ9",
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/692322305/children?limit=2&cursor=eyJpZCI6IjY5MzA3NTk3MSJ9"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "id": "693075972",
+              "status": "current",
+              "title": "AF-20 Conventions",
+              "spaceId": "98306",
+              "childPosition": 1
+            },
+            {
+              "id": "693075973",
+              "status": "current",
+              "title": "Notes on writing Features",
+              "spaceId": "98306",
+              "childPosition": 1
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075970?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "693075970",
+          "status": "current",
+          "title": "AF-22 Stores",
+          "spaceId": "98306",
+          "parentId": "692322305",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-01T08:00:00.000Z",
+          "version": {
+            "number": 4,
+            "message": "Add the Feature row",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-10T09:14:22.318Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"table\",\"attrs\":{\"isNumberColumnEnabled\":false,\"layout\":\"default\"},\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"stores\",\"marks\":[{\"type\":\"code\"}]}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Epic\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"AF-22\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://example.atlassian.net/browse/AF-22\"}}]}]}]}]}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"Problem statement\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Teams keep their Tickets in Jira and their Specs in Confluence.\"}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"User stories\"}]},{\"type\":\"heading\",\"attrs\":{\"level\":3},\"content\":[{\"type\":\"text\",\"text\":\"Reading Specs\"}]},{\"type\":\"orderedList\",\"attrs\":{\"order\":1},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S21: As a product owner, I want the Spec of each Feature to be found.\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Traces to: REQ-7\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S22: As a product owner, I want to see the current version of a Spec.\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Traces to: REQ-8\"}]}]}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"Diagrams\"}]},{\"type\":\"codeBlock\",\"attrs\":{\"language\":\"mermaid\"},\"content\":[{\"type\":\"text\",\"text\":\"flowchart LR\\n  C[Confluence] --> X[Facts]\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/AgentFacto/pages/693075970/AF-22+Stores",
+            "editui": "/pages/resumedraft.action?draftId=693075970",
+            "tinyui": "/x/AbCdEf"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075971?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "693075971",
+          "status": "current",
+          "title": "Core: the rules of the factory",
+          "spaceId": "98306",
+          "parentId": "692322305",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-01T08:00:00.000Z",
+          "version": {
+            "number": 2,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-08T16:02:05.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"table\",\"attrs\":{\"isNumberColumnEnabled\":false,\"layout\":\"default\"},\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"core\",\"marks\":[{\"type\":\"code\"}]}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Epic\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"AF-21\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://example.atlassian.net/browse/AF-21\"}}]}]}]}]}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"User stories\"}]},{\"type\":\"orderedList\",\"attrs\":{\"order\":1},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S1: As a developer, I want the Feature status worked out.\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Traces to: REQ-2\"}]}]},{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S2: As a developer, I want links checked.\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Traces to: legacy:GET /invoices\"}]}]}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/AgentFacto/pages/693075971/Core+the+rules+of+the+factory",
+            "editui": "/pages/resumedraft.action?draftId=693075971",
+            "tinyui": "/x/AbCdEf"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075972?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "693075972",
+          "status": "current",
+          "title": "AF-20 Conventions",
+          "spaceId": "98306",
+          "parentId": "692322305",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-01T08:00:00.000Z",
+          "version": {
+            "number": 7,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-05T11:30:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Feature: conventions\"}]},{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":[{\"type\":\"text\",\"text\":\"User stories\"}]},{\"type\":\"orderedList\",\"attrs\":{\"order\":1},\"content\":[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"S1: As a developer, I want IDs and lines read.\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Traces to: REQ-1\"}]}]}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/AgentFacto/pages/693075972/AF-20+Conventions",
+            "editui": "/pages/resumedraft.action?draftId=693075972",
+            "tinyui": "/x/AbCdEf"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075973?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "693075973",
+          "status": "current",
+          "title": "Notes on writing Features",
+          "spaceId": "98306",
+          "parentId": "692322305",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-01T08:00:00.000Z",
+          "version": {
+            "number": 1,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-02T10:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Notes on how Features are written. This page belongs to no Feature.\"}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/AgentFacto/pages/693075973/Notes+on+writing+Features",
+            "editui": "/pages/resumedraft.action?draftId=693075973",
+            "tinyui": "/x/AbCdEf"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/692355073?body-format=atlas_doc_format"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "692355073",
+          "status": "current",
+          "title": "Requirements",
+          "spaceId": "98306",
+          "parentId": "692322305",
+          "parentType": "page",
+          "authorId": "account-1",
+          "ownerId": "account-1",
+          "createdAt": "2026-12-01T08:00:00.000Z",
+          "version": {
+            "number": 3,
+            "message": "",
+            "minorEdit": false,
+            "authorId": "account-1",
+            "createdAt": "2026-12-03T12:00:00.000Z"
+          },
+          "body": {
+            "atlas_doc_format": {
+              "representation": "atlas_doc_format",
+              "value": "{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"heading\",\"attrs\":{\"level\":1},\"content\":[{\"type\":\"text\",\"text\":\"Requirements\"}]},{\"type\":\"table\",\"attrs\":{\"isNumberColumnEnabled\":false,\"layout\":\"default\"},\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"ID\"}]}]},{\"type\":\"tableHeader\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Requirement\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"REQ-1\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"The tool reads IDs and linking lines.\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"REQ-2\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"The tool works out the Feature status.\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"REQ-7\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"The tool finds the Spec of each Feature.\"}]}]}]},{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"REQ-8\"}]}]},{\"type\":\"tableCell\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"The tool shows the version of a Spec.\"}]}]}]}]}]}"
+            }
+          },
+          "_links": {
+            "webui": "/spaces/AgentFacto/pages/692355073/Requirements",
+            "editui": "/pages/resumedraft.action?draftId=692355073",
+            "tinyui": "/x/AbCdEf"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/rest/api/user?accountId=account-1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "type": "known",
+          "accountId": "account-1",
+          "accountType": "atlassian",
+          "displayName": "Ana Pop",
+          "publicName": "Ana Pop"
+        }
+      }
+    }
+  ]
+}
