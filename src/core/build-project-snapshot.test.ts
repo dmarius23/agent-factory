@@ -173,6 +173,7 @@ describe('building the project snapshot only computes', () => {
           ticketsTotal: 0,
           userStories: [],
           blocked: false,
+          drift: false,
           dependenciesUnknown: [],
           openQuestions: 0,
           waitsFor: [],

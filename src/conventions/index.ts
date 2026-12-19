@@ -43,6 +43,7 @@ export type {
   RegisteredLine,
   RegisteredTarget,
   RequirementId,
+  AreaLine,
   SourceLine,
   SourceRepository,
   TicketId,

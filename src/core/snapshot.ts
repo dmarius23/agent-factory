@@ -115,6 +115,11 @@ export interface Feature extends FeatureDependencies {
    * Left out while there are none.
    */
   findings?: Finding[];
+  /**
+   * Whether the Feature has a drift finding: a commit touched its Area without citing a Ticket of
+   * it. A mark beside the Feature status, which it does not change, like Blocked.
+   */
+  drift: boolean;
   link: string;
 }
 

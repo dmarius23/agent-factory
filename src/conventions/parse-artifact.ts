@@ -1,3 +1,4 @@
+import { AREA, readAreaRows } from './area-line.js';
 import { ARTIFACT_KINDS } from './artifact-kinds.js';
 import { readCitedTicketIds } from './cited-ticket-ids.js';
 import { DEPENDS_ON } from './depends-on.js';
@@ -27,7 +28,7 @@ type Reader = (text: ArtifactText) => ArtifactFindings;
 /** What reads the IDs of each kind of artifact. Its lines are read apart, for every kind. */
 const READERS: Record<ArtifactKind, readonly Reader[]> = {
   'feature-record': [readFeatureRecord, readUserStoryReferences],
-  spec: [readUserStories, readUserStoryReferences, readSourceRows],
+  spec: [readUserStories, readUserStoryReferences, readSourceRows, readAreaRows],
   ticket: [readTicket, readUserStoryReferences],
   question: [readQuestion, readUserStoryReferences],
   'requirements-list': [readRequirements, readUserStoryReferences],
@@ -42,6 +43,7 @@ const OWN_LINE_FORMS: readonly LineForm[] = [
   TRACES_TO,
   DEPENDS_ON,
   SOURCE,
+  AREA,
   EVIDENCE,
   OPEN,
   DECIDED_BY,

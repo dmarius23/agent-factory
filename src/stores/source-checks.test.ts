@@ -115,6 +115,14 @@ const SOURCES: [string, () => Promise<Partial<Omit<Sources, 'unreadable'>>>][] =
         .feature('returns', { dependsOn: ['payments@shipped'], dropped: true })
         .build().sources,
   ],
+  [
+    'an invented project of core with commits that touch paths',
+    async () =>
+      inventProject()
+        .feature('payments', { spec: 'approved', area: 'src/payments/**' })
+        .commit({ message: 'Fix rounding', paths: ['src/payments/fees.ts'] })
+        .build().sources,
+  ],
 ];
 
 describe.each(SOURCES)('every source passes the shared checks: %s', (_name, read) => {
@@ -219,6 +227,47 @@ describe('the shared checks', () => {
     ['a Spec without a Source line that gives no origin', spec('# Payments\n')],
   ])('accepts %s', (_what, right) => {
     expect(checkSourceFacts({ specStore: { specs: [right] } })).toEqual([]);
+  });
+});
+
+describe('the shared checks of the commits of the code', () => {
+  const commit = (fields: Record<string, unknown>) => ({
+    message: 'Fix rounding',
+    onDefaultBranch: true,
+    link: 'https://x.example/commit/2f00d00',
+    ...fields,
+  });
+  const code = (fields: Record<string, unknown>) => ({
+    unmergedBranches: [],
+    openPullRequests: [],
+    commits: [commit(fields) as never],
+  });
+
+  it.each([
+    [
+      'a path that is not relative to the root of the repository',
+      { paths: ['/src/payments/fees.ts'] },
+      'The commit "Fix rounding" touches "/src/payments/fees.ts", a path that is not relative to the root of the repository.',
+    ],
+    [
+      'a date that is not ISO 8601 in UTC',
+      { date: '10 Dec 2026' },
+      'The commit "Fix rounding" has a time that is not ISO 8601 in UTC: "10 Dec 2026".',
+    ],
+    ['an empty ID', { id: '' }, 'The commit "Fix rounding" has an ID that is empty.'],
+  ])('finds a commit with %s', (_name, fields, problem) => {
+    expect(checkSourceFacts({ code: code(fields) })).toEqual([problem]);
+  });
+
+  it('accepts a commit with an ID, an author, a date and relative paths', () => {
+    const fields = {
+      id: '2f00d00',
+      author: { name: 'Ion Radu', account: 'ionradu' },
+      date: '2026-12-10T08:00:00Z',
+      paths: ['src/payments/fees.ts'],
+    };
+
+    expect(checkSourceFacts({ code: code(fields) })).toEqual([]);
   });
 });
 

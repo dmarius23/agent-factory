@@ -139,7 +139,7 @@ function projectLines(snapshot: ProjectSnapshot): string[] {
  */
 function statusLines(features: readonly Feature[], width: number): string[] {
   return features.flatMap((feature) => [
-    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${openQuestionsNote(feature)}${feature.blocked ? ' [Blocked]' : ''}`,
+    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${openQuestionsNote(feature)}${feature.blocked ? ' [Blocked]' : ''}${feature.drift ? ' [Drift]' : ''}`,
     ...actsNextLines(feature),
     ...coverageLines(feature),
     ...dependencyLines(feature),

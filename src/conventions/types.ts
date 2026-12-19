@@ -209,6 +209,14 @@ export interface SourceLine {
   place: Place;
 }
 
+/** The `Area:` line of a Spec, or the Area row of its header table: the path patterns of the code its Feature owns. */
+export interface AreaLine {
+  kind: 'area';
+  /** The valid patterns, in the order they are written. An invalid one is a problem. */
+  patterns: { value: string; place: Place }[];
+  place: Place;
+}
+
 /** One row of the inventory table: a legacy entry point, as the table writes it. */
 export interface InventoryRow {
   kind: 'inventory-row';
@@ -231,6 +239,7 @@ export type ArtifactLine =
   | DependsOnLine
   | RegisteredLine
   | SourceLine
+  | AreaLine
   | EvidenceLine
   | QuestionLine
   | InventoryRow;

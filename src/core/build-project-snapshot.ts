@@ -1,6 +1,7 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
 import { checkCoverage, inventoryParser } from './coverage.js';
+import { driftFindings, DRIFT } from './drift.js';
 import { approvalsOf } from './approvals.js';
 import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
@@ -136,7 +137,11 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   const features = withFindings(featuresWorkedOut, [
     ...(input.findings ?? []),
     ...coverage.findings,
-  ]);
+    ...driftFindings(facts.specStore.specs, facts.code.commits, links.commits),
+  ]).map((feature) => ({
+    ...feature,
+    drift: feature.findings?.some(({ by }) => by === DRIFT) ?? false,
+  }));
 
   // Collecting the problems, and counting.
   problems.push(
@@ -261,6 +266,7 @@ function workOutFeature(
       // Without the Spec store, nobody can say whether the approved version is the current one.
       ...(sourceReadings.wasRead('spec-store') ? approvals : approvalsWithoutSpec),
       link: facts.link,
+      drift: false,
       ...noDependencies(),
       waitsFor: [],
     },
