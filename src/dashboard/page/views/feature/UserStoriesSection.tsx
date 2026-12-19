@@ -10,6 +10,14 @@ export function UserStoriesSection({ feature }: { feature: Feature }) {
         <li key={story.id} aria-label={story.id}>
           <strong>{story.id}</strong> {story.text}
           <p className="trace">Traces to: {traceOf(story)}</p>
+          {story.evidence !== undefined && (
+            <p className="evidence">Evidence: {story.evidence.join('; ')}</p>
+          )}
+          {questionLines(story, feature).map((line) => (
+            <p key={line.id} className="question-of-story">
+              {line.verb} <a href={line.link}>{line.id}</a> ({line.open ? 'open' : 'answered'})
+            </p>
+          ))}
           {story.tickets.length === 0 ? (
             <p className="no-ticket" role="note">
               No Ticket for this User story
@@ -37,4 +45,19 @@ export function UserStoriesSection({ feature }: { feature: Feature }) {
 function traceOf(story: SnapshotUserStory): string {
   const targets = [...story.requirements, ...story.legacyEntryPoints];
   return targets.length === 0 ? 'nothing' : targets.join(', ');
+}
+
+/** The Questions an extracted User story names: the one it waits for, and the one that settled it. */
+function questionLines(story: SnapshotUserStory, feature: Feature) {
+  const known = new Map(feature.questions.map((question) => [question.id, question]));
+  const lines = [
+    ...(story.openQuestions ?? []).map((id) => ({ verb: 'Waits for', id })),
+    ...(story.decidedBy ?? []).map((id) => ({ verb: 'Decided by', id })),
+  ];
+  return lines.map(({ verb, id }) => ({
+    verb,
+    id,
+    open: known.get(id)?.open ?? false,
+    link: known.get(id)?.link ?? feature.link,
+  }));
 }

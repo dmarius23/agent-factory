@@ -663,3 +663,64 @@ export function approvalAnswer(
     },
   });
 }
+
+const EXTRACTED_FROM =
+  'Extracted from legacy-billing@4f2a9c1 (src/Invoices, src/Jobs); docs/billing.md';
+
+/**
+ * An invented shop with an inventory of legacy entry points, for the views of the legacy coverage:
+ * `payments` has a gap (`GET /gap`), a covered entry point and a retired one; `customers` was
+ * written and has no entry point (Not applicable); `billing` was extracted and has none (Unknown),
+ * with a User story that waits for a Question and one that a Question settled. `GET /orphans`
+ * belongs to no Feature. With `provisional` nobody has confirmed the inventory.
+ */
+export function coverageSnapshot(provisional = false): ProjectSnapshot {
+  const builder = inventProject()
+    .requirements('REQ-1')
+    .feature('payments', {
+      title: 'Invoices and payments',
+      spec: 'approved',
+      userStories: [{ tracesTo: 'legacy:GET /invoices' }],
+    })
+    .feature('customers', {
+      title: 'Customer accounts',
+      spec: 'approved',
+      userStories: [{ tracesTo: 'REQ-1' }],
+    })
+    .feature('billing', {
+      title: 'Billing runs',
+      spec: 'approved',
+      source: EXTRACTED_FROM,
+      userStories: [
+        {
+          text: 'As a clerk, I want invoice numbers in sequence.',
+          evidence: 'src/Invoices/Numbering.cs; docs/billing.md#Numbering',
+          open: 'billing.Q1',
+        },
+        {
+          text: 'As a clerk, I want amounts rounded.',
+          evidence: 'src/Invoices/Rounding.cs',
+          decidedBy: 'billing.Q2',
+        },
+      ],
+      questions: [{ open: true }, { open: false, answer: 'Round half up.' }],
+    })
+    .inventory(
+      { name: 'GET /invoices', feature: 'payments' },
+      { name: 'GET /gap', feature: 'payments', where: 'src/Gap.cs' },
+      { name: 'POST /refunds', feature: 'payments', retired: 'Replaced by the portal' },
+      { name: 'GET /orphans' },
+    );
+  return buildProjectSnapshot({
+    ...(provisional ? builder.unconfirmedInventory() : builder).build(),
+    now: NOW,
+  });
+}
+
+/** The Snapshot answer for `coverageSnapshot`. */
+export function coverageAnswer(provisional = false): Extract<SnapshotAnswer, { ok: true }> {
+  return shopAnswer('1.2.3', {
+    snapshot: coverageSnapshot(provisional),
+    mark: provisional ? 'mark-coverage-provisional' : 'mark-coverage',
+  });
+}

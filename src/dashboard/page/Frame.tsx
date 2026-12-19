@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SessionAnswer } from '../operations/session.js';
 import type { SnapshotAnswer, SourceStatus } from '../operations/snapshot.js';
 import type { PageApi } from './client.js';
+import { projectCoverageText } from './coverage.js';
 import { SUMMARY_KEYS, SUMMARY_LABELS, summaryOf } from './summary.js';
 import type { Route } from './address.js';
 
@@ -39,6 +40,7 @@ export function Summary({
   ) => string;
 }) {
   const counts = summaryOf(answer.snapshot.features);
+  const coverage = projectCoverageText(answer.snapshot.coverage);
   return (
     <nav aria-label="Summary" className="summary">
       {SUMMARY_KEYS.filter((key) => key !== 'drift' || answer.driftSetUp).map((key) => (
@@ -47,6 +49,11 @@ export function Summary({
         </a>
       ))}
       {!answer.driftSetUp && <span>Drift: not set up</span>}
+      {coverage !== undefined && (
+        <a href={addressOf('trace')}>
+          <strong>{coverage}</strong> Legacy coverage
+        </a>
+      )}
     </nav>
   );
 }

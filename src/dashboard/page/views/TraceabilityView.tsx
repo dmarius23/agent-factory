@@ -1,19 +1,26 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { readCoverage } from '../../../core/index.js';
+import type { ProjectSnapshot } from '../../../core/index.js';
 import type { ViewProps } from '../address.js';
+import { FeatureLink } from '../FeatureLink.js';
+import { percentText } from '../coverage.js';
 import { searchTrace, traceRowsOf } from '../traceability.js';
 import type { TraceBreak, TraceNode, TracePlace, TraceRow } from '../traceability.js';
 
 /**
- * How a row is drawn, left to right. A later place (a legacy entry point, a coverage bar) is one
- * more entry here and one more field of the row.
+ * How a row is drawn, left to right. A row starts from a Requirement or from a legacy entry point.
  */
 const PLACES: readonly {
   place: TracePlace;
   heading: string;
   nodes: (row: TraceRow) => TraceNode[];
 }[] = [
-  { place: 'origin', heading: 'Requirement', nodes: (row) => (row.origin ? [row.origin] : []) },
+  {
+    place: 'origin',
+    heading: 'Requirement or legacy entry point',
+    nodes: (row) => (row.origin ? [row.origin] : []),
+  },
   {
     place: 'user-story',
     heading: 'User story',
@@ -62,6 +69,7 @@ export function TraceabilityView({ answer, query, addressOf }: ViewProps) {
         />
         <button type="submit">Search</button>
       </form>
+      <CoverageBars snapshot={snapshot} addressOf={addressOf} />
       <nav aria-label="Features">
         {names.map((name) => (
           <a
@@ -120,5 +128,83 @@ function Cell({ nodes, breaks }: { nodes: TraceNode[]; breaks: TraceBreak[] }) {
         </p>
       ))}
     </>
+  );
+}
+
+function Bar({
+  label,
+  percent,
+  provisional,
+}: {
+  label: string;
+  percent: number;
+  provisional: boolean;
+}) {
+  return (
+    <p>
+      <span
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="coverage-bar"
+      >
+        <span className="coverage-fill" style={{ width: `${percent}%` }} />
+      </span>{' '}
+      {percentText(percent, provisional)}
+    </p>
+  );
+}
+
+/** The legacy coverage of the project and of each Feature as a bar, and the Features that show Unknown. A project without an inventory has none. */
+function CoverageBars({
+  snapshot,
+  addressOf,
+}: {
+  snapshot: ProjectSnapshot;
+  addressOf: ViewProps['addressOf'];
+}) {
+  const { coverage } = snapshot;
+  if (coverage === undefined) return null;
+  const counted = snapshot.features.flatMap((feature) => {
+    const finding = readCoverage(feature);
+    return finding?.state === 'counted' ? [{ name: feature.name, finding }] : [];
+  });
+  return (
+    <section aria-label="Legacy coverage">
+      <h3>Legacy coverage</h3>
+      {coverage.percent === undefined ? (
+        <p>No entry point is assigned to a Feature.</p>
+      ) : (
+        <Bar
+          label="Legacy coverage of the project"
+          percent={coverage.percent}
+          provisional={coverage.provisional}
+        />
+      )}
+      {counted.map(({ name, finding }) => (
+        <div key={name}>
+          {name}
+          <Bar
+            label={`Legacy coverage of ${name}`}
+            percent={finding.percent}
+            provisional={finding.provisional}
+          />
+        </div>
+      ))}
+      {coverage.unknownFeatures.length > 0 && (
+        <>
+          <h4>Features with Unknown coverage</h4>
+          <ul aria-label="Features with Unknown coverage">
+            {coverage.unknownFeatures.map((name) => (
+              <li key={name}>
+                <FeatureLink name={name} addressOf={addressOf} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
