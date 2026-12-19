@@ -32,6 +32,8 @@ describe('coverage of the entry points of a Feature', () => {
       {
         by: 'coverage',
         content: {
+          state: 'counted',
+          provisional: false,
           covered: 1,
           inDraft: 0,
           retired: 0,
@@ -54,6 +56,8 @@ describe('coverage of the entry points of a Feature', () => {
       {
         by: 'coverage',
         content: {
+          state: 'counted',
+          provisional: false,
           covered: 0,
           inDraft: 0,
           retired: 0,
@@ -136,8 +140,10 @@ describe('coverage of the entry points of a Feature', () => {
     expect(after?.[0]?.content).toMatchObject({ gaps: 0, covered: 1 });
   });
 
-  it('leaves a Feature without entry points with no coverage', () => {
-    expect(coverageOf('payments', [], { payments: PAYMENTS() })).toBeUndefined();
+  it('shows a Feature without entry points as Not applicable, with no numbers', () => {
+    expect(coverageOf('payments', [], { payments: PAYMENTS() })).toEqual([
+      { by: 'coverage', content: { state: 'not-applicable', provisional: false } },
+    ]);
   });
 
   it('shows no coverage anywhere in a project without an inventory', () => {

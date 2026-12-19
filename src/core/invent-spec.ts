@@ -60,8 +60,15 @@ export interface InventedEntryPoint {
   where?: string;
 }
 
-/** The inventory of an invented project: a table with one row for each entry point. */
-export function inventedInventory(site: string, entryPoints: readonly InventedEntryPoint[]) {
+/**
+ * The inventory of an invented project: its `Scanned:` line, its `Confirmed by:` line (unless it
+ * is not confirmed) and a table with one row for each entry point.
+ */
+export function inventedInventory(
+  site: string,
+  entryPoints: readonly InventedEntryPoint[],
+  confirmed = true,
+) {
   const rows = entryPoints.map(
     ({ name, kind, feature, retired, where }) =>
       `| ${name} | ${kind ?? 'route'} | ${feature ?? ''} | ${retired ?? ''} | ${where ?? 'src/Legacy.cs'} |`,
@@ -69,6 +76,9 @@ export function inventedInventory(site: string, entryPoints: readonly InventedEn
   return {
     text: [
       '# Legacy system',
+      '',
+      'Scanned: src/Legacy',
+      ...(confirmed ? ['Confirmed by: Ion Radu, 2026-12-02'] : []),
       '',
       '| Entry point | Kind | Feature | Retired | Where in the code |',
       '| --- | --- | --- | --- | --- |',

@@ -1,6 +1,6 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
-import { coverageOf } from './coverage.js';
+import { coverageOf, inventoryParser } from './coverage.js';
 import { approvalsOf } from './approvals.js';
 import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
@@ -126,9 +126,12 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     workedOut.map(({ feature }) => feature),
     dependencyFacts.of,
   );
-  const coverage = coverageOf(facts.specStore.inventory, featuresWorkedOut, (text, link) =>
-    parse(text, 'inventory', link),
-  );
+  const inventoryLines = inventoryParser();
+  const coverage = coverageOf(facts.specStore.inventory, featuresWorkedOut, (text, link) => {
+    const parsed = inventoryLines.parseArtifact(text, 'inventory');
+    problems.push(...parsed.problems.map((problem) => ({ ...problem, link })));
+    return parsed;
+  });
   const features = withFindings(featuresWorkedOut, [
     ...(input.findings ?? []),
     ...coverage.findings,

@@ -105,6 +105,8 @@ export interface ProjectBuilder {
   requirements: (...ids: string[]) => ProjectBuilder;
   /** Gives the project an inventory of legacy entry points with one row for each of the given. */
   inventory: (...entryPoints: InventedEntryPoint[]) => ProjectBuilder;
+  /** Leaves the `Confirmed by:` line out of the inventory, so that nobody has confirmed it. */
+  unconfirmedInventory: () => ProjectBuilder;
   /** The project as far as it was described. Every call gives new facts, so they can be changed freely. */
   build: () => InventedProject;
 }
@@ -123,6 +125,7 @@ export function inventProject(): ProjectBuilder {
   const features: { name: string; feature: InventedFeature }[] = [];
   let requirements: string[] | undefined;
   let inventory: InventedEntryPoint[] | undefined;
+  let confirmed = true;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
@@ -136,9 +139,14 @@ export function inventProject(): ProjectBuilder {
       inventory = entryPoints;
       return builder;
     },
+    unconfirmedInventory: () => {
+      confirmed = false;
+      return builder;
+    },
     build: () => {
       const sources = inventedSources(features);
-      if (inventory !== undefined) sources.specStore.inventory = inventedInventory(SITE, inventory);
+      if (inventory !== undefined)
+        sources.specStore.inventory = inventedInventory(SITE, inventory, confirmed);
       if (requirements !== undefined) {
         sources.specStore.requirements = inventedRequirementsList(SITE, requirements);
       }

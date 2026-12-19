@@ -1,4 +1,5 @@
-import type { InventoryRow, parseArtifact } from '../conventions/index.js';
+import { createParser } from '../conventions/index.js';
+import type { InventoryRow, Parser, parseArtifact } from '../conventions/index.js';
 import type { Feature, Finding, RuleProblem } from './snapshot.js';
 import type { Sources } from './facts.js';
 
@@ -26,6 +27,10 @@ export interface EntryPointPlace {
 
 /** What the coverage check finds about one Feature: its entry points, and how many are in each state. */
 export interface CoverageFinding {
+  /** The Feature has entry points assigned, and these are the numbers. */
+  state: 'counted';
+  /** Whether the result comes from an inventory that nobody has confirmed. */
+  provisional: boolean;
   covered: number;
   inDraft: number;
   retired: number;
@@ -39,8 +44,39 @@ export interface CoverageFinding {
   entryPoints: EntryPointCoverage[];
 }
 
+/**
+ * What the coverage check finds about a Feature that has no entry points assigned: Unknown when
+ * its Spec was extracted, so that a part of the system that was never inventoried does not look
+ * covered, and Not applicable when its Spec was written or it has none. A project that has no
+ * inventory has no finding at all: every Feature is Not applicable there, and nothing is reported.
+ */
+export interface NoEntryPointsFinding {
+  state: 'unknown' | 'not-applicable';
+  /** Whether the result comes from an inventory that nobody has confirmed. */
+  provisional: boolean;
+}
+
+/** What the coverage check finds about one Feature. */
+export type FeatureCoverage = CoverageFinding | NoEntryPointsFinding;
+
 /** What the coverage check finds about the project as a whole. Left out when the project has no inventory. */
 export interface ProjectCoverage {
+  /** The entry points assigned to a Feature of the project, by state. Those of no Feature are left out. */
+  covered: number;
+  inDraft: number;
+  retired: number;
+  gaps: number;
+  total: number;
+  /** Covered plus retired over the total, as a whole percentage, rounded. Left out when the total is 0. */
+  percent?: number;
+  /** The Features that show Unknown, which the number leaves out, in the order of the Tracker. */
+  unknownFeatures: string[];
+  /** Whether the number comes from an inventory that nobody has confirmed. */
+  provisional: boolean;
+  /** What the `Scanned:` line of the inventory says. Left out when it has none. */
+  scanned?: string;
+  /** What the `Confirmed by:` line of the inventory says. Left out when it has none. */
+  confirmedBy?: string;
   /** The entry points that are assigned to no Feature. */
   unassigned: { count: number; entryPoints: EntryPointPlace[] };
 }
@@ -60,6 +96,21 @@ export type CoverageProblem = RuleProblem<
 
 /** The key under which the coverage check puts its finding on a Feature. */
 const BY = 'coverage';
+
+/** The two lines above the table of the inventory. The value of each is the whole text after the key. */
+const INVENTORY_LINES = [
+  { key: 'Scanned', valueForm: '<parts of the legacy code>' },
+  { key: 'Confirmed by', valueForm: '<name>, <date>' },
+] as const;
+
+/** A parser that reads the lines above the table of the inventory, as well as the table. */
+export function inventoryParser(): Parser {
+  const parser = createParser();
+  for (const { key, valueForm } of INVENTORY_LINES) {
+    parser.registerLine({ key, artifacts: ['inventory'], valueForm, separator: 'none' });
+  }
+  return parser;
+}
 
 const KINDS = ['route', 'screen', 'batch job', 'report', 'command', 'other'];
 
@@ -93,7 +144,17 @@ export function coverageOf(
   const known = new Set(features.map(({ name }) => name));
   const seen = new Set<string>();
   const rows: InventoryRow[] = [];
-  for (const row of parse(inventory.text, inventory.link).lines) {
+  const parsed = parse(inventory.text, inventory.link);
+  const lineValue = (key: string) => {
+    for (const line of parsed.lines) {
+      if (line.kind === 'registered' && line.key === key) return line.targets[0]?.value;
+    }
+    return undefined;
+  };
+  const scanned = lineValue('Scanned');
+  const confirmedBy = lineValue('Confirmed by');
+  const provisional = confirmedBy === undefined;
+  for (const row of parsed.lines) {
     if (row.kind !== 'inventory-row') continue;
     const id = `legacy:${row.entryPoint}`;
     if (seen.has(row.entryPoint)) {
@@ -170,12 +231,24 @@ export function coverageOf(
     );
   }
 
-  const findings = features.flatMap((feature) => {
-    const own = rows.filter((row) => row.feature === feature.name && live.has(feature.name));
-    if (own.length === 0) return [];
+  const unknownFeatures: string[] = [];
+  const findings = features.flatMap((feature): ({ feature: string } & Finding)[] => {
+    if (!live.has(feature.name)) return [];
+    const own = rows.filter((row) => row.feature === feature.name);
+    if (own.length === 0) {
+      const extracted = feature.specSource?.origin === 'extracted';
+      if (extracted) unknownFeatures.push(feature.name);
+      const content: NoEntryPointsFinding = {
+        state: extracted ? 'unknown' : 'not-applicable',
+        provisional,
+      };
+      return [{ feature: feature.name, by: BY, content }];
+    }
     const states = own.map((row) => ({ row, state: stateOf(row) }));
     const count = (state: EntryPointState) => states.filter((s) => s.state === state).length;
     const content: CoverageFinding = {
+      state: 'counted',
+      provisional,
       covered: count('covered'),
       inDraft: count('in-draft'),
       retired: count('retired'),
@@ -188,9 +261,29 @@ export function coverageOf(
     return [{ feature: feature.name, by: BY, content }];
   });
   const unassigned = rows.filter((row) => row.feature === '').map(placeOf);
+  const counted = findings.flatMap(({ content }) =>
+    (content as FeatureCoverage).state === 'counted' ? [content as CoverageFinding] : [],
+  );
+  const sum = (field: 'covered' | 'inDraft' | 'retired' | 'gaps' | 'total') =>
+    counted.reduce((all, one) => all + one[field], 0);
+  const total = sum('total');
   return {
     findings,
     problems,
-    project: { unassigned: { count: unassigned.length, entryPoints: unassigned } },
+    project: {
+      covered: sum('covered'),
+      inDraft: sum('inDraft'),
+      retired: sum('retired'),
+      gaps: sum('gaps'),
+      total,
+      ...(total === 0
+        ? {}
+        : { percent: Math.round(((sum('covered') + sum('retired')) / total) * 100) }),
+      unknownFeatures,
+      provisional,
+      ...(scanned === undefined ? {} : { scanned }),
+      ...(confirmedBy === undefined ? {} : { confirmedBy }),
+      unassigned: { count: unassigned.length, entryPoints: unassigned },
+    },
   };
 }

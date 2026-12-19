@@ -71,6 +71,8 @@ export type {
   CoverageFinding,
   CoverageProblem,
   EntryPointCoverage,
+  FeatureCoverage,
+  NoEntryPointsFinding,
   EntryPointPlace,
   EntryPointState,
   ProjectCoverage,
