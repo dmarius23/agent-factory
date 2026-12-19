@@ -164,10 +164,58 @@ describe('the skill /extract-spec where it would have to choose or guess', () =>
     expect(parseArtifact(example, 'spec').problems).toEqual([]);
   });
 
-  it.each(['second run', 'Decided by:', 'propose a split', 'too big'])(
-    'leaves the later Tickets to them: no %s',
-    (phrase) => {
-      expect(skill).not.toContain(phrase);
-    },
-  );
+  it.each(['propose a split', 'too big'])('leaves the later Tickets to them: no %s', (phrase) => {
+    expect(skill).not.toContain(phrase);
+  });
+});
+
+describe('the skill /extract-spec on a Feature that already has a Spec', () => {
+  const second = skill.slice(skill.indexOf('## Second run'));
+
+  it('does not stop on a Feature that has a Spec, and goes to the second run', () => {
+    expect(skill).not.toContain('stop and say that the Feature already has a Spec');
+    expect(skill).toContain('this is a second run');
+    expect(second.startsWith('## Second run')).toBe(true);
+  });
+
+  it.each([
+    ['rewrites the answered User stories to the answer', 'Rewrite it to the answer'],
+    ['replaces Open: with Decided by:', 'with `Decided by: <Question ID>`'],
+    [
+      'changes only the User stories that have to change',
+      'Change each answered User story and nothing else',
+    ],
+    ['keeps every number', 'each User story keeps its number'],
+    ['never reuses a number', 'a number that was used is never used again'],
+    ['gives a new User story the next number', 'the highest number ever used in the Spec plus one'],
+    ['leaves a waiting User story as it is', 'a waiting User story'],
+    [
+      'sends an approved Spec back to Spec awaiting approval',
+      'An edit to an approved Spec sends the Feature back to Spec awaiting approval, as for any Spec',
+    ],
+    ['never approves', 'never approve it'],
+    ['runs the check command', '`agent-factory check`'],
+  ])('%s', (_behaviour, wording) => {
+    expect(second).toContain(wording);
+  });
+
+  it('shows a User story with Decided by: that the parser and the checks read without a problem', () => {
+    const decided = example.replace('Open: payments.Q3', 'Decided by: payments.Q3');
+    const project = inventProject()
+      .feature('payments', {
+        spec: 'written',
+        source: null,
+        questions: [{ open: false }, { open: false }, { open: false }],
+      })
+      .build();
+    const [spec] = project.sources.specStore.specs;
+    if (spec === undefined) throw new Error('the invented project has no Spec');
+    spec.text = decided;
+
+    const snapshot = buildProjectSnapshot({ ...project, now: new Date('2026-12-18T09:30:00Z') });
+
+    expect(decided).not.toContain('Open:');
+    expect(parseArtifact(decided, 'spec').problems).toEqual([]);
+    expect(snapshot.problems).toEqual([]);
+  });
 });
