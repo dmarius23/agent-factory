@@ -5,9 +5,10 @@ import {
   TICKET_STATUS_NAMES,
 } from '../core/index.js';
 import type { Actor, Feature, InventedProject, ProjectSnapshot } from '../core/index.js';
+import { checkProject } from './check-project.js';
 import { approvalLines } from './approval-lines.js';
 import { readProject } from './read-project.js';
-import type { Environment } from './read-project.js';
+import type { Environment, ProjectRead } from './read-project.js';
 import { unreadableSourceLines } from './unreadable-source-lines.js';
 import { userStoryLines } from './user-story-lines.js';
 
@@ -19,8 +20,10 @@ export interface Output {
 
 const USAGE = [
   'Usage: agent-factory status [feature] [--json] [--sample]',
+  '       agent-factory check [--json] [--sample]',
   '  status            Print every Feature with its Feature status.',
   '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets and its Questions.',
+  '  check             List every problem of the project, errors first. Exit 1 when there is an error.',
   '  --json            Print JSON, with the content of the project snapshot, instead of text.',
   '  --sample          Run on the sample project, invented data that ships with agent-factory.',
 ];
@@ -46,7 +49,7 @@ export function run(
   const flags = args.filter((arg) => arg.startsWith('--'));
   const [command, featureName] = args.filter((arg) => !arg.startsWith('--'));
   const unknownFlag = flags.find((flag) => flag !== '--json' && flag !== '--sample');
-  if (unknownFlag !== undefined || command !== 'status') {
+  if (unknownFlag !== undefined || (command !== 'status' && command !== 'check')) {
     output.printError(
       unknownFlag !== undefined
         ? `"${unknownFlag}" is not an option.`
@@ -60,9 +63,21 @@ export function run(
   const sample = flags.includes('--sample');
   const json = flags.includes('--json');
   const now = environment.now ?? new Date();
-  const read = sample
-    ? ({ ok: true, ...(environment.sample ?? sampleProject()), warnings: [] } as const)
+  const read: ProjectRead = sample
+    ? {
+        ok: true,
+        ...(environment.sample ?? sampleProject()),
+        warnings: [],
+        configurationProblems: [],
+      }
     : readProject(environment);
+  if (command === 'check') {
+    if (featureName !== undefined) {
+      output.printError('"check" lists the problems of the whole project and takes no name.');
+      return 2;
+    }
+    return checkProject({ read, sample, json, now }, output);
+  }
   if (!read.ok) {
     read.lines.forEach(output.printError);
     return 2;
