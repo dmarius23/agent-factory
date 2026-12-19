@@ -13,6 +13,12 @@ export interface InventedUserStory {
    * has no such line.
    */
   tracesTo?: string;
+  /** What the `Evidence:` line under the User story says, as it is written. Without it, no such line. */
+  evidence?: string;
+  /** What the `Open:` line under the User story names, such as `payments.Q1`. Without it, no such line. */
+  open?: string;
+  /** What the `Decided by:` line under the User story names, such as `payments.Q1`. Without it, no such line. */
+  decidedBy?: string;
 }
 
 /**
@@ -27,8 +33,14 @@ export function inventedSpecText(
 ): string {
   const wish = `As a customer, I want ${title.toLowerCase()}, so that the shop works for me.`;
   const written = (userStories ?? [{}]).map((userStory, index) => {
-    const line = `- S${index + 1}: ${userStory.text ?? wish}`;
-    return userStory.tracesTo === undefined ? line : `${line}\n  Traces to: ${userStory.tracesTo}`;
+    const lines = [
+      `- S${index + 1}: ${userStory.text ?? wish}`,
+      ...(userStory.evidence === undefined ? [] : [`  Evidence: ${userStory.evidence}`]),
+      ...(userStory.open === undefined ? [] : [`  Open: ${userStory.open}`]),
+      ...(userStory.decidedBy === undefined ? [] : [`  Decided by: ${userStory.decidedBy}`]),
+      ...(userStory.tracesTo === undefined ? [] : [`  Traces to: ${userStory.tracesTo}`]),
+    ];
+    return lines.join('\n');
   });
   const sourceLine = source === null ? '' : `Source: ${source}\n\n`;
   return `# ${title}\n\n${sourceLine}## User stories\n\n${written.join('\n')}\n`;

@@ -148,6 +148,7 @@ export type ProjectProblem =
   | DependencyProblem
   | UnknownFeatureProblem
   | SpecSourceProblem
+  | ExtractionProblem
   | CoverageProblem;
 
 /**
@@ -156,6 +157,17 @@ export type ProjectProblem =
  * short name of the Feature.
  */
 export type SpecSourceProblem = RuleProblem<'spec-without-source-line'>;
+
+/**
+ * What is wrong with the `Evidence:`, `Open:` and `Decided by:` lines under the User stories of a
+ * Spec. Its artifact is the User story, cited as `payments/S3`.
+ */
+export type ExtractionProblem = RuleProblem<
+  | 'extracted-user-story-without-evidence'
+  | 'user-story-names-unknown-question'
+  | 'user-story-names-question-of-another-feature'
+  | 'user-story-open-on-answered-question'
+>;
 
 /** A Ticket or a Question whose ID names a Feature that the project does not have. Its artifact is that ID. */
 export type UnknownFeatureProblem = RuleProblem<

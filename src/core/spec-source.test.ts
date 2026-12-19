@@ -7,7 +7,13 @@ const EXTRACTED =
   'Extracted from legacy-billing@4f2a9c1 (src/Invoices, src/Jobs/NightlyBilling.cs); Operations manual v3, chapter 4';
 
 function snapshotWithSource(source: string | null) {
-  const project = inventProject().feature('billing', { spec: 'written', source }).build();
+  const project = inventProject()
+    .feature('billing', {
+      spec: 'written',
+      source,
+      userStories: [{ evidence: 'src/Invoices/Numbering.cs' }],
+    })
+    .build();
   return buildProjectSnapshot({ ...project, now });
 }
 

@@ -73,6 +73,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
       ...questions.map(({ id, link }) => ({ kind: 'Question' as const, id, link })),
     ],
     tickets: ticketsRead,
+    questions: questions.map(({ id, open }) => ({ id, open })),
     specStore: facts.specStore,
     commits,
     parse,
