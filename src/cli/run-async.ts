@@ -1,8 +1,9 @@
 import { configurationOf } from './read-project.js';
 import { run } from './run.js';
 import type { RunEnvironment } from './run.js';
+import { progressLine } from './freshness-lines.js';
 import { createSourceRegistry } from './source-registry.js';
-import type { StoreName } from './source-registry.js';
+import type { ReadContext, StoreName } from './source-registry.js';
 
 type Output = Parameters<typeof run>[1];
 
@@ -17,6 +18,15 @@ export async function runAsync(
   environment: RunEnvironment = {},
 ): Promise<number> {
   const configuration = args.includes('--sample') ? undefined : configurationOf(environment);
+  // A load that fits one page prints nothing: progress is for a first load that takes a while.
+  let reporting = false;
+  const context: ReadContext = {
+    onProgress: (progress) => {
+      if (progress.finished === true && !reporting) return;
+      reporting = true;
+      output.printError(progressLine(progress));
+    },
+  };
   const registry = createSourceRegistry();
   const kinds: [StoreName, string | undefined][] = [
     ['tracker', configuration?.tracker?.kind],
@@ -27,7 +37,7 @@ export async function runAsync(
     if (kind === undefined || configuration === undefined) continue;
     const waiting = environment.sources?.findAsync(store, kind);
     if (waiting !== undefined) {
-      const reading = await waiting(configuration).catch(() => ({
+      const reading = await waiting(configuration, context).catch(() => ({
         unavailable:
           'its source failed unexpectedly. Run the tool again, and report it if it happens again.',
       }));

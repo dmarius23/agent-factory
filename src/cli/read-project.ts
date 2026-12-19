@@ -7,7 +7,13 @@ import type {
 } from '../conventions/index.js';
 import type { SourceName, Sources, UnreadableSource } from '../core/index.js';
 import { createSourceRegistry } from './source-registry.js';
-import type { SourceRegistry, StoreName, StoreReading, StoreSource } from './source-registry.js';
+import type {
+  Limited,
+  SourceRegistry,
+  StoreName,
+  StoreReading,
+  StoreSource,
+} from './source-registry.js';
 
 /** What the tool needs from the machine it runs on. The `bin` supplies the real one. */
 export interface Environment {
@@ -25,6 +31,8 @@ export type ProjectRead =
       warnings: string[];
       /** The problems of the Project configuration, all of them warnings here. */
       configurationProblems: ConfigurationProblem[];
+      /** When each store was last read, and how old its data is when it is limited. Only what a source that keeps a cache says. */
+      freshness?: StoreFreshness[];
     }
   | {
       ok: false;
@@ -34,6 +42,13 @@ export type ProjectRead =
       /** Set when the Project configuration is valid but this version has no source for some of its stores. */
       missingSources?: MissingSource[];
     };
+
+/** When the facts of a store were last read, and whether its system limits requests so that they are served old. */
+export interface StoreFreshness {
+  store: StoreName;
+  lastRead?: string;
+  limited?: Limited;
+}
 
 /** A store of the Project configuration that this version of agent-factory has no source for. */
 export interface MissingSource {
@@ -61,7 +76,7 @@ export function configurationOf(environment: Environment): ProjectConfiguration 
 
 const TRY_THE_SAMPLE = 'Try the tool on the sample project: agent-factory status --sample';
 
-const STORE_NAMES: Record<StoreName, string> = {
+export const STORE_NAMES: Record<StoreName, string> = {
   tracker: 'the Tracker',
   'spec-store': 'the Spec store',
   code: 'the code',
@@ -140,6 +155,7 @@ export function readProject(environment: Environment): ProjectRead {
   const facts: Partial<Omit<Sources, 'unreadable'>> = {};
   const unreadable: UnreadableSource[] = [];
   const failedLines: string[] = [];
+  const freshness: StoreFreshness[] = [];
   for (const { store, source } of found) {
     const reading = readSource(source, configuration);
     if ('unavailable' in reading) {
@@ -157,6 +173,13 @@ export function readProject(environment: Environment): ProjectRead {
     } else {
       Object.assign(facts, reading.facts);
       unreadable.push(...(reading.unreadable ?? []));
+      if (reading.lastRead !== undefined || reading.limited !== undefined) {
+        freshness.push({
+          store,
+          ...(reading.lastRead === undefined ? {} : { lastRead: reading.lastRead }),
+          ...(reading.limited === undefined ? {} : { limited: reading.limited }),
+        });
+      }
     }
   }
   // The snapshot is built from the sources that can be read: the tool stops only when none can.
@@ -174,6 +197,7 @@ export function readProject(environment: Environment): ProjectRead {
     },
     warnings,
     configurationProblems: problems,
+    freshness,
   };
 }
 

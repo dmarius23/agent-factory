@@ -4,6 +4,7 @@ import { checkProject } from './check-project.js';
 import { actsNextLines } from './acts-next-lines.js';
 import { approvalLines } from './approval-lines.js';
 import { widest } from './column-width.js';
+import { freshnessLines } from './freshness-lines.js';
 import { questionLines } from './question-lines.js';
 import { readProject } from './read-project.js';
 import type { Environment, ProjectRead } from './read-project.js';
@@ -82,6 +83,7 @@ export function run(
     return 2;
   }
   projectRead.warnings.forEach(output.printError);
+  if (!json) freshnessLines(projectRead.freshness ?? []).forEach(output.printError);
   const snapshot = buildProjectSnapshot({
     configuration: projectRead.configuration,
     sources: projectRead.sources,
