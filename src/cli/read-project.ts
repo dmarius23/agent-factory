@@ -1,6 +1,7 @@
 import { parseProjectConfiguration } from '../conventions/index.js';
 import type {
   ConfigurationFile,
+  ConfigurationProblem,
   ProjectConfiguration,
   ProjectConfigurationFiles,
 } from '../conventions/index.js';
@@ -17,8 +18,20 @@ export interface Environment {
 }
 
 export type ProjectRead =
-  | { ok: true; configuration: ProjectConfiguration; sources: Sources; warnings: string[] }
-  | { ok: false; lines: string[] };
+  | {
+      ok: true;
+      configuration: ProjectConfiguration;
+      sources: Sources;
+      warnings: string[];
+      /** The problems of the Project configuration, all of them warnings here. */
+      configurationProblems: ConfigurationProblem[];
+    }
+  | {
+      ok: false;
+      lines: string[];
+      /** Set when the Project configuration has errors: what `check` lists instead of the lines. */
+      configurationProblems?: ConfigurationProblem[];
+    };
 
 const FILES: readonly { file: ConfigurationFile; key: keyof ProjectConfigurationFiles }[] = [
   { file: 'docs/agents/issue-tracker.md', key: 'issueTracker' },
@@ -62,6 +75,7 @@ export function readProject(environment: Environment): ProjectRead {
         ...errors.map(({ message }) => `Error: ${message}`),
         'Fix the Project configuration and run the tool again.',
       ],
+      configurationProblems: problems,
     };
   }
   const warnings = problems.map(({ message }) => `Warning: ${message}`);
@@ -109,6 +123,7 @@ export function readProject(environment: Environment): ProjectRead {
       ...facts,
     },
     warnings,
+    configurationProblems: problems,
   };
 }
 
