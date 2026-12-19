@@ -62,8 +62,10 @@ describe('agent-factory status on the Project configuration of this repository, 
       '  stores.T1  ready-for-agent  Read Features and Tickets from Jira',
       '  stores.T2  needs-triage     Read Questions and blockers',
       '  stores.T3  needs-triage     Read Specs from Confluence',
-      'payments     Spec in progress',
-      '  Acts next: Feature owner Ion Radu (waits on people)',
+      '',
+      'Dropped, left out of every count:',
+      'payments     Dropped',
+      '  Acts next: nobody',
     ]);
   });
 
@@ -81,11 +83,6 @@ describe('agent-factory status on the Project configuration of this repository, 
     const { printed } = await status(environment, '--json');
 
     const snapshot = JSON.parse(printed.join('\n')) as { features: { name: string }[] };
-    expect(snapshot.features.map(({ name }) => name)).toEqual([
-      'conventions',
-      'core',
-      'stores',
-      'payments',
-    ]);
+    expect(snapshot.features.map(({ name }) => name)).toEqual(['conventions', 'core', 'stores']);
   });
 });

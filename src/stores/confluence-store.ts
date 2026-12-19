@@ -1,6 +1,13 @@
 import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/source-registry.js';
-import type { PersonFacts, RequirementsListFacts, SpecFacts } from '../core/index.js';
+import type {
+  ApprovalFacts,
+  PersonFacts,
+  RequirementsListFacts,
+  SpecFacts,
+} from '../core/index.js';
 import { atlassianCredentials, atlassianRequest } from './atlassian-credentials.js';
+import { approvalsFromJira } from './jira-approvals.js';
+import type { PageVersion } from './jira-approvals.js';
 import type { HttpFetch } from './recording.js';
 import { linesOfRichText } from './rich-text.js';
 
@@ -20,6 +27,11 @@ interface Child {
 
 interface ChildrenPage {
   results?: Child[];
+  _links?: { next?: string };
+}
+
+interface VersionsPage {
+  results?: { number?: number; createdAt?: string }[];
   _links?: { next?: string };
 }
 
@@ -89,11 +101,13 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
       };
 
       const specs: SpecFacts[] = [];
+      const specPages = new Map<string, string>();
       for (const { id } of children) {
         const page = await readPage(get, id, parentPage, 'parent-page');
         const text = linesOfRichText(adf(page));
         const feature = FEATURE_ROW.exec(text)?.[1];
         if (feature === undefined) continue;
+        specPages.set(feature, id);
         specs.push({
           feature,
           text,
@@ -108,7 +122,28 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
         const page = await readPage(get, requirementsPage, requirementsPage, 'requirements-page');
         requirements = { text: linesOfRichText(adf(page)), link: linkOf(site, page) };
       }
-      return { facts: { specStore: { specs, ...(requirements ? { requirements } : {}) } } };
+      const { tracker } = configuration;
+      let approvals: ApprovalFacts | undefined;
+      if (tracker?.kind === 'jira' && tracker.epicStatuses !== undefined) {
+        const read = await approvalsFromJira({
+          fetch: options.fetch,
+          credentials,
+          site: tracker.site,
+          project: tracker.project,
+          statuses: tracker.epicStatuses,
+          pageSize: options.pageSize ?? 100,
+          specPages,
+          versionsOf: (pageId) => versionsOf(get, pageId, options.pageSize ?? 100),
+        });
+        if ('unavailable' in read) return { unavailable: read.unavailable };
+        approvals = read.approvals;
+      }
+      return {
+        facts: {
+          specStore: { specs, ...(requirements ? { requirements } : {}) },
+          ...(approvals === undefined ? {} : { approvals }),
+        },
+      };
     } catch (error) {
       if (error instanceof Refused) return { unavailable: error.message };
       return {
@@ -134,6 +169,20 @@ function readPage(get: Get, id: string, whichPage: string, setting: string): Pro
     id === whichPage ? whichPage : id,
     setting,
   );
+}
+
+/** The versions of a page, which Confluence gives a page at a time. */
+async function versionsOf(get: Get, pageId: string, pageSize: number): Promise<PageVersion[]> {
+  const versions: PageVersion[] = [];
+  let next: string | undefined = `/wiki/api/v2/pages/${pageId}/versions?limit=${pageSize}`;
+  while (next !== undefined) {
+    const found: VersionsPage = await get<VersionsPage>(next, pageId, 'parent-page');
+    for (const { number, createdAt } of found.results ?? []) {
+      if (number !== undefined && createdAt !== undefined) versions.push({ number, createdAt });
+    }
+    next = found._links?.next;
+  }
+  return versions;
 }
 
 /** The body of a page as the document it holds. The v2 API gives it as a string of JSON. */

@@ -9,6 +9,11 @@ ticket-statuses:
   in-build: In build
   in-review: In Review
   done: Done
+# The name the Tracker uses for each status of a Question.
+question-statuses:
+  open: Open
+  answered: Answered
+  closed: Closed
 ---
 
 # Triage Labels

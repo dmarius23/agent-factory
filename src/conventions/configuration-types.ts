@@ -24,6 +24,8 @@ export type Tracker =
       site: string;
       /** The key of the Jira project, such as `AF`. */
       project: string;
+      /** The names of the Epic statuses that carry the approvals. Left out when the Project configuration does not name them. */
+      epicStatuses?: EpicStatusNames;
     }
   | {
       kind: 'github-issues';
@@ -35,6 +37,31 @@ export type Tracker =
       /** The folder with one folder per Feature, as the framework lays it out, such as `.scratch`. */
       folder: string;
     };
+
+/**
+ * The names a Jira project uses for the Epic statuses that carry the approvals. The Tracker reads
+ * the history of an Epic to find who moved it into each of them, and when.
+ */
+export interface EpicStatusNames {
+  /** The Spec was submitted and awaits approval. */
+  specAwaitingApproval: string;
+  /** The Spec was approved. */
+  specApproved: string;
+  /** The breakdown into Tickets was approved. */
+  breakdownApproved: string;
+  /** The Feature was dropped. */
+  dropped: string;
+}
+
+/** The names the Tracker uses for the statuses of a Question. */
+export interface QuestionStatusNames {
+  /** The Question has no answer yet. */
+  open: string;
+  /** The Question has an answer, which nobody closed yet. */
+  answered: string;
+  /** The Question is closed. */
+  closed: string;
+}
 
 /** Where a Project keeps its Specs and its list of Requirements. */
 export type SpecStore =
@@ -102,6 +129,8 @@ export interface ProjectConfiguration {
   code?: CodeStore;
   /** The name the Tracker uses for each Ticket status. */
   ticketStatusNames?: Record<TicketStatus, string>;
+  /** The name the Tracker uses for each status of a Question. Left out when the Project configuration does not name them. */
+  questionStatusNames?: QuestionStatusNames;
   /** Who may approve Specs. */
   specApprovers?: Person[];
   /** Who may approve Ticket breakdowns. */

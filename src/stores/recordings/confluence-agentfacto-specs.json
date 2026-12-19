@@ -1,6 +1,6 @@
 {
   "_recording": {
-    "source": "Confluence Cloud REST v2 (https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/), pages under the Features page and the Requirements page of the space AgentFacto, plus GET /wiki/rest/api/user of the REST v1 for a name",
+    "source": "Confluence Cloud REST v2 (https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/), pages under the Features page and the Requirements page of the space AgentFacto, GET /wiki/api/v2/pages/{id}/versions for the versions of a page, plus GET /wiki/rest/api/user of the REST v1 for a name",
     "handWritten": true,
     "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project (Confluence space AgentFacto: Features page 692322305, Requirements page 692355073). To replace it by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the space with the Confluence store and your own credentials, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
   },
@@ -269,6 +269,252 @@
           "accountType": "atlassian",
           "displayName": "Ana Pop",
           "publicName": "Ana Pop"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075970/versions?limit=2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 4,
+              "message": "Add the Feature row",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-10T09:14:22.318Z",
+              "page": {
+                "id": "x"
+              }
+            },
+            {
+              "number": 3,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-08T15:20:11.000Z",
+              "page": {
+                "id": "x"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net",
+            "next": "/wiki/api/v2/pages/693075970/versions?limit=2&cursor=v693075970-1"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075970/versions?limit=2&cursor=v693075970-1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 2,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-04T09:00:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            },
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-01T08:00:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075971/versions?limit=2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 2,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-08T16:02:05.000Z",
+              "page": {
+                "id": "x"
+              }
+            },
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-05T10:00:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075972/versions?limit=2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 7,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-05T11:30:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            },
+            {
+              "number": 6,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-05T06:00:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net",
+            "next": "/wiki/api/v2/pages/693075972/versions?limit=2&cursor=v693075972-1"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075972/versions?limit=2&cursor=v693075972-1"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 5,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-04T09:00:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            },
+            {
+              "number": 4,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-03T07:00:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net",
+            "next": "/wiki/api/v2/pages/693075972/versions?limit=2&cursor=v693075972-2"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075972/versions?limit=2&cursor=v693075972-2"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 3,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-02T09:30:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            },
+            {
+              "number": 2,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-01T15:00:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net",
+            "next": "/wiki/api/v2/pages/693075972/versions?limit=2&cursor=v693075972-3"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/wiki/api/v2/pages/693075972/versions?limit=2&cursor=v693075972-3"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "results": [
+            {
+              "number": 1,
+              "message": "",
+              "minorEdit": false,
+              "authorId": "account-1",
+              "createdAt": "2026-12-01T10:00:00.000Z",
+              "page": {
+                "id": "x"
+              }
+            }
+          ],
+          "_links": {
+            "base": "https://example.atlassian.net"
+          }
         }
       }
     }
