@@ -13,6 +13,8 @@ export type StoreReading =
       facts: Partial<Omit<Sources, 'unreadable'>>;
       /** Sources of this store that could not be read while the rest was, such as the approvals when Jira refuses. */
       unreadable?: UnreadableSource[];
+      /** When the facts were last known to be current, as ISO 8601 in UTC. Set by a source that keeps a cache. */
+      lastRead?: string;
     }
   | { unavailable: string; failure?: FailureReason };
 

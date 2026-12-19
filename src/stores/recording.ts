@@ -14,6 +14,8 @@ export type HttpFetch = (
 export interface HttpAnswer {
   status: number;
   json: () => Promise<unknown>;
+  /** The headers of the answer, when the caller needs one, such as the `ETag` of a conditional request. The `Headers` of `fetch` fit. */
+  headers?: { get: (name: string) => string | null };
 }
 
 /** One request and the answer the system gave. */
@@ -95,7 +97,11 @@ export function recordingFetch(real: HttpFetch): { fetch: HttpFetch; exchanges: 
         },
         response: { status: answer.status, body },
       });
-      return { status: answer.status, json: async () => body };
+      return {
+        status: answer.status,
+        json: async () => body,
+        ...(answer.headers === undefined ? {} : { headers: answer.headers }),
+      };
     },
   };
 }
