@@ -1,0 +1,228 @@
+{
+  "_recording": {
+    "source": "GitHub REST (https://docs.github.com/en/rest/pulls/pulls: list pull requests and list pull requests files; https://docs.github.com/en/rest/pulls/reviews: list reviews and create a review; https://docs.github.com/en/rest/commits/commits#get-a-commit), pull requests of the repository acme/shop that add or change Spec files in docs/specs",
+    "handWritten": true,
+    "howToRecord": "Written by hand in the documented response shape, with invented data modelled on this project (repository acme/shop, people Ana Pop, Bo Ionescu and Dan Marin). The words in double braces ({{merge:payments}}, {{version:checkout}}) stand for the commit hashes of the small git repository that the test builds; the test puts the real hashes in. To replace this file by real answers: wrap fetch in recordingFetch (src/stores/recording.ts), read the project with the repository-files store and your own login, pass recording.exchanges() through cleanRecording, and save it here with handWritten set to false."
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls?state=open&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 23,
+            "state": "open",
+            "title": "Update the README",
+            "html_url": "https://github.com/acme/shop/pull/23",
+            "created_at": "2026-12-11T09:00:00Z",
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "user": { "login": "dan-marin" }
+          },
+          {
+            "number": 22,
+            "state": "open",
+            "title": "Spec of shipping",
+            "html_url": "https://github.com/acme/shop/pull/22",
+            "created_at": "2026-12-10T08:00:00Z",
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "user": { "login": "ana-pop" }
+          }
+        ]
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls/23/files?per_page=100&page=1" },
+      "response": { "status": 200, "body": [{ "filename": "README.md", "status": "modified" }] }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls/22/files?per_page=100&page=1" },
+      "response": {
+        "status": 200,
+        "body": [{ "filename": "docs/specs/shipping.md", "status": "added" }]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls?state=closed&per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "number": 24,
+            "state": "closed",
+            "title": "Spec of returns",
+            "html_url": "https://github.com/acme/shop/pull/24",
+            "created_at": "2026-12-08T08:00:00Z",
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "user": { "login": "ana-pop" }
+          },
+          {
+            "number": 21,
+            "state": "closed",
+            "title": "Spec of checkout",
+            "html_url": "https://github.com/acme/shop/pull/21",
+            "created_at": "2026-12-05T08:00:00Z",
+            "merged_at": "2026-12-06T11:00:00Z",
+            "merge_commit_sha": "{{merge:checkout}}",
+            "user": { "login": "ana-pop" }
+          },
+          {
+            "number": 20,
+            "state": "closed",
+            "title": "Spec of payments",
+            "html_url": "https://github.com/acme/shop/pull/20",
+            "created_at": "2026-12-03T08:00:00Z",
+            "merged_at": "2026-12-04T10:30:00Z",
+            "merge_commit_sha": "{{merge:payments}}",
+            "user": { "login": "ana-pop" }
+          },
+          {
+            "number": 19,
+            "state": "closed",
+            "title": "payments.T1 Add the payment form",
+            "html_url": "https://github.com/acme/shop/pull/19",
+            "created_at": "2026-12-02T08:00:00Z",
+            "merged_at": "2026-12-02T16:00:00Z",
+            "merge_commit_sha": "{{merge:form}}",
+            "user": { "login": "dan-marin" }
+          }
+        ]
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls/21/files?per_page=100&page=1" },
+      "response": {
+        "status": 200,
+        "body": [{ "filename": "docs/specs/checkout.md", "status": "added" }]
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls/20/files?per_page=100&page=1" },
+      "response": {
+        "status": 200,
+        "body": [
+          { "filename": "docs/specs/payments.md", "status": "added" },
+          { "filename": "docs/specs/README.md", "status": "modified" }
+        ]
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/pulls/19/files?per_page=100&page=1" },
+      "response": { "status": 200, "body": [{ "filename": "src/pay.ts", "status": "added" }] }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/21/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "user": { "login": "bo-ionescu" },
+            "state": "CHANGES_REQUESTED",
+            "submitted_at": "2026-12-05T12:00:00Z"
+          },
+          {
+            "user": { "login": "dan-marin" },
+            "state": "COMMENTED",
+            "submitted_at": "2026-12-05T13:00:00Z"
+          },
+          {
+            "user": { "login": "bo-ionescu" },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-06T10:50:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/repos/acme/shop/pulls/20/reviews?per_page=100&page=1"
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "user": { "login": "bo-ionescu" },
+            "state": "APPROVED",
+            "submitted_at": "2026-12-04T10:20:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/commits/{{version:search}}" },
+      "response": {
+        "status": 200,
+        "body": {
+          "sha": "{{version:search}}",
+          "author": { "login": "ana-pop" },
+          "commit": { "author": { "name": "Ana Pop" } }
+        }
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/commits/{{version:payments}}" },
+      "response": {
+        "status": 200,
+        "body": {
+          "sha": "{{version:payments}}",
+          "author": { "login": "ana-pop" },
+          "commit": { "author": { "name": "Ana Pop" } }
+        }
+      }
+    },
+    {
+      "request": { "method": "GET", "path": "/repos/acme/shop/commits/{{version:checkout}}" },
+      "response": {
+        "status": 200,
+        "body": {
+          "sha": "{{version:checkout}}",
+          "author": { "login": "dan-marin" },
+          "commit": { "author": { "name": "Dan Marin" } }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/shop/pulls/22/reviews",
+        "body": { "event": "APPROVE" }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 801,
+          "state": "APPROVED",
+          "html_url": "https://github.com/acme/shop/pull/22#pullrequestreview-801"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/repos/acme/shop/pulls/22/reviews",
+        "body": { "event": "REQUEST_CHANGES", "body": "Please say who pays for returns." }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": 802,
+          "state": "CHANGES_REQUESTED",
+          "html_url": "https://github.com/acme/shop/pull/22#pullrequestreview-802"
+        }
+      }
+    }
+  ]
+}

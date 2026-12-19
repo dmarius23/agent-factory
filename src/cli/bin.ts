@@ -9,6 +9,7 @@ import {
   registerCodeSource,
   registerConfluenceSource,
   registerJiraSource,
+  registerRepositorySpecSource,
 } from '../stores/index.js';
 import { cacheFileIn, gitIn, githubLoginToken, isGitIgnoredIn } from './local-machine.js';
 import { runAsync } from './run-async.js';
@@ -33,6 +34,12 @@ notes.forEach((note) => console.error(note));
 const sources = createSourceRegistry();
 registerJiraSource(sources, { fetch, environment });
 registerConfluenceSource(sources, { fetch, environment });
+registerRepositorySpecSource(sources, {
+  fetch,
+  environment,
+  git: gitIn(process.cwd()),
+  loginToken: githubLoginToken,
+});
 registerCodeSource(sources, {
   fetch,
   environment,
@@ -47,7 +54,7 @@ cacheSources(sources, {
   cache: createStoreCache(cacheFileIn(process.cwd()), version),
   probes: defaultProbes({
     fetch,
-    environment: process.env,
+    environment,
     git: gitIn(process.cwd()),
     loginToken: githubLoginToken,
   }),
