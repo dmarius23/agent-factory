@@ -26,6 +26,7 @@ describe('agent-factory status <feature>', () => {
       'Sample project: invented data that ships with agent-factory.',
       '',
       'customers  Breakdown awaiting approval (Tickets exist)',
+      '  Acts next: breakdown approver Ana Pop (waits on people)',
       '  customers.T1  ready-for-agent  Register a customer',
       '  customers.T2  needs-triage     Let a customer sign in',
       '  Spec: version 1 approved by Ana Pop on 2026-12-03 at 09:00 UTC',
@@ -41,6 +42,7 @@ describe('agent-factory status <feature>', () => {
 
     expect(printed.slice(2)).toEqual([
       'payments  Spec awaiting approval',
+      '  Acts next: Spec approver Ana Pop (waits on people)',
       '  Waited for by returns',
       '  Spec: not approved',
       '  Breakdown: not approved',
@@ -55,6 +57,7 @@ describe('agent-factory status <feature>', () => {
 
     expect(printed.slice(2)).toEqual([
       'loyalty  Spec awaiting approval',
+      '  Acts next: Spec approver Ana Pop (waits on people)',
       '  Spec: version 1 approved by Ana Pop on 2026-12-03 at 09:00 UTC, edited since',
       '  Breakdown: not approved',
       '  User stories:',

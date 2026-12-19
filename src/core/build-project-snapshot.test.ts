@@ -161,6 +161,12 @@ describe('building the project snapshot only computes', () => {
           name: 'customers',
           title: 'Customers',
           status: 'spec-in-progress',
+          actsNext: {
+            waitingOn: 'people',
+            actors: [
+              { role: 'feature-owner', person: { name: 'Ana Pop', account: '712020:0a1b2c3d' } },
+            ],
+          },
           tickets: [],
           ticketsDone: 0,
           ticketsTotal: 0,
@@ -176,6 +182,7 @@ describe('building the project snapshot only computes', () => {
       requirements: [],
       legacyEntryPoints: [],
       commits: [],
+      waitingOn: { people: 1, agents: 0, nothing: 0 },
       builtAt: '2026-12-18T09:30:00.000Z',
     });
   });
