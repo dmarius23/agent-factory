@@ -113,3 +113,54 @@ summary:focus-visible {
 .session {
   font-size: 0.9rem;
 }
+
+/* The pipeline board */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.board-layout {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.board {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+.column {
+  min-width: 11rem;
+  background: #f3f6f9;
+  padding: 0.5rem;
+}
+.column h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  border-bottom: 2px solid var(--teal);
+}
+.card {
+  background: #fff;
+  border: 1px solid #dde3ea;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+.card p {
+  margin: 0.15rem 0;
+}
+.mark.blocked strong,
+.mark.drift strong {
+  color: var(--orange);
+}
+.waits-for {
+  display: block;
+}
+.rail {
+  min-width: 13rem;
+  border-left: 3px solid var(--orange);
+  padding-left: 0.75rem;
+}

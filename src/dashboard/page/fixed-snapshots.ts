@@ -160,3 +160,51 @@ export function fakeApi(answers: SnapshotAnswer[] = [shopAnswer()]) {
   };
   return { api, calls };
 }
+
+/**
+ * An invented shop for the board: one Feature in most columns, a Blocked one, one with drift, two
+ * owners, and a Dropped one. Ana Pop owns what is not named, Ion Radu owns payments and basket.
+ */
+export function boardSnapshot(): ProjectSnapshot {
+  const ion = { name: 'Ion Radu', account: 'acc-ion' };
+  return buildProjectSnapshot({
+    ...inventProject()
+      .feature('customers', { title: 'Customer accounts', spec: 'approved' })
+      .feature('payments', { title: 'Invoices and payments', spec: 'submitted', owner: ion })
+      .feature('shipping', { title: 'Shipping', spec: 'written', questions: [{ open: true }] })
+      .feature('returns', { title: 'Returns', dependsOn: ['payments@spec-approved'] })
+      .feature('basket', {
+        title: 'Shopping basket',
+        spec: 'approved',
+        area: 'src/basket/**',
+        breakdown: 'approved',
+        owner: ion,
+        tickets: [{ work: ['commit-on-default-branch'] }, {}],
+      })
+      .feature('vouchers', { title: 'Gift vouchers', dropped: true })
+      .commit({ message: 'Tweak the basket', paths: ['src/basket/total.ts'] })
+      .build(),
+    now: NOW,
+  });
+}
+
+/** What the Snapshot operation answers for the board's shop. */
+export function boardAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  return shopAnswer('1.2.3', { snapshot: boardSnapshot(), mark: 'mark-board' });
+}
+
+/** A shop whose approvals could not be read, so that its Features have the Feature status Unknown. */
+export function unknownStatusAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  const project = inventProject()
+    .feature('customers', { title: 'Customer accounts', spec: 'approved' })
+    .build();
+  const snapshot = buildProjectSnapshot({
+    ...project,
+    sources: {
+      ...project.sources,
+      unreadable: [{ source: 'approvals', reason: 'Confluence could not be reached.' }],
+    },
+    now: NOW,
+  });
+  return shopAnswer('1.2.3', { snapshot, mark: 'mark-unknown' });
+}

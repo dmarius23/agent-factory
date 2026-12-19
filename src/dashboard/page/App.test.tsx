@@ -25,18 +25,19 @@ function setHidden(hidden: boolean) {
 }
 
 describe('the page', () => {
-  it('shows every Feature with its Feature status, from the snapshot', async () => {
+  it('shows every Feature on the board, in the column of its Feature status', async () => {
     render(<App api={fakeApi().api} />);
 
-    const list = await screen.findByRole('list', { name: 'Features' });
+    const board = await screen.findByRole('region', { name: 'Pipeline board' });
     expect(
-      within(list)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
+      within(board)
+        .getAllByRole('region')
+        .filter((column) => within(column).queryAllByRole('article').length > 0)
+        .map((column) => column.getAttribute('aria-label')),
     ).toEqual([
-      'customersBreakdown awaiting approval',
-      'paymentsSpec awaiting approval',
-      'shippingNeeds info',
+      'Column Needs info',
+      'Column Spec awaiting approval',
+      'Column Breakdown awaiting approval',
     ]);
   });
 
@@ -78,7 +79,7 @@ describe('the page', () => {
 
     expect(await screen.findByText('Fix the Project configuration.')).toBeInTheDocument();
     expect(screen.getByText('Run it again.')).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Features' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Pipeline board' })).toBeNull();
   });
 
   it('shows the skill to run when the project has not been set up', async () => {
@@ -107,8 +108,8 @@ describe('what could not be worked out', () => {
     window.location.hash = '#/board';
     render(<App api={fakeApi([shopAnswer('1', { snapshot })]).api} />);
 
-    const list = await screen.findByRole('list', { name: 'Features' });
-    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Unknown');
+    const column = await screen.findByRole('region', { name: 'Column Unknown' });
+    expect(within(column).getByRole('link', { name: 'customers' })).toBeInTheDocument();
   });
 });
 
@@ -147,12 +148,13 @@ describe('the summary', () => {
     await act(async () => link.click());
     await act(async () => undefined);
 
-    const list = await screen.findByRole('list', { name: 'Features' });
+    const board = await screen.findByRole('region', { name: 'Pipeline board' });
     expect(
-      within(list)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(names);
+      within(board)
+        .getAllByRole('article')
+        .map((card) => within(card).getAllByRole('link')[0]?.textContent)
+        .sort(),
+    ).toEqual([...names].sort());
   });
 
   it('is on every view', async () => {
@@ -173,18 +175,16 @@ describe('the address of every view and Feature', () => {
     expect(page).toHaveTextContent('Feature status: Spec awaiting approval');
   });
 
-  it('gives each Feature name in the list the address of its page', async () => {
+  it('gives each Feature name on the board the address of its page', async () => {
     render(<App api={fakeApi().api} />);
 
-    expect(await screen.findByRole('link', { name: 'payments' })).toHaveAttribute(
-      'href',
-      '#/feature/payments',
-    );
+    const links = await screen.findAllByRole('link', { name: 'payments' });
+    expect(links[0]).toHaveAttribute('href', '#/feature/payments');
   });
 
   it('follows the address when it changes', async () => {
     render(<App api={fakeApi().api} />);
-    await screen.findByRole('list', { name: 'Features' });
+    await screen.findByRole('region', { name: 'Pipeline board' });
 
     act(() => {
       window.location.hash = '#/feature/shipping';
@@ -345,7 +345,7 @@ describe('the refresh of the page', () => {
 
     await advance(20_000);
 
-    expect(screen.getByRole('list', { name: 'Features' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Pipeline board' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('could not reach the local program');
   });
 });
@@ -372,7 +372,7 @@ describe('freshness and warnings', () => {
     render(<App api={fakeApi([failedSourceAnswer()]).api} />);
 
     expect(await screen.findByText('Tracker: last read Unknown')).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Features' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Pipeline board' })).toBeInTheDocument();
   });
 
   it('warns about a sign-in that is missing, with the system and how to fix it', async () => {
@@ -394,7 +394,7 @@ describe('freshness and warnings', () => {
 
   it('gives no warning when every source was read', async () => {
     render(<App api={fakeApi().api} />);
-    await screen.findByRole('list', { name: 'Features' });
+    await screen.findByRole('region', { name: 'Pipeline board' });
 
     expect(screen.queryByRole('alert')).toBeNull();
   });

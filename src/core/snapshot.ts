@@ -77,6 +77,8 @@ export interface Feature extends FeatureDependencies {
   name: string;
   title: string;
   status: FeatureStatus;
+  /** The owner of the Feature, as the Tracker names them. Left out while it names nobody. */
+  owner?: { name: string; account?: string };
   /**
    * Who has to act next, and whether the Feature waits on people, on agents or on nothing. For a
    * Blocked Feature that waits for other Features it is whoever acts next on those Features.

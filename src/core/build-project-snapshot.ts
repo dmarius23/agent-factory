@@ -309,6 +309,14 @@ function workOutFeature(
       name,
       title: facts.title,
       status,
+      ...(facts.owner === undefined
+        ? {}
+        : {
+            owner: {
+              name: facts.owner.name,
+              ...(facts.owner.account === undefined ? {} : { account: facts.owner.account }),
+            },
+          }),
       actsNext,
       tickets,
       questions: questions.map(({ id, open, assignee, link }) => ({
