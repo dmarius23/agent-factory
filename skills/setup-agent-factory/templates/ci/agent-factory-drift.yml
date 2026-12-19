@@ -1,0 +1,85 @@
+# Drift checks on each pull request. /setup-agent-factory copies this file to .github/workflows/agent-factory-drift.yml.
+# It puts a warning on the pull request for each commit that touches the Area of a Feature without citing a Ticket of that Feature,
+# and for each Spec file that the pull request edits. It never fails the build.
+#
+# CI secrets, all read-only (Settings, Secrets and variables, Actions). Add the ones your Tracker and Spec store need:
+#   ATLASSIAN_EMAIL      the email of a service account with read access to Jira and Confluence
+#   ATLASSIAN_API_TOKEN  an API token of that account
+# GitHub needs no secret: the step reads the repository with the token of the run, with read access only.
+# Without a secret the step says that it could not check, and passes.
+name: Agent factory drift
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    # A warning never stops a release: the job passes even when a step breaks.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Find the start of the pull request
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The tool judges only commits after the baseline of docs/agents/drift.md, so the pull request starts there at the earliest.
+          from=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          baseline=$(sed -n 's/^drift-since: *//p' docs/agents/drift.md 2>/dev/null | head -n 1 || true)
+          if [ -n "$baseline" ] && git merge-base --is-ancestor "$from" "$baseline" 2>/dev/null; then
+            from=$(git rev-parse "$baseline")
+          fi
+          echo "FROM=$from" >> "$GITHUB_ENV"
+      - name: Prepare the clone
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The tool judges the commits of the default branch. Here that copy is the pull request,
+          # so that its commits and its files are judged as if it were merged. Without the remote,
+          # the tool cannot fetch the real branch over it.
+          git remote remove origin || true
+          git update-ref "refs/remotes/origin/$DEFAULT_BRANCH" "$HEAD_SHA"
+      - name: Check drift
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ATLASSIAN_EMAIL: ${{ secrets.ATLASSIAN_EMAIL }}
+          ATLASSIAN_API_TOKEN: ${{ secrets.ATLASSIAN_API_TOKEN }}
+        run: |
+          # A project without a Node.js package file pins the tool as docs/agents/agent-factory.md says: npx agent-factory@<version>.
+          code=0
+          output=$(npx --yes agent-factory check --range="$FROM..$HEAD_SHA" 2>&1) || code=$?
+          printf '%s\n' "$output"
+          printf '%s\n' "$output" | sed -n 's/^\(warning\|error\): /::warning title=Drift::/p'
+          reason=$(printf '%s\n' "$output" | grep -m1 'could not be read' || true)
+          if [ -z "$reason" ] && [ "$code" -ge 2 ]; then
+            reason=$(printf '%s\n' "$output" | head -n 1)
+          fi
+          if [ -n "$reason" ]; then
+            echo "::warning title=Drift could not be checked::Drift could not be checked: $reason Add the CI secrets that docs/agents/drift.md names, so that the step can read the Tracker and the Spec store."
+          fi
+          exit 0
+      - name: Warn about edited Specs
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Only Specs that are files of the repository: with the Spec store in Confluence there is nothing to compare.
+          folder=$(awk '/^spec-store:/ { inside = 1; next } /^[^ ]/ { inside = 0 } inside && $1 == "folder:" { print $2; exit }' docs/agents/issue-tracker.md || true)
+          if [ -n "$folder" ]; then
+            git diff --name-only "$FROM" "$HEAD_SHA" -- "$folder" | while read -r file; do
+              echo "::warning file=$file,title=Spec edited::This pull request edits a Spec. If the Spec is approved, its Feature goes back to Spec awaiting approval and needs a new approval."
+            done
+          fi
+          exit 0

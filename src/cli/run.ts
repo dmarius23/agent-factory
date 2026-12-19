@@ -1,9 +1,11 @@
-import { buildProjectSnapshot, FEATURE_STATUS_NAMES, sampleProject } from '../core/index.js';
+import { FEATURE_STATUS_NAMES, sampleProject } from '../core/index.js';
 import type { Feature, InventedProject, ProjectSnapshot } from '../core/index.js';
 import { checkProject } from './check-project.js';
 import { actsNextLines } from './acts-next-lines.js';
 import { coverageLines, projectCoverageLines } from './coverage-lines.js';
 import { approvalLines } from './approval-lines.js';
+import { DRIFT_NOT_SET_UP, snapshotWithDrift } from './drift-view.js';
+import type { DriftView } from './drift-view.js';
 import { widest } from './column-width.js';
 import { freshnessLines } from './freshness-lines.js';
 import { questionLines } from './question-lines.js';
@@ -21,10 +23,11 @@ interface Output {
 
 const USAGE = [
   'Usage: agent-factory status [feature] [--json] [--sample]',
-  '       agent-factory check [--json] [--sample]',
+  '       agent-factory check [--json] [--sample] [--range=<from>..<to>]',
   '  status            Print every Feature with its Feature status.',
   '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets and its Questions.',
   '  check             List every problem of the project, errors first. Exit 1 when there is an error.',
+  '  --range=<from>..<to>  With check: judge the commits after <from> up to <to> only, merged or not, and leave <to> out for the newest commit.',
   '  --json            Print JSON, with the content of the project snapshot, instead of text.',
   '  --sample          Run on the sample project, invented data that ships with agent-factory.',
 ];
@@ -49,7 +52,11 @@ export function run(
 ): number {
   const flags = args.filter((arg) => arg.startsWith('--'));
   const [command, featureName] = args.filter((arg) => !arg.startsWith('--'));
-  const unknownFlag = flags.find((flag) => flag !== '--json' && flag !== '--sample');
+  const rangeFlag = flags.find((flag) => flag.startsWith('--range='));
+  const range = rangeFlag?.slice('--range='.length);
+  const unknownFlag = flags.find(
+    (flag) => flag !== '--json' && flag !== '--sample' && flag !== rangeFlag,
+  );
   if (unknownFlag !== undefined || (command !== 'status' && command !== 'check')) {
     output.printError(
       unknownFlag !== undefined
@@ -77,7 +84,14 @@ export function run(
       output.printError('"check" lists the problems of the whole project and takes no name.');
       return 2;
     }
-    return checkProject({ projectRead, sample, json, now }, output);
+    return checkProject(
+      { projectRead, sample, json, now, ...(range === undefined ? {} : { range }) },
+      output,
+    );
+  }
+  if (range !== undefined) {
+    output.printError('"status" takes no range. Use --range with "check".');
+    return 2;
   }
   if (!projectRead.ok) {
     projectRead.lines.forEach(output.printError);
@@ -85,11 +99,12 @@ export function run(
   }
   projectRead.warnings.forEach(output.printError);
   if (!json) freshnessLines(projectRead.freshness ?? []).forEach(output.printError);
-  const snapshot = buildProjectSnapshot({
-    configuration: projectRead.configuration,
-    sources: projectRead.sources,
-    now,
-  });
+  const withDrift = snapshotWithDrift(projectRead, now);
+  if ('error' in withDrift) {
+    output.printError(withDrift.error);
+    return 2;
+  }
+  const { snapshot, drift } = withDrift;
   const everyFeature = [...snapshot.features, ...snapshot.droppedFeatures];
   const feature = everyFeature.find((candidate) => candidate.name === featureName);
   if (featureName !== undefined && feature === undefined) {
@@ -100,7 +115,7 @@ export function run(
     return 2;
   }
   if (json) {
-    output.print(JSON.stringify(feature ?? snapshot, null, 2));
+    output.print(JSON.stringify(feature ?? { ...snapshot, driftSetUp: drift.setUp }, null, 2));
     return 0;
   }
   if (sample) output.print('Sample project: invented data that ships with agent-factory.');
@@ -111,17 +126,21 @@ export function run(
     approvalLines(feature).forEach(output.print);
     userStoryLines(feature).forEach(output.print);
     questionLines(feature).forEach(output.print);
+    if (!drift.setUp) {
+      output.print('');
+      output.print(DRIFT_NOT_SET_UP);
+    }
     return 0;
   }
-  projectLines(snapshot).forEach(output.print);
+  projectLines(snapshot, drift).forEach(output.print);
   return 0;
 }
 
 /** The Features of the project, and apart from them, under a line of their own, the Dropped Features. */
-function projectLines(snapshot: ProjectSnapshot): string[] {
+function projectLines(snapshot: ProjectSnapshot, drift: DriftView): string[] {
   const { features, droppedFeatures } = snapshot;
   const width = widest([...features, ...droppedFeatures].map(({ name }) => name));
-  const coverage = projectCoverageLines(snapshot);
+  const coverage = [...projectCoverageLines(snapshot), ...driftCountLines(snapshot, drift)];
   const apart = coverage.length === 0 ? [] : ['', ...coverage];
   if (droppedFeatures.length === 0) return [...statusLines(features, width), ...apart];
   return [
@@ -133,13 +152,21 @@ function projectLines(snapshot: ProjectSnapshot): string[] {
   ];
 }
 
+/** How many Features carry a Drift mark, or that drift is not set up. Nothing while none does. */
+function driftCountLines(snapshot: ProjectSnapshot, drift: DriftView): string[] {
+  if (!drift.setUp) return [DRIFT_NOT_SET_UP];
+  if (snapshot.driftedFeatures === 0) return [];
+  const total = snapshot.features.length;
+  return [`Drift: ${snapshot.driftedFeatures} of ${total} Features carry a Drift mark.`];
+}
+
 /**
  * One line per Feature: its short name and its Feature status, in two columns, the first as wide
  * as given. Under it, one line per Ticket of the Feature.
  */
 function statusLines(features: readonly Feature[], width: number): string[] {
   return features.flatMap((feature) => [
-    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${openQuestionsNote(feature)}${feature.blocked ? ' [Blocked]' : ''}`,
+    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${openQuestionsNote(feature)}${feature.blocked ? ' [Blocked]' : ''}${feature.drift ? ' [Drift]' : ''}`,
     ...actsNextLines(feature),
     ...coverageLines(feature),
     ...dependencyLines(feature),

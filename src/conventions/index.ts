@@ -3,11 +3,17 @@ export { questionId, userStoryId } from './id-forms.js';
 export { nextFreeNumber } from './next-free-number.js';
 export { createParser, parseArtifact } from './parse-artifact.js';
 export { parseProjectConfiguration } from './project-configuration.js';
-export { DEFAULT_INVENTORY_FILE, DEFAULT_INVENTORY_PAGE } from './configuration-types.js';
+export {
+  DEFAULT_ACCEPTED_COMMITS_FILE,
+  DEFAULT_EXEMPT_COMMIT_TYPES,
+  DEFAULT_INVENTORY_FILE,
+  DEFAULT_INVENTORY_PAGE,
+} from './configuration-types.js';
 export type {
   CodeStore,
   ConfigurationFile,
   ConfigurationProblem,
+  DriftConfiguration,
   EpicStatusNames,
   ParsedProjectConfiguration,
   Person,
@@ -43,6 +49,8 @@ export type {
   RegisteredLine,
   RegisteredTarget,
   RequirementId,
+  AreaLine,
+  AcceptedCommitLine,
   SourceLine,
   SourceRepository,
   TicketId,

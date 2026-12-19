@@ -30,6 +30,7 @@ export function inventedSpecText(
   title: string,
   userStories: readonly InventedUserStory[] | undefined,
   source: string | null = DEFAULT_SOURCE,
+  area?: string,
 ): string {
   const wish = `As a customer, I want ${title.toLowerCase()}, so that the shop works for me.`;
   const written = (userStories ?? [{}]).map((userStory, index) => {
@@ -42,7 +43,9 @@ export function inventedSpecText(
     ];
     return lines.join('\n');
   });
-  const sourceLine = source === null ? '' : `Source: ${source}\n\n`;
+  const sourceLine =
+    (source === null ? '' : `Source: ${source}\n\n`) +
+    (area === undefined ? '' : `Area: ${area}\n\n`);
   return `# ${title}\n\n${sourceLine}## User stories\n\n${written.join('\n')}\n`;
 }
 

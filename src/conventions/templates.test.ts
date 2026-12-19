@@ -123,6 +123,21 @@ describe('the templates of the Project configuration, with their example values'
   );
 });
 
+function JIRA_FILES() {
+  return {
+    issueTracker: fileMadeOf(
+      [
+        template('issue-tracker/tracker-jira.yaml'),
+        template('issue-tracker/spec-store-confluence.yaml'),
+        template('issue-tracker/code-github.yaml'),
+      ],
+      [],
+    ),
+    triageLabels: fileMadeOf([template('triage-labels/ticket-statuses.yaml')], []),
+    agentFactory: fileMadeOf([template('agent-factory/people.yaml')], []),
+  };
+}
+
 describe('the optional template of the pinned version', () => {
   it('adds the version of the command-line tool to the Project configuration, without problems', () => {
     const parsed = parseProjectConfiguration({
@@ -191,7 +206,7 @@ const A_REQUIREMENTS_LIST = ['REQ-11', 'REQ-12', 'REQ-13'];
 
 /** The parts of the conventions document, each with the IDs of the artifacts it shows, block by block. */
 const PARTS = [
-  { part: 'conventions.md', shows: [['payments.T3'], ['payments.T3'], ['payments.T3']] },
+  { part: 'conventions.md', shows: [[], ['payments.T3'], ['payments.T3'], ['payments.T3']] },
   { part: 'tracker-jira.md', shows: [A_FEATURE_RECORD, A_TICKET, A_QUESTION] },
   { part: 'tracker-github-issues.md', shows: [A_FEATURE_RECORD, A_TICKET, A_QUESTION] },
   { part: 'tracker-local-markdown.md', shows: [A_FEATURE_RECORD, A_TICKET, A_QUESTION] },
@@ -205,6 +220,7 @@ const NAMED_IN_CODE = new Set([
   'Feature:',
   'Depends on:',
   'Traces to:',
+  'Area:',
   'Evidence:',
   'Open:',
   'Decided by:',
@@ -258,7 +274,11 @@ function readFrom(text: string, kind: ArtifactKind): { ids: number; targets: num
   const targets = lines.reduce(
     (sum, line) =>
       sum +
-      (line.kind === 'source' || line.kind === 'inventory-row' || line.kind === 'evidence'
+      (line.kind === 'source' ||
+      line.kind === 'area' ||
+      line.kind === 'inventory-row' ||
+      line.kind === 'accepted-commit' ||
+      line.kind === 'evidence'
         ? 0
         : line.targets.length),
     0,
@@ -287,6 +307,52 @@ const PLACES_OF_AN_EXAMPLE: readonly ((example: string) => boolean)[] = [
   (example) => readFrom(`shop.T1\n\nSee ${example} for the reason.`, 'ticket')?.ids === 2,
   (example) => readFrom(`${A_USER_STORY}\nTraces to: ${example}`, 'spec')?.targets === 1,
 ];
+
+describe('the conventions document and the Area', () => {
+  const conventions = template('agent-factory/conventions.md');
+
+  it('tells the agent that writes a Spec to add the Area line, and shows one that reads', () => {
+    const areas = exampleArtifacts('conventions.md')
+      .flatMap((example) => example.lines)
+      .flatMap((line) => (line.kind === 'area' ? [line.patterns.map(({ value }) => value)] : []));
+
+    expect(conventions).toMatch(/The agent that writes a Spec adds an `Area:` line/);
+    expect(areas).toEqual([['src/payments/**', 'db/migrations/*payment*']]);
+  });
+});
+
+describe('the template of the drift file', () => {
+  it('reads without problems and carries the baseline, the ignored paths and the default exempt types', () => {
+    const parsed = parseProjectConfiguration({
+      ...JIRA_FILES(),
+      drift: fileMadeOf([template('drift/drift.yaml')], [template('drift/drift.md')]),
+    });
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.drift).toEqual({
+      since: '4f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39',
+      exemptTypes: ['chore', 'ci', 'build', 'style'],
+      ignoredPaths: [
+        'docs/**',
+        'docs/agents/**',
+        '.agents/**',
+        '.claude/**',
+        '.github/**',
+        'package.json',
+        'package-lock.json',
+      ],
+      acceptedCommitsFile: 'docs/agents/accepted-commits.md',
+    });
+  });
+
+  it('explains the rules below the block', () => {
+    const prose = template('drift/drift.md');
+
+    expect(prose).toContain('# Drift checks');
+    expect(prose).toContain('Drift since');
+    expect(prose).toContain('accepted-commits');
+  });
+});
 
 describe('the conventions document', () => {
   it('has a part that is the same for all, one per Tracker and one per Spec store', () => {

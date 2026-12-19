@@ -4,7 +4,8 @@ import type { Problem } from './types.js';
 export type ConfigurationFile =
   | 'docs/agents/issue-tracker.md'
   | 'docs/agents/triage-labels.md'
-  | 'docs/agents/agent-factory.md';
+  | 'docs/agents/agent-factory.md'
+  | 'docs/agents/drift.md';
 
 /** The text of each file that carries the Project configuration. The caller reads the files. */
 export interface ProjectConfigurationFiles {
@@ -14,6 +15,30 @@ export interface ProjectConfigurationFiles {
   triageLabels: string;
   /** `docs/agents/agent-factory.md`, the file of the extension: the approvers and who may move a Ticket. */
   agentFactory: string;
+  /**
+   * `docs/agents/drift.md`, the file of the drift checks: the baseline, the exempt commit types,
+   * the ignored paths and the accepted-commits file. Left out by a project without it: drift is
+   * then not set up.
+   */
+  drift?: string;
+}
+
+/** The commit types that are exempt from the commit rule unless the drift file lists others. */
+export const DEFAULT_EXEMPT_COMMIT_TYPES: readonly string[] = ['chore', 'ci', 'build', 'style'];
+
+/** The file of the accepted commits unless the drift file names another path. */
+export const DEFAULT_ACCEPTED_COMMITS_FILE = 'docs/agents/accepted-commits.md';
+
+/** What `docs/agents/drift.md` configures, with the defaults filled in. */
+export interface DriftConfiguration {
+  /** The baseline: a commit of the default branch. Only commits after it are judged. */
+  since: string;
+  /** The Conventional Commits types that need no Ticket. */
+  exemptTypes: string[];
+  /** Path patterns of files that never belong to a Feature. */
+  ignoredPaths: string[];
+  /** The path of the accepted-commits file, relative to the root of the repository. */
+  acceptedCommitsFile: string;
 }
 
 /** Where a Project keeps its Features, Tickets and Questions. */
@@ -158,6 +183,8 @@ export interface ProjectConfiguration {
    * without a Node.js package file records it here; the others pin it in their package file.
    */
   agentFactoryVersion?: string;
+  /** The drift checks of the Project. Left out when the Project has no drift file: drift is not set up. */
+  drift?: DriftConfiguration;
 }
 
 /** Something that is wrong in the Project configuration. Its place is the place in its file. */

@@ -4,8 +4,8 @@ export { CREDENTIALS_FILE, environmentWithCredentialsFile } from './credentials-
 export type { CredentialsFileAccess } from './credentials-file.js';
 export { noCredentials, refusal, unreachable } from './failures.js';
 export type { Subject, System, Unavailable } from './failures.js';
-export { createStoreCache } from './cache.js';
-export type { CacheEntry, CacheFile, StoreCache } from './cache.js';
+export { commitCacheOf, createStoreCache } from './cache.js';
+export type { CacheEntry, CacheFile, CommitCache, StoreCache } from './cache.js';
 export { cacheSources, createCachedStores } from './cached-stores.js';
 export type { CachedStores, CachedStoresOptions, Loaded, Refreshed } from './cached-stores.js';
 export { defaultProbes } from './probes.js';

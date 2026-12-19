@@ -1,6 +1,12 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
 import { checkCoverage, inventoryParser } from './coverage.js';
+import { driftFindings, DRIFT } from './drift.js';
+import { driftSettingsOf } from './drift-settings.js';
+import { approvedSpecs, specsWithoutArea, withDriftOwner } from './drift-spec.js';
+import type { DriftResult } from './drift.js';
+import type { AcceptedCommit } from './accepted-commits.js';
+import { acceptedCommitsOf, commitIdOf } from './accepted-commits.js';
 import { approvalsOf } from './approvals.js';
 import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
@@ -27,6 +33,7 @@ import type { SourcesRead } from './sources-read.js';
 import { ticketStatusRules } from './ticket-status.js';
 import { nextActorOf, nextActorOfWaited, reviewersByTicket } from './who-acts-next.js';
 import type { NextActor } from './who-acts-next.js';
+import { unownedCodeOf } from './unowned-code.js';
 import { traceLinks, userStoriesWithoutTicket } from './trace-links.js';
 import type { ReadArtifact, ReadTicket, SnapshotUserStory } from './trace-links.js';
 
@@ -41,6 +48,8 @@ export interface ProjectSnapshotInput {
    * on its Feature and knows nothing of its content.
    */
   findings?: ({ feature: string } & Finding)[];
+  /** Path patterns of files that never belong to a Feature, such as documentation and build files. Without them, none are ignored. */
+  ignoredPaths?: string[];
 }
 
 /**
@@ -63,6 +72,13 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     facts.code,
   );
   const { records, tickets: ticketsRead, questions } = readArtifacts(facts.tracker, parse);
+  // A commit that the accepted-commits file clears with a Ticket is traced to it like a commit that cites it.
+  const accepted = acceptedCommitsOf(
+    facts.code.acceptedCommits,
+    facts.code.commits.map((commit) => ({ id: commitIdOf(commit) })),
+    new Set(ticketsRead.map(({ id }) => id)),
+    (text, link) => parse(text, 'accepted-commits', link),
+  );
   const links = traceLinks({
     featuresAndQuestions: [
       ...records.map(({ name, facts: record }) => ({
@@ -75,7 +91,10 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     tickets: ticketsRead,
     questions: questions.map(({ id, open }) => ({ id, open })),
     specStore: facts.specStore,
-    commits,
+    commits: commits.map((commit) => ({
+      ...commit,
+      cites: [...commit.cites, ...(accepted.byCommit.get(commitIdOf(commit.facts))?.tickets ?? [])],
+    })),
     parse,
   });
   const ticketsOf = groupBy(
@@ -102,6 +121,25 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     ({ feature }) => feature,
   );
 
+  // Drift: only Specs that were approved have an Area to drift from.
+  const approved = approvedSpecs(facts.specStore.specs, facts.approvals.features);
+  // A project without a drift file runs no rule: no finding, no mark.
+  const settings = driftSettingsOf(input.configuration);
+  const drift: DriftResult = settings.setUp
+    ? driftFindings(
+        approved,
+        facts.code,
+        new Set(ticketsRead.map(({ id }) => id)),
+        accepted.byCommit,
+        { exemptTypes: settings.exemptTypes, repository: input.configuration.code?.repository },
+      )
+    : { findings: [], exempt: [], accepted: [], problems: [] };
+  const driftFindingsOf = [
+    ...drift.findings,
+    ...(settings.setUp ? specsWithoutArea(approved) : []),
+  ];
+  const drifted = new Set(driftFindingsOf.map(({ feature }) => feature));
+
   // Working out the facts of each Feature.
   const context: FeatureContext = {
     input,
@@ -120,6 +158,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     userStoriesOf: links.userStoriesOf,
     specSourceOf: links.specSourceOf,
     problems,
+    drifted,
   };
   const workedOut = records.map((record) => workOutFeature(record, context));
   const dependencyFacts = dependenciesOf(workedOut.map(({ dependencyInput }) => dependencyInput));
@@ -136,16 +175,31 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   const features = withFindings(featuresWorkedOut, [
     ...(input.findings ?? []),
     ...coverage.findings,
-  ]);
+    ...driftFindingsOf,
+  ]).map((feature) => ({
+    ...feature,
+    drift: feature.findings?.some(({ by }) => by === DRIFT) ?? false,
+    ...acceptedOfFeature(drift.accepted, feature.name),
+  }));
+
+  const unowned = unownedCodeOf({
+    specs: facts.specStore.specs,
+    files: facts.code.files,
+    ignoredPaths: input.ignoredPaths ?? [],
+    repository: input.configuration.code?.repository,
+  });
 
   // Collecting the problems, and counting.
   problems.push(
     ...problemsOfTheWork,
+    ...accepted.problems,
     ...problemsOfOrphans(records, ticketsRead, questions),
     ...links.problems,
     ...userStoriesWithoutTicket(features),
     ...dependencyFacts.problems,
     ...coverage.problems,
+    ...unowned.problems,
+    ...drift.problems,
   );
   const live = features.filter((feature) => feature.status !== 'dropped');
   return {
@@ -155,7 +209,10 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     requirements: links.requirements,
     legacyEntryPoints: links.legacyEntryPoints,
     ...(coverage.project === undefined ? {} : { coverage: coverage.project }),
+    ...(unowned.unownedCode === undefined ? {} : { unownedCode: unowned.unownedCode }),
     commits: links.commits,
+    exemptCommits: drift.exempt,
+    driftedFeatures: live.filter((feature) => feature.drift).length,
     waitingOn: waitingCounts(live),
     unknownFeatures: live.filter((feature) => feature.status === 'unknown').length,
     sources: sourceReadings.readings,
@@ -179,6 +236,8 @@ interface FeatureContext {
   specSourceOf: (feature: string) => SpecSource | undefined;
   /** Where the problems of the approvals are added. */
   problems: ProjectProblem[];
+  /** The short names of the Features with a drift finding. */
+  drifted: ReadonlySet<string>;
 }
 
 /** The Feature as far as its own facts tell, and what its dependencies are worked out from. */
@@ -225,7 +284,7 @@ function workOutFeature(
   const status =
     approvalFactsMissing && statusFromFacts !== 'dropped' ? 'unknown' : statusFromFacts;
   const { specApproval, ...approvalsWithoutSpec } = approvals;
-  const actsNext = nextActorOf({
+  const ownActsNext = nextActorOf({
     status,
     ...(facts.owner === undefined ? {} : { owner: facts.owner }),
     openQuestionAssignees: openQuestions.flatMap(({ assignee }) =>
@@ -241,6 +300,10 @@ function workOutFeature(
     configuration: input.configuration,
     statusOfTicket: (id) => context.statusById.get(id),
   });
+  const actsNext =
+    context.drifted.has(name) && status !== 'dropped' && status !== 'unknown'
+      ? withDriftOwner(ownActsNext, facts.owner)
+      : ownActsNext;
   return {
     feature: {
       name,
@@ -261,6 +324,7 @@ function workOutFeature(
       // Without the Spec store, nobody can say whether the approved version is the current one.
       ...(sourceReadings.wasRead('spec-store') ? approvals : approvalsWithoutSpec),
       link: facts.link,
+      drift: false,
       ...noDependencies(),
       waitsFor: [],
     },
@@ -386,4 +450,15 @@ interface ReadQuestion {
 
 function optionalSpecSource(specSource: SpecSource | undefined): { specSource?: SpecSource } {
   return specSource === undefined ? {} : { specSource };
+}
+
+/** The commits cleared for the Feature, without the Feature they were cleared for. */
+function acceptedOfFeature(
+  accepted: DriftResult['accepted'],
+  feature: string,
+): { acceptedCommits?: AcceptedCommit[] } {
+  const ofFeature = accepted.flatMap(({ feature: of, ...commit }) =>
+    of === feature ? [commit] : [],
+  );
+  return ofFeature.length === 0 ? {} : { acceptedCommits: ofFeature };
 }

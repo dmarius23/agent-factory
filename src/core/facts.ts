@@ -111,7 +111,25 @@ export interface BranchFacts {
 
 /** A commit: on the default branch, or not merged into it yet. */
 export interface CommitFacts {
+  /** The ID of the commit. Left out when the code does not say. */
+  id?: string;
   message: string;
+  /** Who made the commit. Left out when the code does not say. */
+  author?: PersonFacts;
+  /** When the commit was made. Left out when the code does not say. */
+  date?: string;
+  /**
+   * The paths the commit touches, relative to the root of the repository. Left out when the code
+   * does not say: the drift rule judges no commit without them.
+   */
+  paths?: string[];
+  /** Whether the commit is a merge commit. Left out when it is not. */
+  merge?: boolean;
+  /**
+   * The pull request that produced the commit. Left out when the code does not say, or when no
+   * pull request did.
+   */
+  pullRequest?: { title: string; branch: string };
   onDefaultBranch: boolean;
   link: string;
 }
@@ -126,8 +144,31 @@ export interface PullRequestFacts {
 /** What `core` asks of the code. Which Tickets the work cites is read from its text. */
 export interface CodeFacts {
   unmergedBranches: BranchFacts[];
+  /** The commits, the newest first, as `git log` gives them. */
   commits: CommitFacts[];
+  /**
+   * The baseline of drift: the ID of a commit of the default branch, in full or by its first
+   * seven characters. Only commits after it are judged. Without it, every commit is.
+   */
+  driftSince?: string;
   openPullRequests: PullRequestFacts[];
+  /**
+   * The files on the default branch, relative to the root of the repository, in the order the code
+   * gives them. Left out when the code does not say: no unowned code is listed then.
+   */
+  files?: string[];
+  /**
+   * The accepted-commits file as it stands on the default branch. Left out when the code does not
+   * say or the Project has none: no commit is accepted then.
+   */
+  acceptedCommits?: AcceptedCommitsFacts;
+}
+
+/** The accepted-commits file: one line for each commit that a person cleared. */
+export interface AcceptedCommitsFacts {
+  /** The text of the file, read through the parser of `conventions`. */
+  text: string;
+  link: string;
 }
 
 /** That the Spec of a Feature was submitted for approval. */

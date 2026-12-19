@@ -2,11 +2,19 @@ export type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approva
 export { buildProjectSnapshot } from './build-project-snapshot.js';
 export type { ProjectSnapshotInput } from './build-project-snapshot.js';
 export type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
+export { commitIdMatches, commitIdOf } from './accepted-commits.js';
+export type { AcceptedCommit, AcceptedCommitProblem } from './accepted-commits.js';
+export type { SpecWithoutAreaFinding } from './drift-spec.js';
+export type { DriftBaselineProblem, DriftFinding } from './drift.js';
+export type { UnownedCode, UnownedCodeProblem } from './unowned-code.js';
+export { driftSettingsOf } from './drift-settings.js';
+export type { DriftSettings } from './drift-settings.js';
 export { FEATURE_STATUS_NAMES } from './feature-status.js';
 export type { FeatureStatusProblem } from './feature-status.js';
 export { inventProject } from './invent-project.js';
 export type {
   InventedBreakdown,
+  InventedCommit,
   InventedFeature,
   InventedProject,
   InventedQuestion,
@@ -19,6 +27,7 @@ export type { InventedWork } from './invent-work.js';
 export type { SameIdProblem } from './same-id.js';
 export { sampleProject } from './sample-project.js';
 export type {
+  AcceptedCommitsFacts,
   ApprovalFacts,
   BranchFacts,
   BreakdownApprovalFacts,
@@ -45,6 +54,7 @@ export type {
 export type {
   Feature,
   FeatureStatus,
+  ExemptCommit,
   Finding,
   ProjectProblem,
   ProjectSnapshot,

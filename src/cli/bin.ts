@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   environmentWithCredentialsFile,
   cacheSources,
+  commitCacheOf,
   createStoreCache,
   defaultProbes,
   limitAwareFetch,
@@ -50,19 +51,22 @@ registerRepositorySpecSource(sources, {
   git: gitIn(process.cwd()),
   loginToken: githubLoginToken,
 });
+// What was read is kept in `.agent-factory/`, and a run asks each system only whether it changed.
+const { version } = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+) as { version: string };
+const cache = createStoreCache(cacheFileIn(process.cwd()), version);
 registerCodeSource(sources, {
   fetch,
   environment,
   git: gitIn(process.cwd()),
   loginToken: githubLoginToken,
+  // A commit never changes: its facts are read once.
+  commitCache: commitCacheOf(cache),
 });
-// What was read is kept in `.agent-factory/`, and a run asks each system only whether it changed.
-const { version } = JSON.parse(
-  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
-) as { version: string };
 cacheSources(sources, {
   limits,
-  cache: createStoreCache(cacheFileIn(process.cwd()), version),
+  cache,
   probes: defaultProbes({
     fetch,
     environment,

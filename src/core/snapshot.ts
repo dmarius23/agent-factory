@@ -1,9 +1,12 @@
 import type { Problem, SourceRepository, TicketStatus } from '../conventions/index.js';
+import type { AcceptedCommit, AcceptedCommitProblem } from './accepted-commits.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
 import type { CoverageProblem, ProjectCoverage } from './coverage-types.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
 import type { FailureReason, SourceName } from './facts.js';
 import type { FeatureStatusProblem } from './feature-status.js';
+import type { DriftBaselineProblem } from './drift.js';
+import type { UnownedCode, UnownedCodeProblem } from './unowned-code.js';
 import type { SameIdProblem } from './same-id.js';
 import type { TicketStatusProblem } from './ticket-status.js';
 import type { NextActor } from './who-acts-next.js';
@@ -115,6 +118,34 @@ export interface Feature extends FeatureDependencies {
    * Left out while there are none.
    */
   findings?: Finding[];
+  /**
+   * Whether the Feature has a drift finding: a commit touched its Area without citing a Ticket of
+   * it. A mark beside the Feature status, which it does not change, like Blocked.
+   */
+  drift: boolean;
+  /**
+   * The commits touching its Area that the accepted-commits file cleared for it, with their
+   * Ticket or reason, in the order the code gives them. Left out while there are none.
+   */
+  acceptedCommits?: AcceptedCommit[];
+  link: string;
+}
+
+/** A commit that the commit rule of drift exempts, with the reason. */
+export interface ExemptCommit {
+  /** The ID of the commit. */
+  commit: string;
+  message: string;
+  /** The name of the author. Left out when the code does not say. */
+  author?: string;
+  /** When the commit was made. Left out when the code does not say. */
+  date?: string;
+  /**
+   * Why it is exempt: it is a merge commit, its Conventional Commits type is exempt, or it
+   * touches no file in the Area of any Feature.
+   */
+  reason: 'merge' | 'type' | 'outside-areas';
+  /** The link of the commit. */
   link: string;
 }
 
@@ -149,7 +180,10 @@ export type ProjectProblem =
   | UnknownFeatureProblem
   | SpecSourceProblem
   | ExtractionProblem
-  | CoverageProblem;
+  | CoverageProblem
+  | UnownedCodeProblem
+  | DriftBaselineProblem
+  | AcceptedCommitProblem;
 
 /**
  * The Spec of a Feature has no `Source:` line, so nobody can tell whether it was extracted or
@@ -239,8 +273,21 @@ export interface ProjectSnapshot {
    * inventory of legacy entry points.
    */
   coverage?: ProjectCoverage;
+  /**
+   * The files on the default branch that lie in no Area and match no ignored path. A warning for
+   * the project: it puts no Drift mark on any Feature. Left out when there are none, and when the
+   * code does not list its files.
+   */
+  unownedCode?: UnownedCode;
   /** The commits of the code, in the order the code gives them, each with the Tickets it cites. */
   commits: Commit[];
+  /**
+   * The commits on the default branch after the baseline that the commit rule exempts, in the
+   * order the code gives them, so that the exemptions can be checked. Empty while no commit is.
+   */
+  exemptCommits: ExemptCommit[];
+  /** How many of the Features carry a Drift mark. Dropped Features are not counted. */
+  driftedFeatures: number;
   /** How many of the Features wait on people, on agents and on nothing. Dropped Features and Features with an Unknown status are not counted. */
   waitingOn: { people: number; agents: number; nothing: number };
   /**

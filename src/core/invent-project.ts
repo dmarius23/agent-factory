@@ -1,6 +1,10 @@
-import { parseArtifact } from '../conventions/index.js';
+import {
+  DEFAULT_ACCEPTED_COMMITS_FILE,
+  DEFAULT_EXEMPT_COMMIT_TYPES,
+  parseArtifact,
+} from '../conventions/index.js';
 import type { ProjectConfiguration } from '../conventions/index.js';
-import type { PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
+import type { CommitFacts, PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
 import { inventedInventory, inventedRequirementsList, inventedSpecText } from './invent-spec.js';
 import type { InventedEntryPoint, InventedUserStory } from './invent-spec.js';
 import { workInventor } from './invent-work.js';
@@ -85,6 +89,12 @@ export interface InventedFeature {
    * `null` leaves the line out.
    */
   source?: string | null;
+  /**
+   * What the `Area:` line of the Spec says, as it is written after the key, such as
+   * `src/payments/**, db/migrations/*payment*`. Without it, a Spec that was ever approved owns
+   * `src/<short name>/**` and any other Spec has no such line; `null` leaves the line out.
+   */
+  area?: string | null;
   /** The User stories of the Spec. Without them, the Spec has one User story, S1. */
   userStories?: InventedUserStory[];
   /** Who approved the Spec, each time it was approved. Without it, Ana Pop did. */
@@ -97,10 +107,44 @@ export interface InventedFeature {
   questions?: InventedQuestion[];
 }
 
+/** A commit of the invented git history. */
+export interface InventedCommit {
+  /** Its ID. Without it, the next free one. */
+  id?: string;
+  message: string;
+  /** The paths the commit touches, relative to the root of the repository. */
+  paths: string[];
+  /** The name of the author. Without it, Ion Radu. */
+  author?: string;
+  /** When it was made. Without it, December 10, 2026 at 08:00 UTC. */
+  date?: string;
+  /** Without it, the commit is on the default branch. */
+  onDefaultBranch?: boolean;
+  /** Without it, the commit is not a merge commit. */
+  merge?: boolean;
+  /** The pull request that produced the commit. Without it, none did. */
+  pullRequest?: { title: string; branch: string };
+}
+
 /** Builds an invented project, Feature by Feature. */
 export interface ProjectBuilder {
   /** Adds a Feature with the given short name. */
   feature: (name: string, feature?: InventedFeature) => ProjectBuilder;
+  /**
+   * Adds a commit that touches the given paths to the invented git history, after those of the
+   * Tickets. Commits are added oldest first.
+   */
+  commit: (commit: InventedCommit) => ProjectBuilder;
+  /** Sets the baseline of drift to the commit with the given ID, in full or by its first seven characters. */
+  driftSince: (commit: string) => ProjectBuilder;
+  /** Sets the exempt commit types of the drift file, in place of the defaults. */
+  exemptTypes: (...types: string[]) => ProjectBuilder;
+  /** Gives the code the text of the accepted-commits file, as it stands on the default branch. */
+  acceptedCommits: (text: string) => ProjectBuilder;
+  /** Leaves the drift file out of the Project configuration, so that drift is not set up. */
+  driftNotSetUp: () => ProjectBuilder;
+  /** Gives the code a list of the files on the default branch, after those of earlier calls. */
+  files: (...paths: string[]) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
   requirements: (...ids: string[]) => ProjectBuilder;
   /** Gives the project an inventory of legacy entry points with one row for each of the given. */
@@ -126,9 +170,39 @@ export function inventProject(): ProjectBuilder {
   let requirements: string[] | undefined;
   let inventory: InventedEntryPoint[] | undefined;
   let confirmed = true;
+  const commits: InventedCommit[] = [];
+  let driftSince: string | undefined;
+  let driftSetUp = true;
+  let exemptTypes: string[] = [...DEFAULT_EXEMPT_COMMIT_TYPES];
+  let files: string[] | undefined;
+  let acceptedCommits: string | undefined;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
+      return builder;
+    },
+    commit: (commit) => {
+      commits.push(commit);
+      return builder;
+    },
+    driftSince: (commit) => {
+      driftSince = commit;
+      return builder;
+    },
+    exemptTypes: (...types) => {
+      exemptTypes = types;
+      return builder;
+    },
+    acceptedCommits: (text) => {
+      acceptedCommits = text;
+      return builder;
+    },
+    driftNotSetUp: () => {
+      driftSetUp = false;
+      return builder;
+    },
+    files: (...paths) => {
+      files = [...(files ?? []), ...paths];
       return builder;
     },
     requirements: (...ids) => {
@@ -145,12 +219,31 @@ export function inventProject(): ProjectBuilder {
     },
     build: () => {
       const sources = inventedSources(features);
+      // The code gives the newest commit first.
+      sources.code.commits.push(...commits.map(inventedCommit).reverse());
+      if (driftSince !== undefined) sources.code.driftSince = driftSince;
+      if (files !== undefined) sources.code.files = [...files];
+      if (acceptedCommits !== undefined) {
+        sources.code.acceptedCommits = {
+          text: acceptedCommits,
+          link: 'https://github.com/acme/shop/blob/main/docs/agents/accepted-commits.md',
+        };
+      }
       if (inventory !== undefined)
         sources.specStore.inventory = inventedInventory(SITE, inventory, confirmed);
       if (requirements !== undefined) {
         sources.specStore.requirements = inventedRequirementsList(SITE, requirements);
       }
-      return { configuration: inventedConfiguration(), sources };
+      const configuration = inventedConfiguration();
+      if (driftSetUp) {
+        configuration.drift = {
+          since: driftSince ?? '',
+          exemptTypes,
+          ignoredPaths: [],
+          acceptedCommitsFile: DEFAULT_ACCEPTED_COMMITS_FILE,
+        };
+      }
+      return { configuration, sources };
     },
   };
   return builder;
@@ -200,6 +293,22 @@ function inventedConfiguration(): ProjectConfiguration {
       { name: 'Ana Pop', trackerAccount: ANA_ACCOUNT, gitHostAccount: 'anapop' },
     ],
     ticketMovers: [{ name: 'Ion Radu', gitHostAccount: 'ionradu' }],
+  };
+}
+
+/** The facts of an invented commit: its ID is the next free one after those of the Tickets' work. */
+function inventedCommit(commit: InventedCommit, index: number): CommitFacts {
+  const id = commit.id ?? (0x2f00d00 + index).toString(16);
+  return {
+    id,
+    message: commit.message,
+    author: { name: commit.author ?? 'Ion Radu', account: 'ionradu' },
+    date: commit.date ?? '2026-12-10T08:00:00Z',
+    paths: [...commit.paths],
+    ...(commit.merge ? { merge: true } : {}),
+    ...(commit.pullRequest === undefined ? {} : { pullRequest: { ...commit.pullRequest } }),
+    onDefaultBranch: commit.onDefaultBranch ?? true,
+    link: `https://github.com/acme/shop/commit/${id}`,
   };
 }
 
@@ -260,7 +369,14 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     const spec = feature.spec ?? 'none';
     if (spec === 'none') return;
     const edited = spec === 'approved-then-edited' || spec === 'approved-again';
-    const specText = inventedSpecText(title, feature.userStories, feature.source);
+    const everApproved = spec !== 'written' && spec !== 'submitted';
+    const area = feature.area === undefined && everApproved ? `src/${name}/**` : feature.area;
+    const specText = inventedSpecText(
+      title,
+      feature.userStories,
+      feature.source,
+      area === null ? undefined : area,
+    );
     sources.specStore.specs.push({
       feature: name,
       text: specText,

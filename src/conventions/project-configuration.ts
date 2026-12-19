@@ -5,6 +5,7 @@ import type { KeyReader } from './configuration-keys.js';
 import type {
   CodeStore,
   ConfigurationFile,
+  DriftConfiguration,
   ConfigurationProblem,
   EpicStatusNames,
   ParsedProjectConfiguration,
@@ -15,7 +16,12 @@ import type {
   TicketStatus,
   Tracker,
 } from './configuration-types.js';
-import { DEFAULT_INVENTORY_FILE, DEFAULT_INVENTORY_PAGE } from './configuration-types.js';
+import {
+  DEFAULT_ACCEPTED_COMMITS_FILE,
+  DEFAULT_EXEMPT_COMMIT_TYPES,
+  DEFAULT_INVENTORY_FILE,
+  DEFAULT_INVENTORY_PAGE,
+} from './configuration-types.js';
 import { byPlace } from './text-positions.js';
 
 /**
@@ -48,13 +54,25 @@ export function parseProjectConfiguration(
       example: '1.4.0',
     }),
   }));
+  const drift =
+    files.drift === undefined
+      ? { part: {}, problems: [] }
+      : readPartIn('docs/agents/drift.md', files.drift, (block) => ({
+          drift: readDrift(block),
+        }));
   return {
     configuration: withoutMissing({
       ...issueTracker.part,
       ...triageLabels.part,
       ...agentFactory.part,
+      ...drift.part,
     }),
-    problems: [...issueTracker.problems, ...triageLabels.problems, ...agentFactory.problems],
+    problems: [
+      ...issueTracker.problems,
+      ...triageLabels.problems,
+      ...agentFactory.problems,
+      ...drift.problems,
+    ],
   };
 }
 
@@ -73,6 +91,31 @@ function readPartIn<Part extends object>(
   const part = readPart(reader);
   reader.reportUnknownKeys();
   return { part, problems: problems.sort(byPlace) };
+}
+
+function readDrift(block: KeyReader): DriftConfiguration | undefined {
+  const since = block.text('drift-since', {
+    what: 'the commit of the default branch after which commits are judged',
+    example: '4f2a9c1',
+  });
+  const exemptTypes = block.optionalListOfTexts('exempt-types', {
+    what: 'a commit type that needs no Ticket',
+    example: 'chore',
+  });
+  const ignoredPaths = block.optionalListOfTexts('ignored-paths', {
+    what: 'a path pattern of files that never belong to a Feature',
+    example: 'docs/**',
+  });
+  const acceptedCommitsFile = block.optionalText('accepted-commits-file', {
+    what: 'the file of the accepted commits',
+    example: DEFAULT_ACCEPTED_COMMITS_FILE,
+  });
+  return block.whenSound({
+    since,
+    exemptTypes: exemptTypes ?? [...DEFAULT_EXEMPT_COMMIT_TYPES],
+    ignoredPaths: ignoredPaths ?? [],
+    acceptedCommitsFile: acceptedCommitsFile ?? DEFAULT_ACCEPTED_COMMITS_FILE,
+  });
 }
 
 function readTracker(block: KeyReader): Tracker | undefined {

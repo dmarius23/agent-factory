@@ -8,7 +8,8 @@ disable-model-invocation: true
 
 Give this repository what the agent factory tools and agents read, on top of what `/setup-matt-pocock-skills` wrote:
 
-- **Project configuration**: a **block** of YAML between two `---` lines at the very top of three files in `docs/agents/`. Programs read the block and nothing else.
+- **Project configuration**: a **block** of YAML between two `---` lines at the very top of three files in `docs/agents/`, and of a fourth for drift. Programs read the block and nothing else.
+- **Drift file**: `docs/agents/drift.md`, optional, with a block of its own for the drift checks: the baseline, the exempt commit types, the ignored paths and the accepted-commits file. Its prose explains the rules.
 - **Conventions document**: the prose of `docs/agents/agent-factory.md`. It tells people and agents how this project writes IDs and the lines that link artifacts.
 
 This is a prompt-driven skill. Explore, ask, show the difference, then write. Two rules hold in every step:
@@ -28,8 +29,9 @@ Read what the repository holds now:
 - **The names in use**: the "Label in our tracker" column of the table in `triage-labels.md`.
 - **The code**: `git remote -v` for the git host and the repository, `git symbolic-ref --short refs/remotes/origin/HEAD` for the default branch, which is the name after `origin/`.
 - **The ignored files**: `.gitignore`.
+- **The head of the default branch**: `git rev-parse origin/<default branch>`, the full commit ID, which becomes the baseline of the drift checks.
 
-Done when you have read all six and found the framework's setup complete, or you have stopped and said what is missing.
+Done when you have read all seven and found the framework's setup complete, or you have stopped and said what is missing.
 
 ### 2. Ask
 
@@ -83,15 +85,30 @@ A person has a name and at least one account: the account in the Tracker, the ac
 
 Done when every key of the [templates](./templates/) for the chosen kinds has an answer, and the place of the Requirements and the answer about a legacy system are either answered or left out.
 
+**Section F: Drift checks.** Propose to write `docs/agents/drift.md`, so that the drift checks run from the first day. Ask one question:
+
+> Do you want the drift checks? (recommended: **yes**)
+
+- **Yes**: the baseline (`drift-since`) is the head of the default branch that you read, so that only later commits are judged. Propose the starting list of ignored paths, which the developer edits: documentation (`docs/**`), the framework's own folders (`docs/agents/**`, `.agents/**`, `.claude/**`), and build and CI files (`.github/**`, the package files, the build configuration the project has). Keep the exempt commit types and the path of the accepted-commits file at their defaults, so write neither key unless the developer names others. Offer the CI step too, with its own question:
+
+  > Do you want the drift check on each pull request? (recommended: **yes**)
+
+  The CI step is the GitHub Actions workflow `ci/agent-factory-drift.yml`, which runs the drift check on each pull request, warns, and never fails the build. When the developer accepts it, name the CI secrets it needs, which the developer adds in the repository settings and never in a file: `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN`, a service account with read access to Jira and Confluence. Say that GitHub needs none, and that without them the step reports that it could not check and passes. Skip the secrets when the Tracker is not Jira and the Specs are not in Confluence.
+- **No**: write no drift file. Drift then shows as not set up, no rule runs and nothing is reported as an error. Running this skill again offers it again.
+
+On a later run, an existing baseline stays as it is unless the developer asks to move it.
+
 ### 3. Draft and show the difference
 
-Draft the three files from the [templates](./templates/), which hold one folder per file. `<tracker>` is the kind chosen in section A and `<spec-store>` the kind chosen in section B.
+Draft the files from the [templates](./templates/), which hold one folder per file. `<tracker>` is the kind chosen in section A and `<spec-store>` the kind chosen in section B.
 
 | File | Block, from these YAML parts in this order | Prose below the block |
 | --- | --- | --- |
 | `docs/agents/issue-tracker.md` | `issue-tracker/tracker-<tracker>.yaml`, `issue-tracker/spec-store-<spec-store>.yaml`, `issue-tracker/legacy-inventory-<spec-store>.yaml` (only when the project replaces a legacy system), `issue-tracker/code-github.yaml` | What the file holds now |
 | `docs/agents/triage-labels.md` | `triage-labels/ticket-statuses.yaml`, `triage-labels/question-statuses.yaml` | What the file holds now |
 | `docs/agents/agent-factory.md` | `agent-factory/people.yaml` | `agent-factory/conventions.md`, `agent-factory/tracker-<tracker>.md`, `agent-factory/spec-store-<spec-store>.md`, in this order |
+| `docs/agents/drift.md` (only when the developer wants the drift checks) | `drift/drift.yaml`, with the baseline and the ignored paths the developer agreed | `drift/drift.md` |
+| `.github/workflows/agent-factory-drift.yml` (only when the developer wants the CI step) | None: a workflow, copied as it is from `ci/agent-factory-drift.yml` | None |
 
 - **A file** is a line `---`, the YAML parts, a line `---`, then each prose part after an empty line.
 - **In a YAML part**, put the developer's answer in place of every example value and keep the keys and the comments. Write a key only when it has an answer: leave out the key of the Requirements place when the developer left it out, and the key of the inventory when the project replaces no legacy system, and the account key a person has no account for.
@@ -118,11 +135,13 @@ Done when the developer has agreed to the difference you showed last. Until then
 
 Write the drafts exactly as agreed. Done when all of these hold:
 
-- Each of the three `docs/agents/` files has `---` as its first line.
+- Each of the `docs/agents/` files has `---` as its first line.
+- The drift file, when written, has the full ID of a commit as its `drift-since`.
 - In the two framework files, `git diff` shows no changed line below the empty line that follows the block.
 - The `## Agent skills` section holds one `### Agent factory` sub-section, and the rest of that file is unchanged.
 - `.gitignore` holds the line `.agent-factory/` once.
-- This run changed five files at most: the three `docs/agents/` files, the agent instructions file and `.gitignore`.
+- The workflow, when written, is a byte for byte copy of the template.
+- This run changed seven files at most: the four `docs/agents/` files, the workflow, the agent instructions file and `.gitignore`.
 
 ### 5. Done
 
