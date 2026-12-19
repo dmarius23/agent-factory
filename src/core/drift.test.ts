@@ -51,6 +51,7 @@ describe('drift: a commit on the default branch against the Area of a Feature', 
           date: '2026-12-10T08:00:00Z',
           files: ['src/payments/fees.ts', 'src/payments/fees.test.ts'],
           link: expect.stringContaining('https://github.com/acme/shop/commit/') as string,
+          clear: expect.stringContaining('payments.T<n>') as string,
         },
       },
     ]);

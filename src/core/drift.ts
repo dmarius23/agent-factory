@@ -22,6 +22,8 @@ export interface DriftFinding {
   files: string[];
   /** The link of the commit. */
   link: string;
+  /** The line that would clear the finding: what to add to the accepted-commits file. */
+  clear: string;
 }
 
 /** The Conventional Commits types that need no Ticket. */
@@ -89,6 +91,7 @@ export function driftFindings(
         ...(commit.date === undefined ? {} : { date: commit.date }),
         files,
         link: commit.link,
+        clear: `Add one line to the accepted-commits file: "${id} ${feature}.T<n>" to say which Ticket of ${feature} the commit belongs to, or "${id} none: <reason>" to say that it needs none.`,
       };
       result.findings.push({ feature, by: DRIFT, content });
     }
