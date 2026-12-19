@@ -121,6 +121,8 @@ export interface ProjectBuilder {
   feature: (name: string, feature?: InventedFeature) => ProjectBuilder;
   /** Adds a commit that touches the given paths to the invented git history, after those of the Tickets. */
   commit: (commit: InventedCommit) => ProjectBuilder;
+  /** Gives the code a list of the files on the default branch, after those of earlier calls. */
+  files: (...paths: string[]) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
   requirements: (...ids: string[]) => ProjectBuilder;
   /** Gives the project an inventory of legacy entry points with one row for each of the given. */
@@ -147,6 +149,7 @@ export function inventProject(): ProjectBuilder {
   let inventory: InventedEntryPoint[] | undefined;
   let confirmed = true;
   const commits: InventedCommit[] = [];
+  let files: string[] | undefined;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
@@ -154,6 +157,10 @@ export function inventProject(): ProjectBuilder {
     },
     commit: (commit) => {
       commits.push(commit);
+      return builder;
+    },
+    files: (...paths) => {
+      files = [...(files ?? []), ...paths];
       return builder;
     },
     requirements: (...ids) => {
@@ -171,6 +178,7 @@ export function inventProject(): ProjectBuilder {
     build: () => {
       const sources = inventedSources(features);
       sources.code.commits.push(...commits.map(inventedCommit));
+      if (files !== undefined) sources.code.files = [...files];
       if (inventory !== undefined)
         sources.specStore.inventory = inventedInventory(SITE, inventory, confirmed);
       if (requirements !== undefined) {

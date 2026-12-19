@@ -28,6 +28,7 @@ import type { SourcesRead } from './sources-read.js';
 import { ticketStatusRules } from './ticket-status.js';
 import { nextActorOf, nextActorOfWaited, reviewersByTicket } from './who-acts-next.js';
 import type { NextActor } from './who-acts-next.js';
+import { unownedCodeOf } from './unowned-code.js';
 import { traceLinks, userStoriesWithoutTicket } from './trace-links.js';
 import type { ReadArtifact, ReadTicket, SnapshotUserStory } from './trace-links.js';
 
@@ -42,6 +43,8 @@ export interface ProjectSnapshotInput {
    * on its Feature and knows nothing of its content.
    */
   findings?: ({ feature: string } & Finding)[];
+  /** Path patterns of files that never belong to a Feature, such as documentation and build files. Without them, none are ignored. */
+  ignoredPaths?: string[];
 }
 
 /**
@@ -143,6 +146,13 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     drift: feature.findings?.some(({ by }) => by === DRIFT) ?? false,
   }));
 
+  const unowned = unownedCodeOf({
+    specs: facts.specStore.specs,
+    files: facts.code.files,
+    ignoredPaths: input.ignoredPaths ?? [],
+    repository: input.configuration.code?.repository,
+  });
+
   // Collecting the problems, and counting.
   problems.push(
     ...problemsOfTheWork,
@@ -151,6 +161,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     ...userStoriesWithoutTicket(features),
     ...dependencyFacts.problems,
     ...coverage.problems,
+    ...unowned.problems,
   );
   const live = features.filter((feature) => feature.status !== 'dropped');
   return {
@@ -160,6 +171,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     requirements: links.requirements,
     legacyEntryPoints: links.legacyEntryPoints,
     ...(coverage.project === undefined ? {} : { coverage: coverage.project }),
+    ...(unowned.unownedCode === undefined ? {} : { unownedCode: unowned.unownedCode }),
     commits: links.commits,
     waitingOn: waitingCounts(live),
     unknownFeatures: live.filter((feature) => feature.status === 'unknown').length,

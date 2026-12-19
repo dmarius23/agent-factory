@@ -3,6 +3,7 @@ export { buildProjectSnapshot } from './build-project-snapshot.js';
 export type { ProjectSnapshotInput } from './build-project-snapshot.js';
 export type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
 export type { DriftFinding } from './drift.js';
+export type { UnownedCode, UnownedCodeProblem } from './unowned-code.js';
 export { FEATURE_STATUS_NAMES } from './feature-status.js';
 export type { FeatureStatusProblem } from './feature-status.js';
 export { inventProject } from './invent-project.js';
