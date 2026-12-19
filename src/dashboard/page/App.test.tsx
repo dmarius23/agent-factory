@@ -224,7 +224,10 @@ describe('the address of every view and Feature', () => {
       within(views)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Features', 'Extra']);
+    ).toEqual([
+      ...ROUTES.filter((route) => route.inNavigation).map((route) => route.label),
+      'Extra',
+    ]);
     expect(screen.getByText('The extra view')).toBeInTheDocument();
   });
 });

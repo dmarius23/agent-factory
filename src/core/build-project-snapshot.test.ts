@@ -176,6 +176,7 @@ describe('building the project snapshot only computes', () => {
           blocked: false,
           drift: false,
           dependenciesUnknown: [],
+          dependsOn: [],
           openQuestions: 0,
           waitsFor: [],
           waitedForBy: [],

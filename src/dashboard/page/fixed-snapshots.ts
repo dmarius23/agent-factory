@@ -110,6 +110,45 @@ export function notSetUpAnswer(): Extract<SnapshotAnswer, { ok: false }> {
   };
 }
 
+/**
+ * The dependency map's invented project: `customers` shipped, `payments` in build and holding up
+ * `shipping` and `reports`, `invoices` with both dependencies met, a circle between `alpha` and
+ * `beta`, and `orphan`, which depends on `ghost`, a Feature that does not exist.
+ */
+export function mapSnapshot(): ProjectSnapshot {
+  const built = { spec: 'approved', breakdown: 'approved' } as const;
+  return buildProjectSnapshot({
+    ...inventProject()
+      .feature('customers', {
+        title: 'Customer accounts',
+        ...built,
+        tickets: [{ work: ['commit-on-default-branch'] }],
+      })
+      .feature('payments', {
+        title: 'Invoices and payments',
+        ...built,
+        tickets: [{ work: ['unmerged-branch'] }],
+      })
+      .feature('invoices', {
+        title: 'Invoice list',
+        spec: 'submitted',
+        dependsOn: ['payments@spec-approved', 'customers@shipped'],
+      })
+      .feature('shipping', { title: 'Shipping', spec: 'written', dependsOn: ['payments@shipped'] })
+      .feature('reports', { title: 'Reports', dependsOn: ['payments@shipped'] })
+      .feature('alpha', { title: 'Alpha', dependsOn: ['beta@shipped'] })
+      .feature('beta', { title: 'Beta', dependsOn: ['alpha@shipped'] })
+      .feature('orphan', { title: 'Orphan', dependsOn: ['ghost@shipped'] })
+      .build(),
+    now: NOW,
+  });
+}
+
+/** The map's project as the Snapshot operation answers it. */
+export function mapAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  return shopAnswer('1.2.3', { snapshot: mapSnapshot(), mark: 'mark-map' });
+}
+
 export function sessionAnswer(more: Partial<SessionAnswer> = {}): SessionAnswer {
   return {
     version: '1.2.3',
