@@ -5,7 +5,14 @@ import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { dependenciesOf } from './dependencies.js';
 import type { FeatureDependencies } from './dependencies.js';
 import { approvedBreakdownProblems, featureStatusOf, ticketsDoneOf } from './feature-status.js';
-import type { Feature, ProjectSnapshot, Ticket } from './snapshot.js';
+import type { Feature, Finding, ProjectProblem, ProjectSnapshot, Ticket } from './snapshot.js';
+import {
+  errorsFirst,
+  factsOfTheSourcesRead,
+  sourcesRead,
+  withFindings,
+  withoutGuessedProblems,
+} from './sources-read.js';
 import { ticketStatusRules } from './ticket-status.js';
 import { nextActorOf, nextActorOfWaited, reviewersByTicket } from './who-acts-next.js';
 import type { NextActor } from './who-acts-next.js';
@@ -18,6 +25,11 @@ export interface ProjectSnapshotInput {
   sources: Sources;
   /** The current time. `core` reads no clock. */
   now: Date;
+  /**
+   * What other features of the extension found about a Feature, by its short name. `core` puts each
+   * on its Feature and knows nothing of its content.
+   */
+  findings?: ({ feature: string } & Finding)[];
 }
 
 /**
@@ -25,8 +37,9 @@ export interface ProjectSnapshotInput {
  * between calls, changes nothing it is given, and gives the same snapshot for the same facts.
  */
 export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapshot {
-  const { tracker, specStore, approvals, code } = input.sources;
-  const problems: ProjectSnapshot['problems'] = [];
+  const sourcesOfFacts = sourcesRead(input.sources);
+  const { tracker, specStore, approvals, code } = factsOfTheSourcesRead(input.sources);
+  const problems: ProjectProblem[] = [];
   const read: ReadArtifact = (text, kind, link) => {
     const parsed = parseArtifact(text, kind);
     problems.push(...parsed.problems.map((problem) => ({ ...problem, link })));
@@ -63,8 +76,17 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   });
   const tickets = ticketsByFeature(ticketsRead, (ticket) => {
     const standing = statusOf(ticket.id, ticket.facts);
-    problems.push(...standing.problems);
-    return { status: standing.status, ...links.linksOf(ticket) };
+    // Without the code, only a Ticket closed as wontfix can be told: git could move any other.
+    const unknownWithoutCode = !sourcesOfFacts.wasRead('code') && standing.status !== 'wontfix';
+    problems.push(
+      ...(unknownWithoutCode
+        ? standing.problems.filter((problem) => problem.code === 'ticket-status-name-unknown')
+        : standing.problems),
+    );
+    return {
+      status: unknownWithoutCode ? 'unknown' : standing.status,
+      ...links.linksOf(ticket),
+    };
   });
 
   const statusById = new Map(
@@ -90,7 +112,9 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
         tickets: ticketsOfFeature,
       }),
     );
-    const status = featureStatusOf({
+    const factsOfStatusMissing =
+      !sourcesOfFacts.wasRead('spec-store') || !sourcesOfFacts.wasRead('approvals');
+    const worked = featureStatusOf({
       dropped: facts.dropped,
       questionOpen: withOpenQuestion.has(name),
       specExists: spec !== undefined,
@@ -99,6 +123,9 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
       breakdownApproved: featureApprovals.breakdownApproval !== undefined,
       ticketStatuses,
     });
+    // Whether a Spec was approved, submitted or edited since needs both of those sources.
+    const status = factsOfStatusMissing && worked !== 'dropped' ? 'unknown' : worked;
+    const { specApproval, ...otherApprovals } = featureApprovals;
     const actsNext = nextActorOf({
       status,
       ...(facts.owner === undefined ? {} : { owner: facts.owner }),
@@ -126,7 +153,8 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
         tickets: ticketsOfFeature,
         ...ticketsDoneOf(ticketStatuses),
         userStories: links.userStoriesOf(name),
-        ...featureApprovals,
+        // Without the Spec store, nobody can say whether the approved version is the current one.
+        ...(sourcesOfFacts.wasRead('spec-store') ? featureApprovals : otherApprovals),
         link: facts.link,
       },
       dependencyInput: {
@@ -142,20 +170,25 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   const waiting = dependenciesOf(built.map(({ dependencyInput }) => dependencyInput));
   const ownActsNext = new Map(built.map(({ feature }) => [feature.name, feature.actsNext]));
   const nobody: NextActor = { waitingOn: 'nothing', actors: [] };
-  const features = built.map(({ feature }): Feature => {
-    const mine = waiting.of.get(feature.name) as FeatureDependencies;
-    const waitsFor = mine.waitsFor.map((unmet) => ({
-      ...unmet,
-      actsNext: ownActsNext.get(unmet.feature) ?? nobody,
-    }));
-    return {
-      ...feature,
-      ...mine,
-      waitsFor,
-      actsNext:
-        waitsFor.length > 0 ? nextActorOfWaited(waitsFor.map((w) => w.actsNext)) : feature.actsNext,
-    };
-  });
+  const features = withFindings(
+    built.map(({ feature }): Feature => {
+      const mine = waiting.of.get(feature.name) as FeatureDependencies;
+      const waitsFor = mine.waitsFor.map((unmet) => ({
+        ...unmet,
+        actsNext: ownActsNext.get(unmet.feature) ?? nobody,
+      }));
+      return {
+        ...feature,
+        ...mine,
+        waitsFor,
+        actsNext:
+          waitsFor.length > 0
+            ? nextActorOfWaited(waitsFor.map((w) => w.actsNext))
+            : feature.actsNext,
+      };
+    }),
+    input.findings ?? [],
+  );
   problems.push(
     ...problemsOfTheWork,
     ...links.problems,
@@ -165,11 +198,12 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   return {
     features: features.filter((feature) => feature.status !== 'dropped'),
     droppedFeatures: features.filter((feature) => feature.status === 'dropped'),
-    problems,
+    problems: errorsFirst(withoutGuessedProblems(problems, sourcesOfFacts)),
     requirements: links.requirements,
     legacyEntryPoints: links.legacyEntryPoints,
     commits: links.commits,
     waitingOn: waitingCounts(features.filter((feature) => feature.status !== 'dropped')),
+    sources: sourcesOfFacts.readings,
     builtAt: input.now.toISOString(),
   };
 }

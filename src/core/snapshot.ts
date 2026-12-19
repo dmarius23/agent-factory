@@ -1,6 +1,7 @@
 import type { Problem, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
+import type { SourceName } from './facts.js';
 import type { FeatureStatusProblem } from './feature-status.js';
 import type { SameIdProblem } from './same-id.js';
 import type { TicketStatusProblem } from './ticket-status.js';
@@ -78,8 +79,42 @@ export interface Feature extends FeatureDependencies {
    * again. Left out while the breakdown was never approved.
    */
   breakdownApproval?: BreakdownApproval;
+  /**
+   * What other features of the extension found about the Feature, in the order they were given.
+   * Left out while there are none.
+   */
+  findings?: Finding[];
   link: string;
 }
+
+/**
+ * A finding that another feature of the extension attaches to a Feature, such as coverage or
+ * drift. `core` carries it and knows nothing of its content.
+ */
+export interface Finding {
+  /** The feature that found it, such as `coverage`. */
+  by: string;
+  content: unknown;
+}
+
+/** Whether one source was read, and if not, why. */
+export type SourceReading =
+  | { source: SourceName; read: true }
+  | { source: SourceName; read: false; reason: string };
+
+/**
+ * Something that is wrong in the project, in the one shape of the list of problems: a problem that
+ * the parser of `conventions` found in the text of an artifact, or one that `core` found by its
+ * own rules.
+ */
+export type ProjectProblem =
+  | SnapshotProblem
+  | TicketStatusProblem
+  | ApprovalProblem
+  | FeatureStatusProblem
+  | SameIdProblem
+  | TraceProblem
+  | DependencyProblem;
 
 /**
  * Something that is wrong in the project. A problem that the parser of `conventions` found in the
@@ -124,20 +159,16 @@ export interface ProjectSnapshot {
    */
   droppedFeatures: Feature[];
   /**
-   * Every problem found on the way: those of the text of the Features first, then of the Tickets,
+   * Every problem found on the way, in one list: the errors first, then the warnings. Within each,
+   * in the order they were found: those of the text of the Features first, then of the Tickets,
    * of the Questions, of the requirements list and of the Specs, then those of the Ticket statuses,
    * then those of the approvals and of an approved breakdown with no Tickets, Feature by Feature,
    * then those of the work in git, then those of the links between the artifacts, then those of the dependencies between Features.
+   * Each has a stable code, a severity, a message that says how to fix it and a link. Those of
+   * `core` have the artifact as well; those of the parser are passed on unchanged and say where in
+   * the text they are.
    */
-  problems: (
-    | SnapshotProblem
-    | TicketStatusProblem
-    | ApprovalProblem
-    | FeatureStatusProblem
-    | SameIdProblem
-    | TraceProblem
-    | DependencyProblem
-  )[];
+  problems: ProjectProblem[];
   /**
    * The Requirements that the requirements list declares, in its order, each with the User stories
    * that trace to it, those of a Dropped Feature among them.
@@ -149,6 +180,8 @@ export interface ProjectSnapshot {
   commits: Commit[];
   /** How many of the Features wait on people, on agents and on nothing. Dropped Features are not counted. */
   waitingOn: { people: number; agents: number; nothing: number };
+  /** Which sources were read, and for each that was not, why. Always the four, in a fixed order. */
+  sources: SourceReading[];
   /** The time the snapshot was built: the current time that was passed in, as ISO 8601 in UTC. */
   builtAt: string;
 }

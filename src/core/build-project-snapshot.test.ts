@@ -183,6 +183,12 @@ describe('building the project snapshot only computes', () => {
       legacyEntryPoints: [],
       commits: [],
       waitingOn: { people: 1, agents: 0, nothing: 0 },
+      sources: [
+        { source: 'tracker', read: true },
+        { source: 'spec-store', read: true },
+        { source: 'approvals', read: true },
+        { source: 'code', read: true },
+      ],
       builtAt: '2026-12-18T09:30:00.000Z',
     });
   });

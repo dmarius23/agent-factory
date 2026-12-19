@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { inventProject } from '../core/index.js';
+import { run } from './run.js';
+
+describe('agent-factory status when a source cannot be read', () => {
+  it('names the source and the reason, and shows Unknown for what needs it', () => {
+    const project = inventProject()
+      .feature('payments', { spec: 'submitted' })
+      .feature('customers', { spec: 'approved', breakdown: 'approved', tickets: [{}] })
+      .build();
+    project.sources.unreadable = [{ source: 'code', reason: 'GitHub answered 503.' }];
+    const printed: string[] = [];
+
+    const exitCode = run(
+      ['status'],
+      { print: (line) => printed.push(line), printError: () => {} },
+      project,
+    );
+
+    expect(exitCode).toBe(0);
+    expect(printed).toEqual([
+      'Sample project: invented data that ships with agent-factory.',
+      'Note: the code could not be read: GitHub answered 503. What needs it shows Unknown.',
+      '',
+      'payments   Spec awaiting approval',
+      '  Acts next: Spec approver Ana Pop (waits on people)',
+      'customers  Unknown (0 of 1 Tickets done)',
+      '  Acts next: nobody',
+      '  customers.T1  Unknown  Part 1 of customers',
+    ]);
+  });
+});

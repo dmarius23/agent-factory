@@ -4,8 +4,9 @@ import {
   sampleProject,
   TICKET_STATUS_NAMES,
 } from '../core/index.js';
-import type { Actor, Feature, ProjectSnapshot } from '../core/index.js';
+import type { Actor, Feature, InventedProject, ProjectSnapshot } from '../core/index.js';
 import { approvalLines } from './approval-lines.js';
+import { unreadableSourceLines } from './unreadable-source-lines.js';
 import { userStoryLines } from './user-story-lines.js';
 
 /** Where the command-line tool prints: the standard output and the standard error of its process, line by line. */
@@ -25,14 +26,18 @@ const USAGE = [
  * not run, which includes a name that no Feature has. Until real stores can be read, it runs on
  * the sample project.
  */
-export function run(args: readonly string[], output: Output): number {
+export function run(
+  args: readonly string[],
+  output: Output,
+  project: InventedProject = sampleProject(),
+): number {
   const [command, featureName] = args;
   if (command !== 'status') {
     output.printError(command === undefined ? 'Name a command.' : `"${command}" is not a command.`);
     USAGE.forEach(output.printError);
     return 2;
   }
-  const snapshot = buildProjectSnapshot({ ...sampleProject(), now: new Date() });
+  const snapshot = buildProjectSnapshot({ ...project, now: new Date() });
   const everyFeature = [...snapshot.features, ...snapshot.droppedFeatures];
   const feature = everyFeature.find((candidate) => candidate.name === featureName);
   if (featureName !== undefined && feature === undefined) {
@@ -43,6 +48,7 @@ export function run(args: readonly string[], output: Output): number {
     return 2;
   }
   output.print('Sample project: invented data that ships with agent-factory.');
+  unreadableSourceLines(snapshot).forEach(output.print);
   output.print('');
   if (feature !== undefined) {
     statusLines([feature], feature.name.length).forEach(output.print);
