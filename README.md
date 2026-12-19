@@ -14,6 +14,14 @@ npx skills@latest add dmarius23/agent-factory --skill setup-agent-factory
 
 The skill asks where the project keeps its Tickets, its Specs and its code and who approves, then writes the Project configuration and the conventions document into `docs/agents/` and points the project's agent instructions to them.
 
+## Checking coverage of a legacy system
+
+In a project that replaces a legacy system, install `/coverage-check` the same way. On its first run the agent lists the entry points of the legacy code, proposes a Feature for each, writes the inventory in the place that `/setup-agent-factory` configured, and asks an SME to check and confirm it:
+
+```sh
+npx skills@latest add dmarius23/agent-factory --skill coverage-check
+```
+
 ## Development
 
 One npm package, written in TypeScript. It needs Node.js 20 or later.
