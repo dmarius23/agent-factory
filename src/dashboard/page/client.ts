@@ -1,3 +1,4 @@
+import type { SpecAnswer } from '../operations/spec.js';
 import type { SessionAnswer } from '../operations/session.js';
 import type { SnapshotAnswer, UnchangedAnswer } from '../operations/snapshot.js';
 
@@ -9,6 +10,8 @@ export interface PageApi {
   refresh: () => Promise<SnapshotAnswer>;
   /** The Session operation. */
   session: () => Promise<SessionAnswer>;
+  /** The Spec of a Feature operation: the Spec as a document, cleaned and ready to show. */
+  spec: (name: string) => Promise<SpecAnswer>;
   /** Tells the local program whether the tab is shown, so that it refreshes only while it is. */
   visibility: (visible: boolean) => Promise<void>;
 }
@@ -48,6 +51,8 @@ export function pageApi(
     refresh: async () =>
       (await (await call('/api/refresh', { method: 'POST' })).json()) as SnapshotAnswer,
     session: async () => (await (await call('/api/session')).json()) as SessionAnswer,
+    spec: async (name) =>
+      (await (await call(`/api/spec/${encodeURIComponent(name)}`)).json()) as SpecAnswer,
     visibility: async (visible) => {
       await call('/api/visibility', {
         method: 'POST',

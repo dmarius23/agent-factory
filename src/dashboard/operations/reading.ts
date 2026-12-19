@@ -30,6 +30,11 @@ export interface Reading {
   /** Tells that the tab was hidden or shown. */
   setVisible: (visible: boolean) => void;
   state: () => ReadingState;
+  /**
+   * What the stores gave in the latest reading, with the text of every Spec: the Spec of a Feature
+   * operation draws from it. The first call waits for the first reading.
+   */
+  projectRead: () => Promise<ProjectRead>;
   /** The state of each source in the latest answer. Empty before the first reading and for a project that could not be read. */
   sources: () => SourceStatus[];
 }
@@ -50,6 +55,8 @@ export function createReading(options: ReadingOptions): Reading {
   let feed: FeedEntry[] = [];
   /** The last snapshot that could be read, which the next one is compared with. */
   let previous: Extract<SnapshotAnswer, { ok: true }> | undefined;
+  /** What the stores gave in the latest reading. */
+  let lastRead: ProjectRead | undefined;
   let started = false;
   let visible = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -62,16 +69,19 @@ export function createReading(options: ReadingOptions): Reading {
     const reading = queue.then(async (): Promise<SnapshotAnswer> => {
       const made = await snapshotOperation({
         read: () =>
-          options.read().catch((thrown: unknown) => {
-            // What a source said might hold a secret: only the kind of error is kept.
-            const kind = thrown instanceof Error ? thrown.name : 'error';
-            return {
-              ok: false as const,
-              lines: [
-                `The project could not be read (${kind}). Refresh again, and report it if it happens again.`,
-              ],
-            };
-          }),
+          options
+            .read()
+            .then((read) => (lastRead = read))
+            .catch((thrown: unknown) => {
+              // What a source said might hold a secret: only the kind of error is kept.
+              const kind = thrown instanceof Error ? thrown.name : 'error';
+              return {
+                ok: false as const,
+                lines: [
+                  `The project could not be read (${kind}). Refresh again, and report it if it happens again.`,
+                ],
+              };
+            }),
         version: options.version,
         now: options.now(),
         sample: options.sample ?? false,
@@ -141,6 +151,10 @@ export function createReading(options: ReadingOptions): Reading {
       if (started) void refresh().finally(schedule);
     },
     state: () => ({ visible, intervalSeconds: intervalSeconds() }),
+    projectRead: async () => {
+      await (latest ?? refresh()).catch(() => undefined);
+      return lastRead ?? { ok: false, lines: ['The project could not be read yet.'] };
+    },
     sources: () => (answer?.ok ? answer.sources : []),
   };
 }

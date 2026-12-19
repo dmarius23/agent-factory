@@ -3,6 +3,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import type { Reading } from '../operations/reading.js';
+import { specOperation } from '../operations/spec.js';
 import { sessionOperation } from '../operations/session.js';
 import type { SignIn } from '../operations/sign-ins.js';
 
@@ -88,6 +89,15 @@ export function createApp(options: DashboardOptions): Hono {
   app.post('/api/refresh', async (c) => {
     const answer = await options.reading.refreshNow();
     return c.json(answer, answer.ok ? 200 : 503);
+  });
+
+  // The Spec of a Feature: its content, drawn as a document and cleaned. Read-only: nothing edits a Spec.
+  app.get('/api/spec/:name', async (c) => {
+    const answer = await specOperation({
+      read: () => options.reading.projectRead(),
+      name: c.req.param('name'),
+    });
+    return c.json(answer, answer.ok ? 200 : answer.status);
   });
 
   app.get('/api/session', async (c) =>

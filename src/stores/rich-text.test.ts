@@ -11,6 +11,20 @@ const doc = (...content: unknown[]) => ({ type: 'doc', version: 1, content });
 
 describe('linesOfRichText', () => {
   it.each([
+    [
+      'an embedded macro, as a marker that names it',
+      doc(
+        paragraph(text('Before')),
+        { type: 'extension', attrs: { extensionKey: 'jira-issues' } },
+        {
+          type: 'bodiedExtension',
+          attrs: { extensionKey: 'details' },
+          content: [paragraph(text('Inside'))],
+        },
+        paragraph(text('Mixed '), { type: 'inlineExtension', attrs: { extensionKey: 'status' } }),
+      ),
+      'Before\n\n[[macro:jira-issues]]\n\n[[macro:details]]\n\nMixed [[macro:status]]',
+    ],
     ['nothing', null, ''],
     ['plain text', 'Feature: payments', 'Feature: payments'],
     [

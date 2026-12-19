@@ -1,6 +1,7 @@
 import { buildProjectSnapshot, inventProject, sampleProject } from '../../core/index.js';
 import type { ProjectSnapshot } from '../../core/index.js';
 import type { ConfigurationProblem, ProjectConfiguration } from '../../conventions/index.js';
+import type { SpecAnswer } from '../operations/spec.js';
 import type { SessionAnswer } from '../operations/session.js';
 import type { SnapshotAnswer, SourceStatus } from '../operations/snapshot.js';
 import type { PageApi } from './client.js';
@@ -332,7 +333,10 @@ export function sessionAnswer(more: Partial<SessionAnswer> = {}): SessionAnswer 
 }
 
 /** The operations of the local program, answered from memory, with a record of what the page asked. */
-export function fakeApi(answers: SnapshotAnswer[] = [shopAnswer()]) {
+export function fakeApi(
+  answers: SnapshotAnswer[] = [shopAnswer()],
+  specs: Record<string, SpecAnswer> = {},
+) {
   const calls: string[] = [];
   let next = 0;
   const answerFor = (): SnapshotAnswer =>
@@ -359,6 +363,12 @@ export function fakeApi(answers: SnapshotAnswer[] = [shopAnswer()]) {
     session: () => {
       calls.push('session');
       return Promise.resolve(sessionAnswer());
+    },
+    spec: (name) => {
+      calls.push(`spec ${name}`);
+      return Promise.resolve(
+        specs[name] ?? { ok: false, status: 404, error: `No Spec for ${name}.` },
+      );
     },
     visibility: (visible) => {
       calls.push(`visibility ${String(visible)}`);

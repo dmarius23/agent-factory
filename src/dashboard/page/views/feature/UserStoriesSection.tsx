@@ -1,5 +1,5 @@
 import { TICKET_STATUS_NAMES } from '../../../../core/index.js';
-import type { Feature } from '../../../../core/index.js';
+import type { Feature, SnapshotUserStory } from '../../../../core/index.js';
 
 /** Each User story with its Tickets and their status. A User story without a Ticket is marked. */
 export function UserStoriesSection({ feature }: { feature: Feature }) {
@@ -9,6 +9,7 @@ export function UserStoriesSection({ feature }: { feature: Feature }) {
       {feature.userStories.map((story) => (
         <li key={story.id} aria-label={story.id}>
           <strong>{story.id}</strong> {story.text}
+          <p className="trace">Traces to: {traceOf(story)}</p>
           {story.tickets.length === 0 ? (
             <p className="no-ticket" role="note">
               No Ticket for this User story
@@ -30,4 +31,10 @@ export function UserStoriesSection({ feature }: { feature: Feature }) {
       ))}
     </ul>
   );
+}
+
+/** What the User story traces to, as the Spec says: Requirements and legacy entry points. */
+function traceOf(story: SnapshotUserStory): string {
+  const targets = [...story.requirements, ...story.legacyEntryPoints];
+  return targets.length === 0 ? 'nothing' : targets.join(', ');
 }

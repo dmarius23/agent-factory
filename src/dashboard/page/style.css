@@ -180,3 +180,9 @@ summary:focus-visible {
   color: var(--orange);
   font-weight: 600;
 }
+
+.spec-text { max-width: 60rem; overflow-x: auto; }
+.spec-text table { border-collapse: collapse; }
+.spec-text th, .spec-text td { border: 1px solid #c8d0da; padding: 0.25rem 0.5rem; }
+.spec-text pre { background: #f3f5f8; padding: 0.5rem; overflow-x: auto; }
+.spec-text .diagram svg { max-width: 100%; height: auto; }
