@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { mapAnswer } from '../fixed-snapshots.js';
+import { fakeApi, mapAnswer } from '../fixed-snapshots.js';
 import { DependencyMapView } from './DependencyMapView.js';
 
 beforeAll(() => {
@@ -31,7 +31,13 @@ const addressOf = (
 
 function draw(query: Record<string, string> = {}) {
   render(
-    <DependencyMapView answer={mapAnswer()} addressOf={addressOf} params={{}} query={query} />,
+    <DependencyMapView
+      answer={mapAnswer()}
+      api={fakeApi([mapAnswer()]).api}
+      addressOf={addressOf}
+      params={{}}
+      query={query}
+    />,
   );
   return screen.getByRole('list', { name: 'Dependencies' });
 }

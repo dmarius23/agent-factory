@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { DEFAULT_REFRESH_INTERVAL_SECONDS } from '../../conventions/index.js';
-import type { ProjectConfiguration } from '../../conventions/index.js';
+import type { ConfigurationProblem, ProjectConfiguration } from '../../conventions/index.js';
 import type { FailureReason, ProjectSnapshot, SourceName } from '../../core/index.js';
 import type { FeedEntry } from './feed.js';
 import { snapshotWithDrift } from '../../cli/drift-view.js';
@@ -55,6 +55,10 @@ export type SnapshotAnswer =
        * has an empty feed.
        */
       feed?: FeedEntry[];
+      /** The Project configuration as read, for the Settings view. It holds no credential: the files never do. */
+      configuration: ProjectConfiguration;
+      /** What is wrong in the files of the Project configuration, for the Settings view. */
+      configurationProblems: ConfigurationProblem[];
     })
   | (Common & {
       ok: false;
@@ -186,6 +190,8 @@ export async function snapshotOperation(options: {
     driftSetUp: built.drift.setUp,
     warnings: projectRead.warnings,
     sources,
+    configuration: projectRead.configuration,
+    configurationProblems: projectRead.configurationProblems,
   };
   return {
     ok: true,

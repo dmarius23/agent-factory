@@ -14,6 +14,7 @@ function show(answer = problemsAnswer(), query: Record<string, string> = {}) {
   return render(
     <ProblemsView
       answer={answer}
+      api={fakeApi([answer]).api}
       params={{}}
       query={query}
       addressOf={(id, params, q) => addressOf(id, params, q, ROUTES)}

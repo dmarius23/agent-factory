@@ -4,6 +4,7 @@ import { DependencyMapView } from './views/DependencyMapView.js';
 import { FeaturePage } from './views/FeaturePage.js';
 import { TicketBoard } from './views/TicketBoard.js';
 import { ProblemsView } from './views/ProblemsView.js';
+import { SettingsView } from './views/SettingsView.js';
 
 /**
  * The route table: one row per view. The first row is what an empty address opens. A later view
@@ -33,5 +34,12 @@ export const ROUTES: readonly Route[] = [
     pattern: '/problems',
     inNavigation: true,
     view: ProblemsView,
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    pattern: '/settings',
+    inNavigation: true,
+    view: SettingsView,
   },
 ];

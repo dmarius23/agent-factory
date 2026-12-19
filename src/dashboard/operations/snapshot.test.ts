@@ -177,3 +177,22 @@ describe('a Feature that the project invented', () => {
     expect(answer.snapshot.features.map(({ name }) => name)).toEqual(['billing']);
   });
 });
+
+describe('the Project configuration in the Snapshot operation', () => {
+  it('gives the Project configuration as read and its problems, for the Settings view', async () => {
+    const configuration = { refreshIntervalSeconds: 45, ticketMovers: [{ name: 'Ana Pop' }] };
+    const problem = {
+      code: 'configuration-key-unknown' as const,
+      severity: 'warning' as const,
+      file: 'docs/agents/agent-factory.md' as const,
+      key: 'colour',
+      message: 'The key "colour" is not known.',
+      place: { line: 4, column: 1, length: 6 },
+    };
+
+    const answer = await answerOf(readOf({ configuration, configurationProblems: [problem] }));
+
+    expect(answer.configuration).toEqual(configuration);
+    expect(answer.configurationProblems).toEqual([problem]);
+  });
+});

@@ -81,6 +81,7 @@ export function App({ api, routes = ROUTES }: { api: PageApi; routes?: readonly 
               params={match.params}
               query={match.query}
               addressOf={addressOf}
+              api={api}
             />
           )}
         </>

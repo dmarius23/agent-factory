@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { SnapshotAnswer } from '../operations/snapshot.js';
+import type { PageApi } from './client.js';
 
 /** What every view gets: the snapshot answer that the page holds, and what its address said. */
 export interface ViewProps {
@@ -15,6 +16,8 @@ export interface ViewProps {
   params: Readonly<Record<string, string>>;
   /** The query of the address: `#/board?show=blocked`. */
   query: Readonly<Record<string, string>>;
+  /** The operations of the local program, for a view that asks for more than the snapshot holds. */
+  api: PageApi;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { buildProjectSnapshot, inventProject, sampleProject } from '../../core/index.js';
 import type { ProjectSnapshot } from '../../core/index.js';
+import type { ConfigurationProblem, ProjectConfiguration } from '../../conventions/index.js';
 import type { SessionAnswer } from '../operations/session.js';
 import type { SnapshotAnswer, SourceStatus } from '../operations/snapshot.js';
 import type { PageApi } from './client.js';
@@ -49,8 +50,93 @@ export function shopAnswer(
     driftSetUp: true,
     warnings: [],
     sources: sourcesRead(),
+    configuration: {},
+    configurationProblems: [],
     ...more,
   };
+}
+
+/** A valid Project configuration of the invented shop, as the Settings view shows it. */
+export function shopConfiguration(): ProjectConfiguration {
+  const ana = { name: 'Ana Pop', trackerAccount: 'ana-account', gitHostAccount: 'ana-pop' };
+  return {
+    tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'SHOP' },
+    specStore: {
+      kind: 'confluence',
+      site: 'example.atlassian.net',
+      space: 'SHOP',
+      parentPage: '1001',
+      requirementsPage: '1002',
+      inventoryPage: 'Legacy system',
+    },
+    code: { gitHost: 'github', repository: 'acme/shop', defaultBranch: 'main' },
+    ticketStatusNames: {
+      'needs-triage': 'Needs triage',
+      'needs-info': 'Needs info',
+      'ready-for-agent': 'Ready for agent',
+      'ready-for-human': 'Ready for human',
+      wontfix: 'Wontfix',
+      'in-build': 'In progress',
+      'in-review': 'In review',
+      done: 'Done',
+    },
+    specApprovers: [ana],
+    breakdownApprovers: [ana],
+    ticketMovers: [{ name: 'Ion Rus', gitHostAccount: 'ion-rus' }],
+    agentFactoryVersion: '1.4.0',
+    refreshIntervalSeconds: 45,
+    drift: {
+      since: '4f2a9c1',
+      exemptTypes: ['chore', 'ci'],
+      ignoredPaths: ['docs/**', '*.lock'],
+      acceptedCommitsFile: 'docs/agents/accepted-commits.md',
+    },
+  };
+}
+
+/**
+ * The Snapshot answer for the Settings view: a valid configuration, or one of its variations. With
+ * `problems` the refresh interval and the drift baseline could not be read and two warnings say so.
+ */
+export function settingsAnswer(
+  variation: { problems?: boolean; specStore?: 'no-inventory'; drift?: 'off' } = {},
+): Extract<SnapshotAnswer, { ok: true }> {
+  let configuration = shopConfiguration();
+  let configurationProblems: ConfigurationProblem[] = [];
+  if (variation.specStore === 'no-inventory' && configuration.specStore?.kind === 'confluence') {
+    const { inventoryPage: _inventory, ...specStore } = configuration.specStore;
+    configuration = { ...configuration, specStore };
+  }
+  if (variation.drift === 'off') {
+    const { drift: _drift, ...rest } = configuration;
+    configuration = rest;
+  }
+  if (variation.problems === true) {
+    const { refreshIntervalSeconds: _interval, drift: _drift, ...rest } = configuration;
+    configuration = rest;
+    configurationProblems = [
+      {
+        code: 'configuration-value-wrong-kind',
+        severity: 'warning',
+        file: 'docs/agents/agent-factory.md',
+        key: 'refresh-interval-seconds',
+        message: 'Set refresh-interval-seconds to a whole number between 5 and 86400.',
+        place: { line: 12, column: 1, length: 24 },
+      },
+      {
+        code: 'configuration-key-missing',
+        severity: 'warning',
+        file: 'docs/agents/drift.md',
+        message: 'Name the commit after which commits are judged.',
+        place: { line: 1, column: 1, length: 3 },
+      },
+    ];
+  }
+  return shopAnswer('1.2.3', {
+    mark: 'mark-settings',
+    configuration,
+    configurationProblems,
+  });
 }
 
 /** The sample project as the Snapshot operation answers it. */
