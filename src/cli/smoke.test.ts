@@ -79,10 +79,11 @@ describe('agent-factory with a command it does not know', () => {
     expect(errors).toEqual([
       firstLine,
       'Usage: agent-factory status [feature] [--json] [--sample]',
-      '       agent-factory check [--json] [--sample]',
+      '       agent-factory check [--json] [--sample] [--range=<from>..<to>]',
       '  status            Print every Feature with its Feature status.',
       '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets and its Questions.',
       '  check             List every problem of the project, errors first. Exit 1 when there is an error.',
+      '  --range=<from>..<to>  With check: judge the commits after <from> up to <to> only, merged or not, and leave <to> out for the newest commit.',
       '  --json            Print JSON, with the content of the project snapshot, instead of text.',
       '  --sample          Run on the sample project, invented data that ships with agent-factory.',
     ]);

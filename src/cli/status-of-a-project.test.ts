@@ -180,6 +180,8 @@ describe('agent-factory status when a source cannot be read', () => {
     expect(printed).toEqual([
       'Note: the Tracker could not be read: No Jira credential found. Set the environment variable JIRA_API_TOKEN. What needs it shows Unknown.',
       '',
+      '',
+      'Drift is not set up: the project has no docs/agents/drift.md. Run /setup-agent-factory to write it.',
     ]);
   });
 
@@ -199,6 +201,8 @@ describe('agent-factory status when a source cannot be read', () => {
       '',
       'payments  Spec in progress',
       '  Acts next: Feature owner Ana Pop (waits on people)',
+      '',
+      'Drift is not set up: the project has no docs/agents/drift.md. Run /setup-agent-factory to write it.',
     ]);
   });
 
@@ -217,6 +221,8 @@ describe('agent-factory status when a source cannot be read', () => {
       '',
       'payments  Unknown',
       '  Acts next: nobody',
+      '',
+      'Drift is not set up: the project has no docs/agents/drift.md. Run /setup-agent-factory to write it.',
     ]);
   });
 
@@ -246,7 +252,11 @@ describe('agent-factory status when a source cannot be read', () => {
     const { exitCode, printed } = agentFactory(['check'], { sources: registry });
 
     expect(exitCode).toBe(0);
-    expect(printed).toEqual(['No problems.']);
+    expect(printed).toEqual([
+      'No problems.',
+      '',
+      'Drift is not set up: the project has no docs/agents/drift.md. Run /setup-agent-factory to write it.',
+    ]);
   });
 });
 
@@ -261,6 +271,8 @@ describe('agent-factory status with a source registered for each configured stor
     expect(printed).toEqual([
       'payments  Spec in progress',
       '  Acts next: Feature owner Ana Pop (waits on people)',
+      '',
+      'Drift is not set up: the project has no docs/agents/drift.md. Run /setup-agent-factory to write it.',
     ]);
   });
 

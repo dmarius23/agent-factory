@@ -1,4 +1,8 @@
-import { parseArtifact } from '../conventions/index.js';
+import {
+  DEFAULT_ACCEPTED_COMMITS_FILE,
+  DEFAULT_EXEMPT_COMMIT_TYPES,
+  parseArtifact,
+} from '../conventions/index.js';
 import type { ProjectConfiguration } from '../conventions/index.js';
 import type { CommitFacts, PersonFacts, Sources, SpecApprovalFacts } from './facts.js';
 import { inventedInventory, inventedRequirementsList, inventedSpecText } from './invent-spec.js';
@@ -135,6 +139,8 @@ export interface ProjectBuilder {
   driftSince: (commit: string) => ProjectBuilder;
   /** Gives the code the text of the accepted-commits file, as it stands on the default branch. */
   acceptedCommits: (text: string) => ProjectBuilder;
+  /** Leaves the drift file out of the Project configuration, so that drift is not set up. */
+  driftNotSetUp: () => ProjectBuilder;
   /** Gives the code a list of the files on the default branch, after those of earlier calls. */
   files: (...paths: string[]) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
@@ -164,6 +170,7 @@ export function inventProject(): ProjectBuilder {
   let confirmed = true;
   const commits: InventedCommit[] = [];
   let driftSince: string | undefined;
+  let driftSetUp = true;
   let files: string[] | undefined;
   let acceptedCommits: string | undefined;
   const builder: ProjectBuilder = {
@@ -181,6 +188,10 @@ export function inventProject(): ProjectBuilder {
     },
     acceptedCommits: (text) => {
       acceptedCommits = text;
+      return builder;
+    },
+    driftNotSetUp: () => {
+      driftSetUp = false;
       return builder;
     },
     files: (...paths) => {
@@ -216,7 +227,16 @@ export function inventProject(): ProjectBuilder {
       if (requirements !== undefined) {
         sources.specStore.requirements = inventedRequirementsList(SITE, requirements);
       }
-      return { configuration: inventedConfiguration(), sources };
+      const configuration = inventedConfiguration();
+      if (driftSetUp) {
+        configuration.drift = {
+          since: driftSince ?? '',
+          exemptTypes: [...DEFAULT_EXEMPT_COMMIT_TYPES],
+          ignoredPaths: [],
+          acceptedCommitsFile: DEFAULT_ACCEPTED_COMMITS_FILE,
+        };
+      }
+      return { configuration, sources };
     },
   };
   return builder;
