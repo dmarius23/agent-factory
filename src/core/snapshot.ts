@@ -123,6 +123,24 @@ export interface Feature extends FeatureDependencies {
   link: string;
 }
 
+/** A commit that the commit rule of drift exempts, with the reason. */
+export interface ExemptCommit {
+  /** The ID of the commit. */
+  commit: string;
+  message: string;
+  /** The name of the author. Left out when the code does not say. */
+  author?: string;
+  /** When the commit was made. Left out when the code does not say. */
+  date?: string;
+  /**
+   * Why it is exempt: it is a merge commit, its Conventional Commits type is exempt, or it
+   * touches no file in the Area of any Feature.
+   */
+  reason: 'merge' | 'type' | 'outside-areas';
+  /** The link of the commit. */
+  link: string;
+}
+
 /**
  * A finding that another feature of the extension attaches to a Feature, such as coverage or
  * drift. `core` carries it and knows nothing of its content.
@@ -246,6 +264,11 @@ export interface ProjectSnapshot {
   coverage?: ProjectCoverage;
   /** The commits of the code, in the order the code gives them, each with the Tickets it cites. */
   commits: Commit[];
+  /**
+   * The commits on the default branch after the baseline that the commit rule exempts, in the
+   * order the code gives them, so that the exemptions can be checked. Empty while no commit is.
+   */
+  exemptCommits: ExemptCommit[];
   /** How many of the Features wait on people, on agents and on nothing. Dropped Features and Features with an Unknown status are not counted. */
   waitingOn: { people: number; agents: number; nothing: number };
   /**

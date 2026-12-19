@@ -186,6 +186,7 @@ describe('building the project snapshot only computes', () => {
       requirements: [],
       legacyEntryPoints: [],
       commits: [],
+      exemptCommits: [],
       waitingOn: { people: 1, agents: 0, nothing: 0 },
       unknownFeatures: 0,
       sources: [
