@@ -49,6 +49,16 @@ const FILES: readonly { file: ConfigurationFile; key: keyof ProjectConfiguration
   { file: 'docs/agents/agent-factory.md', key: 'agentFactory' },
 ];
 
+/** The Project configuration of the repository, as far as it could be read. Nothing when a file of it is missing. */
+export function configurationOf(environment: Environment): ProjectConfiguration | undefined {
+  const texts = FILES.map(({ file }) => environment.readFile?.(file));
+  if (texts.some((text) => text === undefined)) return undefined;
+  const files = Object.fromEntries(
+    FILES.map(({ key }, index) => [key, texts[index] ?? '']),
+  ) as unknown as ProjectConfigurationFiles;
+  return parseProjectConfiguration(files).configuration;
+}
+
 const TRY_THE_SAMPLE = 'Try the tool on the sample project: agent-factory status --sample';
 
 const STORE_NAMES: Record<StoreName, string> = {

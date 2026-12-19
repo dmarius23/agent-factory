@@ -28,7 +28,7 @@ const USAGE = [
 ];
 
 /** What the tool can use besides its arguments. */
-interface RunEnvironment extends Environment {
+export interface RunEnvironment extends Environment {
   /** The project that `--sample` runs on. Without it, the sample project that ships with the package. */
   sample?: InventedProject;
   /** The current time. Without it, the clock. */
