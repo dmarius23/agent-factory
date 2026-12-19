@@ -1,6 +1,6 @@
 import type { Problem, SourceRepository, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
-import type { CoverageProblem, ProjectCoverage } from './coverage.js';
+import type { CoverageProblem, ProjectCoverage } from './coverage-types.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
 import type { FailureReason, SourceName } from './facts.js';
 import type { FeatureStatusProblem } from './feature-status.js';

@@ -1,30 +1,23 @@
-import type { CoverageFinding, Feature, FeatureCoverage, ProjectSnapshot } from '../core/index.js';
+import { readCoverage } from '../core/index.js';
+import type { Feature, ProjectSnapshot } from '../core/index.js';
 
 const plural = (n: number, noun: string, many = `${noun}s`) => `${n} ${n === 1 ? noun : many}`;
 const provisional = (is: boolean) => (is ? ', provisional' : '');
 
-/** The coverage finding of a Feature, when it has one: a Feature has none in a project without an inventory. */
-export function coverageOf(feature: Feature): FeatureCoverage | undefined {
-  return feature.findings?.find(({ by }) => by === 'coverage')?.content as
-    | FeatureCoverage
-    | undefined;
-}
-
 /** The one line that shows the coverage of a Feature: its numbers, Unknown or Not applicable. Nothing for a project without an inventory. */
 export function coverageLines(feature: Feature): string[] {
-  const content = coverageOf(feature);
+  const content = readCoverage(feature);
   if (content === undefined) return [];
-  if (content.state === 'unknown') {
+  if (content.state !== 'counted') {
     return [
-      `  Coverage: Unknown (no entry points assigned to it)${provisional(content.provisional)}`,
+      content.state === 'unknown'
+        ? `  Coverage: Unknown (no entry points assigned to it)${provisional(content.provisional)}`
+        : `  Coverage: Not applicable${provisional(content.provisional)}`,
     ];
   }
-  if (content.state === 'not-applicable') {
-    return [`  Coverage: Not applicable${provisional(content.provisional)}`];
-  }
-  const { covered, inDraft, retired, gaps, total, percent } = content as CoverageFinding;
+  const { covered, inDraft, retired, gaps, total, percent } = content;
   const parts = [
-    `${covered} of ${total} entry points covered`,
+    `${covered + retired} of ${total} entry points covered or retired`,
     ...(inDraft > 0 ? [`${inDraft} in draft`] : []),
     ...(retired > 0 ? [`${retired} retired`] : []),
     plural(gaps, 'gap'),

@@ -1,9 +1,5 @@
-import type {
-  CoverageFinding,
-  EntryPointPlace,
-  FeatureCoverage,
-  ProjectSnapshot,
-} from '../core/index.js';
+import { readCoverage } from '../core/index.js';
+import type { EntryPointPlace, FeatureCoverage, ProjectSnapshot } from '../core/index.js';
 
 /** A gap or an unassigned entry point as `check --json` gives it. */
 type Placed = EntryPointPlace & { feature?: string };
@@ -24,9 +20,7 @@ export function coverageReport(snapshot: ProjectSnapshot): CoverageReport {
   const { coverage } = snapshot;
   if (coverage === undefined) return { state: 'not-applicable' };
   const features = snapshot.features.flatMap((feature) => {
-    const content = feature.findings?.find(({ by }) => by === 'coverage')?.content as
-      | FeatureCoverage
-      | undefined;
+    const content = readCoverage(feature);
     return content === undefined ? [] : [{ feature: feature.name, ...content }];
   });
   return {
@@ -34,9 +28,7 @@ export function coverageReport(snapshot: ProjectSnapshot): CoverageReport {
     project: coverage,
     features,
     gaps: features.flatMap((one) =>
-      one.state === 'counted'
-        ? (one as CoverageFinding).gapList.map((gap) => ({ feature: one.feature, ...gap }))
-        : [],
+      one.state === 'counted' ? one.gapList.map((gap) => ({ feature: one.feature, ...gap })) : [],
     ),
     unassigned: coverage.unassigned.entryPoints,
   };

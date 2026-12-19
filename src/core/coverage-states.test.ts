@@ -164,6 +164,15 @@ describe('the entry points that are assigned to no Feature', () => {
     });
   });
 
+  it('leave out a retired entry point, which needs no Feature (Spec S15)', () => {
+    const snapshot = snapshotOf(
+      [{ name: 'OldReport', kind: 'report', retired: 'Replaced by the portal' }, INVOICES],
+      { payments: { spec: 'approved' } },
+    );
+
+    expect(snapshot.coverage?.unassigned).toEqual({ count: 0, entryPoints: [] });
+  });
+
   it('are none when every entry point is assigned', () => {
     const snapshot = snapshotOf([INVOICES], { payments: { spec: 'approved' } });
 
