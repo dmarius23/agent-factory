@@ -148,10 +148,25 @@ export interface ApprovalFacts {
   features: FeatureApprovalFacts[];
 }
 
+/** The sources of facts that `core` reads, by the name it gives them in the snapshot. */
+export type SourceName = 'tracker' | 'spec-store' | 'approvals' | 'code';
+
+/** A source that could not be read, and why. */
+export interface UnreadableSource {
+  source: SourceName;
+  /** Says what went wrong, for the person who has to put it right. */
+  reason: string;
+}
+
 /** The sources of facts of one Project, each with the facts that were read from it. */
 export interface Sources {
   tracker: TrackerFacts;
   specStore: SpecStoreFacts;
   code: CodeFacts;
   approvals: ApprovalFacts;
+  /**
+   * The sources that could not be read. The facts of such a source are left empty, and `core`
+   * works nothing out from them: what needs them is Unknown. Without it, every source was read.
+   */
+  unreadable?: UnreadableSource[];
 }

@@ -34,15 +34,21 @@ export type {
   SpecApprovalFacts,
   SpecFacts,
   SpecStoreFacts,
+  SourceName,
   SpecSubmissionFacts,
   TicketFacts,
   TrackerFacts,
+  UnreadableSource,
 } from './facts.js';
 export type {
   Feature,
   FeatureStatus,
+  Finding,
+  ProjectProblem,
   ProjectSnapshot,
+  RuleProblem,
   SnapshotProblem,
+  SourceReading,
   Ticket,
 } from './snapshot.js';
 export { TICKET_STATUS_NAMES } from './ticket-status.js';
