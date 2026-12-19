@@ -151,6 +151,21 @@ describe('agent-factory check with a range of commits', () => {
     expect(printed).toEqual([SAMPLE_LINE, 'No problems.']);
   });
 
+  it('takes the baseline of the drift file as the start, though the commits after it do not hold it', () => {
+    const { exitCode, printed } = check(
+      shop()
+        .driftSince('0000aaa')
+        .commit({ id: 'bbb2222', message: 'Pay later', paths: ['src/payments/later.ts'] })
+        .commit({ id: 'ccc3333', message: 'Pay now', paths: ['src/payments/now.ts'] }),
+      '--range=0000aaa..ccc3333',
+    );
+
+    expect(exitCode).toBe(0);
+    expect(
+      printed.flatMap((line) => /^warning: payments: commit (\w+) /.exec(line)?.slice(1) ?? []),
+    ).toEqual(['ccc3333', 'bbb2222']);
+  });
+
   it.each([
     ['an unknown commit', '--range=zzz9999..ccc3333', 'The range names the commit zzz9999'],
     ['no two dots', '--range=aaa1111', 'Write the range as <from>..<to>'],

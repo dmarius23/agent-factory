@@ -20,8 +20,8 @@ describe('the skill /setup-agent-factory and the drift file', () => {
     expect(skill).toContain(text);
   });
 
-  it('counts the drift file among the files a run changes, at most six', () => {
-    expect(skill).toContain('This run changed six files at most');
-    expect(skill).not.toContain('five files at most');
+  it('counts the drift file among the files a run changes, and the CI workflow among them, at most seven', () => {
+    expect(skill).toContain('This run changed seven files at most');
+    expect(skill).not.toContain('six files at most');
   });
 });

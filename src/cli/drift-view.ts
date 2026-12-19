@@ -77,7 +77,7 @@ export function snapshotWithDrift(
   });
   const snapshot = buildProjectSnapshot(withSettings(read.sources, settings.since));
   if (range === undefined) return { snapshot, drift: viewOf(snapshot) };
-  const judged = commitsOfRange(read.sources.code.commits, range);
+  const judged = commitsOfRange(read.sources.code.commits, range, settings.since);
   if ('error' in judged) return judged;
   const { driftSince: _since, ...code } = read.sources.code;
   // The baseline of the drift file does not apply to a range that was asked for.
@@ -107,10 +107,14 @@ function withoutPaths({ paths: _paths, ...commit }: CommitFacts): CommitFacts {
 
 const idOf = (commit: CommitFacts): string => commit.id ?? commit.link.split('/').pop() ?? '';
 
-/** The IDs of the commits after `from`, up to `to`, or an error line. */
+/**
+ * The IDs of the commits after `from`, up to `to`, or an error line. The baseline of the drift file
+ * may stand as `from`: the commits are those after it, so none of them is the baseline itself.
+ */
 function commitsOfRange(
   commits: readonly CommitFacts[],
   range: string,
+  baseline: string,
 ): { ids: Set<string> } | { error: string } {
   const parts = range.split('..');
   const [from = '', to = ''] = parts;
@@ -119,12 +123,14 @@ function commitsOfRange(
       error: `"${range}" is not a range of commits. Write the range as <from>..<to>, or <from>.. to go up to the newest commit.`,
     };
   }
+  const names = (id: string, written: string): boolean =>
+    id === written || (written.length >= 7 && id.startsWith(written));
   const position = (written: string): number =>
-    commits.findIndex((commit) => {
-      const id = idOf(commit);
-      return id === written || (written.length >= 7 && id.startsWith(written));
-    });
-  const first = position(from);
+    commits.findIndex((commit) => names(idOf(commit), written));
+  const first =
+    position(from) < 0 && baseline !== '' && (names(baseline, from) || names(from, baseline))
+      ? commits.length
+      : position(from);
   const last = to === '' ? 0 : position(to);
   const unknown = [...(first < 0 ? [from] : []), ...(last < 0 ? [to] : [])][0];
   if (unknown !== undefined) {

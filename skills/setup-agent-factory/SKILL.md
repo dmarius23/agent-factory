@@ -89,7 +89,11 @@ Done when every key of the [templates](./templates/) for the chosen kinds has an
 
 > Do you want the drift checks? (recommended: **yes**)
 
-- **Yes**: the baseline (`drift-since`) is the head of the default branch that you read, so that only later commits are judged. Propose the starting list of ignored paths, which the developer edits: documentation (`docs/**`), the framework's own folders (`docs/agents/**`, `.agents/**`, `.claude/**`), and build and CI files (`.github/**`, the package files, the build configuration the project has). Keep the exempt commit types and the path of the accepted-commits file at their defaults, so write neither key unless the developer names others. Offer the CI step too: the GitHub Actions workflow that runs the drift check on each pull request, which warns and never fails the build.
+- **Yes**: the baseline (`drift-since`) is the head of the default branch that you read, so that only later commits are judged. Propose the starting list of ignored paths, which the developer edits: documentation (`docs/**`), the framework's own folders (`docs/agents/**`, `.agents/**`, `.claude/**`), and build and CI files (`.github/**`, the package files, the build configuration the project has). Keep the exempt commit types and the path of the accepted-commits file at their defaults, so write neither key unless the developer names others. Offer the CI step too, with its own question:
+
+  > Do you want the drift check on each pull request? (recommended: **yes**)
+
+  The CI step is the GitHub Actions workflow `ci/agent-factory-drift.yml`, which runs the drift check on each pull request, warns, and never fails the build. When the developer accepts it, name the CI secrets it needs, which the developer adds in the repository settings and never in a file: `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN`, a service account with read access to Jira and Confluence. Say that GitHub needs none, and that without them the step reports that it could not check and passes. Skip the secrets when the Tracker is not Jira and the Specs are not in Confluence.
 - **No**: write no drift file. Drift then shows as not set up, no rule runs and nothing is reported as an error. Running this skill again offers it again.
 
 On a later run, an existing baseline stays as it is unless the developer asks to move it.
@@ -104,6 +108,7 @@ Draft the files from the [templates](./templates/), which hold one folder per fi
 | `docs/agents/triage-labels.md` | `triage-labels/ticket-statuses.yaml`, `triage-labels/question-statuses.yaml` | What the file holds now |
 | `docs/agents/agent-factory.md` | `agent-factory/people.yaml` | `agent-factory/conventions.md`, `agent-factory/tracker-<tracker>.md`, `agent-factory/spec-store-<spec-store>.md`, in this order |
 | `docs/agents/drift.md` (only when the developer wants the drift checks) | `drift/drift.yaml`, with the baseline and the ignored paths the developer agreed | `drift/drift.md` |
+| `.github/workflows/agent-factory-drift.yml` (only when the developer wants the CI step) | None: a workflow, copied as it is from `ci/agent-factory-drift.yml` | None |
 
 - **A file** is a line `---`, the YAML parts, a line `---`, then each prose part after an empty line.
 - **In a YAML part**, put the developer's answer in place of every example value and keep the keys and the comments. Write a key only when it has an answer: leave out the key of the Requirements place when the developer left it out, and the key of the inventory when the project replaces no legacy system, and the account key a person has no account for.
@@ -135,7 +140,8 @@ Write the drafts exactly as agreed. Done when all of these hold:
 - In the two framework files, `git diff` shows no changed line below the empty line that follows the block.
 - The `## Agent skills` section holds one `### Agent factory` sub-section, and the rest of that file is unchanged.
 - `.gitignore` holds the line `.agent-factory/` once.
-- This run changed six files at most: the four `docs/agents/` files, the agent instructions file and `.gitignore`.
+- The workflow, when written, is a byte for byte copy of the template.
+- This run changed seven files at most: the four `docs/agents/` files, the workflow, the agent instructions file and `.gitignore`.
 
 ### 5. Done
 

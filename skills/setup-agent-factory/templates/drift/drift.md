@@ -17,6 +17,17 @@ Every Spec declares the **Area** of the code that its Feature owns, in an `Area:
 
 Add a line to the accepted-commits file in a commit of type chore that goes through review: the commit and the Ticket it belongs to, or the commit and `none:` with the reason. A commit may be given by its first seven characters.
 
+## The check on each pull request
+
+The workflow `.github/workflows/agent-factory-drift.yml` runs `agent-factory check` on the commits of each pull request. It puts a warning on the pull request for each commit that touches the Area of a Feature without citing a Ticket of that Feature, and for each Spec file of the repository that the pull request edits. It never fails the build: the job passes even when a step breaks.
+
+CI has no person to sign in, so the workflow reads the Tracker and the Spec store with read-only access that the project provides as CI secrets (Settings, Secrets and variables, Actions):
+
+- `ATLASSIAN_EMAIL`: the email of a service account that can read Jira and Confluence. Needed when the Tracker is Jira or the Specs are in Confluence.
+- `ATLASSIAN_API_TOKEN`: an API token of that account. Give the account read access only.
+
+GitHub needs no secret: the workflow reads the repository with the token of the run, which has read access only. When a secret is missing, the step says "Drift could not be checked" on the pull request and passes, so silence is never a clean result. A project that does not want a shared credential leaves the workflow out and keeps the drift checks in the dashboard and on the command line.
+
 ## A project without this file
 
 Drift is shown as not set up. No rule runs and nothing is reported as an error. Run /setup-agent-factory to write this file.
