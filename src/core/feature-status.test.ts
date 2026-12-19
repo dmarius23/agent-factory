@@ -52,6 +52,17 @@ describe('the Feature status up to the approval of the Spec', () => {
     },
   );
 
+  it('shows Needs info for an extracted Spec whose User story is open on an open Question', () => {
+    expect(
+      statusOf({
+        spec: 'submitted',
+        source: 'Extracted from legacy-billing@4f2a9c1 (src/Jobs)',
+        userStories: [{ evidence: 'src/Jobs/NightlyBilling.cs', open: 'payments.Q1' }],
+        questions: [{ open: true }],
+      }),
+    ).toBe('needs-info');
+  });
+
   it('shows Needs info when one of the Questions of the Feature is still open', () => {
     expect(statusOf({ spec: 'written', questions: [{ open: false }, { open: true }] })).toBe(
       'needs-info',
