@@ -31,7 +31,12 @@ import {
 } from './sources-read.js';
 import type { SourcesRead } from './sources-read.js';
 import { ticketStatusRules } from './ticket-status.js';
-import { nextActorOf, nextActorOfWaited, reviewersByTicket } from './who-acts-next.js';
+import {
+  nextActorOf,
+  nextActorOfWaited,
+  pullRequestsByTicket,
+  reviewersByTicket,
+} from './who-acts-next.js';
 import type { NextActor } from './who-acts-next.js';
 import { unownedCodeOf } from './unowned-code.js';
 import { traceLinks, userStoriesWithoutTicket } from './trace-links.js';
@@ -97,6 +102,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     })),
     parse,
   });
+  const pullRequestOf = pullRequestsByTicket(facts.code);
   const ticketsOf = groupBy(
     ticketsRead.map((ticket) => {
       const ticketStatus = statusOf(ticket.id, ticket.facts);
@@ -109,10 +115,14 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
           : ticketStatus.problems),
       );
       const { facts: ticketFacts } = ticket;
+      const pullRequest = pullRequestOf.get(ticket.id);
       const entry: Ticket = {
         id: ticket.id,
         title: ticketFacts.title,
         status: unknownWithoutCode ? 'unknown' : ticketStatus.status,
+        ...(ticketFacts.assignee === undefined ? {} : { assignee: ticketFacts.assignee.name }),
+        ...(pullRequest === undefined ? {} : { pullRequest }),
+        canStart: false,
         ...links.linksOf(ticket),
         link: ticketFacts.link,
       };
@@ -120,6 +130,15 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     }),
     ({ feature }) => feature,
   );
+
+  // A Ticket can start now when it is ready and every Ticket that blocks it is done.
+  const entries = [...ticketsOf.values()].flat().map(({ entry }) => entry);
+  const statusOfEntry = new Map(entries.map((entry) => [entry.id, entry.status]));
+  for (const entry of entries) {
+    entry.canStart =
+      (entry.status === 'ready-for-agent' || entry.status === 'ready-for-human') &&
+      entry.blockedBy.every((id) => statusOfEntry.get(id) === 'done');
+  }
 
   // Drift: only Specs that were approved have an Area to drift from.
   const approved = approvedSpecs(facts.specStore.specs, facts.approvals.features);

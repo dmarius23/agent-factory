@@ -160,3 +160,38 @@ export function fakeApi(answers: SnapshotAnswer[] = [shopAnswer()]) {
   };
   return { api, calls };
 }
+
+/** An invented shop with Tickets in most Ticket statuses, for the Ticket board. */
+export function ticketBoardAnswer(
+  feed: NonNullable<Extract<SnapshotAnswer, { ok: true }>['feed']> = [],
+): Extract<SnapshotAnswer, { ok: true }> {
+  const ion = { name: 'Ion Radu', account: 'ionradu' };
+  const snapshot = buildProjectSnapshot({
+    ...inventProject()
+      .feature('payments', {
+        title: 'Invoices and payments',
+        spec: 'approved',
+        breakdown: 'approved',
+        tickets: [
+          { title: 'Issue invoices', work: ['commit-on-default-branch'] },
+          { title: 'Take card payments', blockedBy: ['payments.T1'] },
+          { title: 'Send receipts', work: ['open-pull-request'], assignee: ion },
+          { title: 'Refund payments', blockedBy: ['payments.T3'] },
+        ],
+      })
+      .feature('customers', {
+        title: 'Customer accounts',
+        spec: 'approved',
+        breakdown: 'approved',
+        tickets: [
+          { title: 'Sign up', status: 'Needs info' },
+          { title: 'Reset passwords', status: 'Ready for human' },
+          { title: 'Export accounts', work: ['unmerged-branch'], assignee: ion },
+          { title: 'Merge duplicates', status: "Won't do" },
+        ],
+      })
+      .build(),
+    now: NOW,
+  });
+  return shopAnswer('1.2.3', { snapshot, mark: 'mark-ticket-board', feed });
+}

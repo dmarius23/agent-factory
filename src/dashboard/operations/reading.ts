@@ -1,5 +1,7 @@
 import { DEFAULT_REFRESH_INTERVAL_SECONDS } from '../../conventions/index.js';
 import type { ProjectRead } from '../../cli/read-project.js';
+import { FEED_LIMIT, diffSnapshots } from './feed.js';
+import type { FeedEntry } from './feed.js';
 import { snapshotOperation } from './snapshot.js';
 import type { SnapshotAnswer, SourceStatus, UnchangedAnswer } from './snapshot.js';
 
@@ -44,6 +46,10 @@ export function createReading(options: ReadingOptions): Reading {
   let latest: Promise<SnapshotAnswer> | undefined;
   let answer: SnapshotAnswer | undefined;
   let queue: Promise<unknown> = Promise.resolve();
+  /** The changes seen since the start, newest first. In memory only. */
+  let feed: FeedEntry[] = [];
+  /** The last snapshot that could be read, which the next one is compared with. */
+  let previous: Extract<SnapshotAnswer, { ok: true }> | undefined;
   let started = false;
   let visible = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -70,8 +76,21 @@ export function createReading(options: ReadingOptions): Reading {
         now: options.now(),
         sample: options.sample ?? false,
       });
-      answer = made;
-      return made;
+      if (!made.ok) {
+        answer = made;
+        return made;
+      }
+      if (previous !== undefined) {
+        const changes = diffSnapshots(
+          previous.snapshot,
+          made.snapshot,
+          options.now().toISOString(),
+        );
+        feed = [...changes.reverse(), ...feed].slice(0, FEED_LIMIT);
+      }
+      previous = made;
+      answer = { ...made, feed };
+      return answer;
     });
     queue = reading.catch(() => undefined);
     latest = reading;
