@@ -31,7 +31,17 @@ export type ProjectRead =
       lines: string[];
       /** Set when the Project configuration has errors: what `check` lists instead of the lines. */
       configurationProblems?: ConfigurationProblem[];
+      /** Set when the Project configuration is valid but this version has no source for some of its stores. */
+      missingSources?: MissingSource[];
     };
+
+/** A store of the Project configuration that this version of agent-factory has no source for. */
+export interface MissingSource {
+  store: StoreName;
+  kind: string;
+  /** The store as a sentence names it, with its kind: `the Tracker "jira"`. */
+  named: string;
+}
 
 const FILES: readonly { file: ConfigurationFile; key: keyof ProjectConfigurationFiles }[] = [
   { file: 'docs/agents/issue-tracker.md', key: 'issueTracker' },
@@ -102,10 +112,19 @@ export function readProject(environment: Environment): ProjectRead {
   }));
   const without = found.filter(({ source }) => source === undefined);
   if (without.length > 0) {
-    const named = without.map(({ store, kind }) => `${STORE_NAMES[store]} "${kind}"`);
+    const missingSources = without.map(({ store, kind }) => ({
+      store,
+      kind,
+      named: `${STORE_NAMES[store]} "${kind}"`,
+    }));
     return {
       ok: false,
-      lines: [`This version of agent-factory has no source for ${listed(named)}.`, TRY_THE_SAMPLE],
+      lines: [
+        `This version of agent-factory has no source for ${listed(missingSources.map(({ named }) => named))}.`,
+        TRY_THE_SAMPLE,
+      ],
+      configurationProblems: problems,
+      missingSources,
     };
   }
   const facts: Partial<Omit<Sources, 'unreadable'>> = {};
