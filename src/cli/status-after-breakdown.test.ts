@@ -5,7 +5,7 @@ import { run } from './run.js';
 function statusOf(feature: string): { exitCode: number; printed: string[]; errors: string[] } {
   const printed: string[] = [];
   const errors: string[] = [];
-  const exitCode = run(['status', feature], {
+  const exitCode = run(['status', feature, '--sample'], {
     print: (line) => printed.push(line),
     printError: (line) => errors.push(line),
   });
@@ -37,6 +37,7 @@ describe('agent-factory status <feature>, once the breakdown of the Feature is a
       '  User stories:',
       '    reviews/S1  As a customer, I want product reviews, so that the shop works for me.',
       '      Tickets: reviews.T1, reviews.T2, reviews.T3',
+      '  Questions: none',
     ]);
   });
 });
@@ -53,6 +54,7 @@ describe('agent-factory status <feature> for a Dropped Feature', () => {
       '  Spec: not approved',
       '  Breakdown: not approved',
       '  User stories: none',
+      '  Questions: none',
     ]);
   });
 });

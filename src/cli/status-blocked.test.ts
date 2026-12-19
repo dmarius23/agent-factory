@@ -4,7 +4,10 @@ import { run } from './run.js';
 /** What `agent-factory status <feature>` prints about a Feature of the sample project, under the two lines that open every run. */
 function statusOf(feature: string): string[] {
   const printed: string[] = [];
-  run(['status', feature], { print: (line) => printed.push(line), printError: () => undefined });
+  run(['status', feature, '--sample'], {
+    print: (line) => printed.push(line),
+    printError: () => undefined,
+  });
   return printed.slice(2);
 }
 

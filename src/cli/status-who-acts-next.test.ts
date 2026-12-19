@@ -3,7 +3,7 @@ import { run } from './run.js';
 
 function printed(args: string[]): string[] {
   const lines: string[] = [];
-  run(args, { print: (line) => lines.push(line), printError: () => undefined });
+  run([...args, '--sample'], { print: (line) => lines.push(line), printError: () => undefined });
   return lines;
 }
 

@@ -12,9 +12,9 @@ describe('agent-factory status when a source cannot be read', () => {
     const printed: string[] = [];
 
     const exitCode = run(
-      ['status'],
+      ['status', '--sample'],
       { print: (line) => printed.push(line), printError: () => {} },
-      project,
+      { sample: project },
     );
 
     expect(exitCode).toBe(0);

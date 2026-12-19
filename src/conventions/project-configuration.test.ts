@@ -949,3 +949,31 @@ describe('the problems of a Project configuration', () => {
     ]);
   });
 });
+
+describe('the pinned version of the tool in the Project configuration', () => {
+  it('is read from the key agent-factory-version of agent-factory.md', () => {
+    const parsed = parseProjectConfiguration(
+      withBlock('agentFactory', `agent-factory-version: 1.4.0\n${EVERYBODY_IS_ANA}`),
+    );
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.agentFactoryVersion).toBe('1.4.0');
+  });
+
+  it('is left out when the key is not there, because a project with a Node.js package file pins it there', () => {
+    const parsed = parseProjectConfiguration(JIRA_WITH_CONFLUENCE);
+
+    expect(parsed.configuration).not.toHaveProperty('agentFactoryVersion');
+  });
+
+  it('is an error when it is empty', () => {
+    const parsed = parseProjectConfiguration(
+      withBlock('agentFactory', `agent-factory-version:\n${EVERYBODY_IS_ANA}`),
+    );
+
+    expect(parsed.problems.map((problem) => problem.code)).toEqual([
+      'configuration-value-wrong-kind',
+    ]);
+    expect(parsed.problems[0]?.key).toBe('agent-factory-version');
+  });
+});

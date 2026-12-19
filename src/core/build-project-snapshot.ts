@@ -151,6 +151,14 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
         status,
         actsNext,
         tickets: ticketsOfFeature,
+        questions: questions
+          .filter((question) => question.feature === name)
+          .map(({ id, open, assignee, link }) => ({
+            id,
+            open,
+            ...(assignee === undefined ? {} : { assignee: assignee.name }),
+            link,
+          })),
         ...ticketsDoneOf(ticketStatuses),
         userStories: links.userStoriesOf(name),
         // Without the Spec store, nobody can say whether the approved version is the current one.

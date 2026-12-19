@@ -9,7 +9,7 @@ function agentFactory(...args: string[]): {
 } {
   const printed: string[] = [];
   const errors: string[] = [];
-  const exitCode = run(args, {
+  const exitCode = run([...args, '--sample'], {
     print: (line) => printed.push(line),
     printError: (line) => errors.push(line),
   });
@@ -78,9 +78,11 @@ describe('agent-factory with a command it does not know', () => {
     expect(printed).toEqual([]);
     expect(errors).toEqual([
       firstLine,
-      'Usage: agent-factory status [feature]',
+      'Usage: agent-factory status [feature] [--json] [--sample]',
       '  status            Print every Feature with its Feature status.',
-      '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets.',
+      '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets and its Questions.',
+      '  --json            Print JSON, with the content of the project snapshot, instead of text.',
+      '  --sample          Run on the sample project, invented data that ships with agent-factory.',
     ]);
   });
 });
