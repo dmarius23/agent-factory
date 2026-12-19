@@ -1,5 +1,6 @@
 import type { Problem, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
+import type { DependencyProblem, FeatureDependencies } from './dependencies.js';
 import type { FeatureStatusProblem } from './feature-status.js';
 import type { SameIdProblem } from './same-id.js';
 import type { TicketStatusProblem } from './ticket-status.js';
@@ -45,7 +46,7 @@ export interface Ticket extends TicketLinks {
 }
 
 /** One Feature in the project snapshot. */
-export interface Feature {
+export interface Feature extends FeatureDependencies {
   /** The short name of the Feature, such as `payments`. */
   name: string;
   title: string;
@@ -118,7 +119,7 @@ export interface ProjectSnapshot {
    * Every problem found on the way: those of the text of the Features first, then of the Tickets,
    * of the Questions, of the requirements list and of the Specs, then those of the Ticket statuses,
    * then those of the approvals and of an approved breakdown with no Tickets, Feature by Feature,
-   * then those of the work in git, then those of the links between the artifacts.
+   * then those of the work in git, then those of the links between the artifacts, then those of the dependencies between Features.
    */
   problems: (
     | SnapshotProblem
@@ -127,6 +128,7 @@ export interface ProjectSnapshot {
     | FeatureStatusProblem
     | SameIdProblem
     | TraceProblem
+    | DependencyProblem
   )[];
   /**
    * The Requirements that the requirements list declares, in its order, each with the User stories

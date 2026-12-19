@@ -41,6 +41,7 @@ describe('agent-factory status <feature>', () => {
 
     expect(printed.slice(2)).toEqual([
       'payments  Spec awaiting approval',
+      '  Waited for by returns',
       '  Spec: not approved',
       '  Breakdown: not approved',
       '  User stories:',

@@ -23,7 +23,10 @@ export function sampleProject(): InventedProject {
       spec: 'written',
       questions: [{ open: true }],
     })
-    .feature('returns', { title: 'Returns and refunds' })
+    .feature('returns', {
+      title: 'Returns and refunds',
+      dependsOn: ['payments@spec-approved', 'customers@spec-approved'],
+    })
     .feature('loyalty', { title: 'Loyalty points', spec: 'approved-then-edited' })
     .feature('search', {
       title: 'Product search',

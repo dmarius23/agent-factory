@@ -1,7 +1,9 @@
 import { parseArtifact } from '../conventions/index.js';
-import type { ProjectConfiguration } from '../conventions/index.js';
+import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
 import { approvalsOf } from './approvals.js';
 import type { Sources, TrackerFacts } from './facts.js';
+import { dependenciesOf } from './dependencies.js';
+import type { FeatureDependencies } from './dependencies.js';
 import { approvedBreakdownProblems, featureStatusOf, ticketsDoneOf } from './feature-status.js';
 import type { Feature, ProjectSnapshot, Ticket } from './snapshot.js';
 import { ticketStatusRules } from './ticket-status.js';
@@ -31,10 +33,10 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
 
   const { statusOf, problemsOfTheWork, commits } = ticketStatusRules(input.configuration, code);
   const records = tracker.features.flatMap((facts) => {
-    const id = read(facts.record, 'feature-record', facts.link).ids.find(
-      (found) => found.kind === 'feature',
-    );
-    return id === undefined ? [] : [{ name: id.id, facts }];
+    const parsed = read(facts.record, 'feature-record', facts.link);
+    const id = parsed.ids.find((found) => found.kind === 'feature');
+    if (id === undefined) return [];
+    return [{ name: id.id, facts, dependencies: dependenciesRead(parsed.lines) }];
   });
   const ticketsRead = readTickets(tracker, read);
   const questions = readQuestions(tracker, read);
@@ -61,7 +63,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     return { status: standing.status, ...links.linksOf(ticket) };
   });
 
-  const features = records.map(({ name, facts }): Feature => {
+  const built = records.map(({ name, facts, dependencies }) => {
     const ticketsOfFeature = tickets.get(name) ?? [];
     const ticketStatuses = ticketsOfFeature.map((ticket) => ticket.status);
     const approved = approvals.features.find((entry) => entry.feature === name);
@@ -81,26 +83,49 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
         tickets: ticketsOfFeature,
       }),
     );
+    const status = featureStatusOf({
+      dropped: facts.dropped,
+      questionOpen: withOpenQuestion.has(name),
+      specExists: spec !== undefined,
+      specSubmitted: approved?.specSubmitted !== undefined,
+      specApproved: featureApprovals.specApproval?.ofCurrentVersion === true,
+      breakdownApproved: featureApprovals.breakdownApproval !== undefined,
+      ticketStatuses,
+    });
     return {
-      name,
-      title: facts.title,
-      status: featureStatusOf({
-        dropped: facts.dropped,
-        questionOpen: withOpenQuestion.has(name),
-        specExists: spec !== undefined,
-        specSubmitted: approved?.specSubmitted !== undefined,
+      feature: {
+        name,
+        title: facts.title,
+        status,
+        tickets: ticketsOfFeature,
+        ...ticketsDoneOf(ticketStatuses),
+        userStories: links.userStoriesOf(name),
+        ...featureApprovals,
+        link: facts.link,
+      },
+      dependencyInput: {
+        name,
+        link: facts.link,
+        status,
         specApproved: featureApprovals.specApproval?.ofCurrentVersion === true,
         breakdownApproved: featureApprovals.breakdownApproval !== undefined,
-        ticketStatuses,
-      }),
-      tickets: ticketsOfFeature,
-      ...ticketsDoneOf(ticketStatuses),
-      userStories: links.userStoriesOf(name),
-      ...featureApprovals,
-      link: facts.link,
+        dependencies,
+      },
     };
   });
-  problems.push(...problemsOfTheWork, ...links.problems, ...userStoriesWithoutTicket(features));
+  const waiting = dependenciesOf(built.map(({ dependencyInput }) => dependencyInput));
+  const features = built.map(
+    ({ feature }): Feature => ({
+      ...feature,
+      ...(waiting.of.get(feature.name) as FeatureDependencies),
+    }),
+  );
+  problems.push(
+    ...problemsOfTheWork,
+    ...links.problems,
+    ...userStoriesWithoutTicket(features),
+    ...waiting.problems,
+  );
   return {
     features: features.filter((feature) => feature.status !== 'dropped'),
     droppedFeatures: features.filter((feature) => feature.status === 'dropped'),
@@ -110,6 +135,11 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     commits: links.commits,
     builtAt: input.now.toISOString(),
   };
+}
+
+/** The Features that the `Depends on:` lines of a Feature record name, each with its stage, in the order written. */
+function dependenciesRead(lines: ReturnType<typeof parseArtifact>['lines']): Dependency[] {
+  return lines.flatMap((line) => (line.kind === 'depends-on' ? line.targets : []));
 }
 
 /** The Tickets of the Tracker whose text opens with a Ticket ID, in the order the Tracker gives them. */

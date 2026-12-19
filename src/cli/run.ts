@@ -73,9 +73,26 @@ function projectLines(snapshot: ProjectSnapshot): string[] {
  */
 function statusLines(features: readonly Feature[], width: number): string[] {
   return features.flatMap((feature) => [
-    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}`,
+    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${feature.blocked ? ' [Blocked]' : ''}`,
+    ...dependencyLines(feature),
     ...ticketLines(feature),
   ]);
+}
+
+/**
+ * What a Feature waits for, one line for each dependency that is not met: the Feature, the stage
+ * and where that Feature stands. A Blocked Feature whose dependency names an unknown or
+ * Dropped Feature, or lies in a circle, is explained by the problem that `check` will list.
+ * Then the Features that wait for this one.
+ */
+function dependencyLines(feature: Feature): string[] {
+  const waits = feature.waitsFor.map(
+    ({ feature: waited, stage, status }) =>
+      `  Waits for ${waited} at ${stage} (${FEATURE_STATUS_NAMES[status]})`,
+  );
+  const waitedFor =
+    feature.waitedForBy.length === 0 ? [] : [`  Waited for by ${feature.waitedForBy.join(', ')}`];
+  return [...waits, ...waitedFor];
 }
 
 /** One line per Ticket of the Feature: its Ticket ID, its Ticket status and its title, in three columns. */
