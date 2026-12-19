@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 
 /** Runs `git` with the arguments in the folder, and gives what it printed. It rejects when git fails. */
 export function gitIn(folder: string): (args: string[]) => Promise<string> {
@@ -15,6 +15,18 @@ export function gitIn(folder: string): (args: string[]) => Promise<string> {
         (error, stdout) => (error === null ? resolve(stdout) : reject(new Error('git failed'))),
       );
     });
+}
+
+/** Whether git ignores the path in the folder. A path of a folder that is not a repository is not ignored. */
+export function isGitIgnoredIn(folder: string): (path: string) => boolean {
+  return (path) => {
+    try {
+      execFileSync('git', ['check-ignore', '-q', '--', path], { cwd: folder, stdio: 'ignore' });
+      return true;
+    } catch {
+      return false;
+    }
+  };
 }
 
 /** The token of the GitHub command-line login of the person, or nothing when there is none. */

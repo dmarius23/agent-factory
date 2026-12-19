@@ -304,16 +304,22 @@ describe('the Jira store signs in', () => {
   it.each([
     [
       401,
+      'no-credentials',
       'Jira rejected the Atlassian email and API token. Check ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN: the token may have expired (API tokens last one year at most), so create a new one.',
     ],
-    [403, 'Jira does not let this account read the project "AF". Ask for read access to it.'],
+    [
+      403,
+      'not-allowed',
+      'Jira does not let this account read the project "AF". Ask for read access to it.',
+    ],
     [
       404,
+      'not-found',
       'Jira has no project "AF" on example.atlassian.net. Correct "project" under "tracker" in docs/agents/issue-tracker.md.',
     ],
   ])(
     'is unavailable, with the way to put it right, when Jira answers %i',
-    async (status, reason) => {
+    async (status, failure, reason) => {
       const refused: Recording = {
         ...recording,
         exchanges: [
@@ -326,9 +332,59 @@ describe('the Jira store signs in', () => {
 
       const { reading } = await readRecorded({ recording: refused });
 
-      expect(reading).toEqual({ unavailable: reason });
+      expect(reading).toEqual({ unavailable: reason, failure });
     },
   );
+
+  it('says that the project is unknown when Jira answers 400 to the search, as it does for an unknown project key', async () => {
+    const { reading } = await readRecorded({
+      recording: {
+        ...recording,
+        exchanges: [
+          {
+            request: { method: 'POST', path: '/rest/api/3/search/jql' },
+            response: {
+              status: 400,
+              body: { errorMessages: ["The value 'ZZ' does not exist for the field 'project'."] },
+            },
+          },
+        ],
+      },
+    });
+
+    expect(reading).toEqual({
+      failure: 'not-found',
+      unavailable:
+        'Jira has no project "AF" on example.atlassian.net. Correct "project" under "tracker" in docs/agents/issue-tracker.md.',
+    });
+  });
+
+  it('reports a limit, a missing network and a server error with their reasons', async () => {
+    const answers = async (status: number) =>
+      (
+        await readRecorded({
+          recording: {
+            ...recording,
+            exchanges: [
+              {
+                request: { method: 'POST', path: '/rest/api/3/search/jql' },
+                response: { status, body: {} },
+              },
+            ],
+          },
+        })
+      ).reading;
+    const offline = createJiraSource({
+      fetch: async () => {
+        throw new Error('offline');
+      },
+      environment,
+    });
+
+    expect(await answers(429)).toMatchObject({ failure: 'limited' });
+    expect(await answers(503)).toMatchObject({ failure: 'no-network' });
+    expect(await offline(configuration)).toMatchObject({ failure: 'no-network' });
+  });
 
   it('never puts the token in what it says', async () => {
     const { reading } = await readRecorded({

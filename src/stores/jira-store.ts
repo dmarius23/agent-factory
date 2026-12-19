@@ -1,6 +1,7 @@
 import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/source-registry.js';
 import type { PersonFacts, TrackerFacts } from '../core/index.js';
 import { atlassianCredentials, atlassianRequest } from './atlassian-credentials.js';
+import { noCredentials, refusal, unreachable } from './failures.js';
 import type { HttpFetch } from './recording.js';
 import { linesOfRichText } from './rich-text.js';
 
@@ -74,7 +75,7 @@ export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
       };
     }
     const credentials = atlassianCredentials(options.environment);
-    if (!credentials.ok) return { unavailable: credentials.reason };
+    if (!credentials.ok) return noCredentials('Jira', credentials.reason);
 
     const issues: JiraIssue[] = [];
     let nextPageToken: string | undefined;
@@ -92,16 +93,18 @@ export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
           }),
         });
         if (answer.status !== 200) {
-          return { unavailable: whyJiraRefused(answer.status, tracker.site, tracker.project) };
+          return refusal('Jira', answer.status, {
+            kind: 'project',
+            key: tracker.project,
+            site: tracker.site,
+          });
         }
         const page = (await answer.json()) as SearchPage;
         issues.push(...(page.issues ?? []));
         nextPageToken = page.isLast === false ? page.nextPageToken : undefined;
       } while (nextPageToken !== undefined);
     } catch {
-      return {
-        unavailable: `Jira could not be reached at ${tracker.site}. Check the network and the "site" under "tracker" in docs/agents/issue-tracker.md.`,
-      };
+      return unreachable('Jira', tracker.site, 'tracker');
     }
     return {
       facts: { tracker: trackerFacts(issues, tracker.site, tracker.epicStatuses?.dropped) },
@@ -112,20 +115,6 @@ export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
 /** Registers the Jira source for the Trackers of kind `jira`. */
 export function registerJiraSource(registry: SourceRegistry, options: JiraStoreOptions): void {
   registry.registerAsync('tracker', 'jira', createJiraSource(options));
-}
-
-/** Why Jira refused to read a project, in words that say what to do. */
-export function whyJiraRefused(status: number, site: string, project: string): string {
-  switch (status) {
-    case 401:
-      return 'Jira rejected the Atlassian email and API token. Check ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN: the token may have expired (API tokens last one year at most), so create a new one.';
-    case 403:
-      return `Jira does not let this account read the project "${project}". Ask for read access to it.`;
-    case 404:
-      return `Jira has no project "${project}" on ${site}. Correct "project" under "tracker" in docs/agents/issue-tracker.md.`;
-    default:
-      return `Jira answered ${status}. Run the tool again, and report it if it happens again.`;
-  }
 }
 
 function trackerFacts(

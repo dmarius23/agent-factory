@@ -39,6 +39,7 @@ export type {
   TicketFacts,
   TrackerFacts,
   UnreadableSource,
+  FailureReason,
 } from './facts.js';
 export type {
   Feature,

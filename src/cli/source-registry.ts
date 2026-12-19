@@ -1,5 +1,5 @@
 import type { ProjectConfiguration } from '../conventions/index.js';
-import type { Sources } from '../core/index.js';
+import type { FailureReason, Sources, UnreadableSource } from '../core/index.js';
 
 /** The stores of a Project whose kind the Project configuration names. */
 export type StoreName = 'tracker' | 'spec-store' | 'code';
@@ -9,8 +9,12 @@ export type StoreName = 'tracker' | 'spec-store' | 'code';
  * say what to do, such as a credential that is missing. The reason never holds a password or a token.
  */
 export type StoreReading =
-  | { facts: Partial<Omit<Sources, 'unreadable'>> }
-  | { unavailable: string };
+  | {
+      facts: Partial<Omit<Sources, 'unreadable'>>;
+      /** Sources of this store that could not be read while the rest was, such as the approvals when Jira refuses. */
+      unreadable?: UnreadableSource[];
+    }
+  | { unavailable: string; failure?: FailureReason };
 
 /** Reads one kind of store, as the Project configuration describes it. The feature `stores` provides them. */
 export type StoreSource = (configuration: ProjectConfiguration) => StoreReading;

@@ -2,11 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  environmentWithCredentialsFile,
   registerCodeSource,
   registerConfluenceSource,
   registerJiraSource,
 } from '../stores/index.js';
-import { gitIn, githubLoginToken } from './local-machine.js';
+import { gitIn, githubLoginToken, isGitIgnoredIn } from './local-machine.js';
 import { runAsync } from './run-async.js';
 import { createSourceRegistry } from './source-registry.js';
 
@@ -19,12 +20,19 @@ function readFile(path: string): string | undefined {
   }
 }
 
+// Credentials come from the environment, and from the git-ignored file in .agent-factory.
+const { environment, notes } = environmentWithCredentialsFile(process.env, {
+  readFile,
+  isGitIgnored: isGitIgnoredIn(process.cwd()),
+});
+notes.forEach((note) => console.error(note));
+
 const sources = createSourceRegistry();
-registerJiraSource(sources, { fetch, environment: process.env });
-registerConfluenceSource(sources, { fetch, environment: process.env });
+registerJiraSource(sources, { fetch, environment });
+registerConfluenceSource(sources, { fetch, environment });
 registerCodeSource(sources, {
   fetch,
-  environment: process.env,
+  environment,
   git: gitIn(process.cwd()),
   loginToken: githubLoginToken,
 });

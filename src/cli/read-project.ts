@@ -148,10 +148,15 @@ export function readProject(environment: Environment): ProjectRead {
       );
       // The approvals are kept in the Spec store.
       for (const name of SOURCES_OF_STORE[store]) {
-        unreadable.push({ source: name, reason: reading.unavailable });
+        unreadable.push({
+          source: name,
+          reason: reading.unavailable,
+          ...(reading.failure ? { failure: reading.failure } : {}),
+        });
       }
     } else {
       Object.assign(facts, reading.facts);
+      unreadable.push(...(reading.unreadable ?? []));
     }
   }
   // The snapshot is built from the sources that can be read: the tool stops only when none can.

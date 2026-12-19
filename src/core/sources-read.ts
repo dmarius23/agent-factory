@@ -1,5 +1,5 @@
 import { groupBy } from './group-by.js';
-import type { Sources, SourceName } from './facts.js';
+import type { FailureReason, Sources, SourceName } from './facts.js';
 import type { Feature, Finding, SourceReading, ProjectProblem } from './snapshot.js';
 
 const ALL_SOURCES: readonly SourceName[] = ['tracker', 'spec-store', 'approvals', 'code'];
@@ -12,14 +12,14 @@ export interface SourcesRead {
 }
 
 export function sourcesRead(sources: Pick<Sources, 'unreadable'>): SourcesRead {
-  const reasons = new Map<SourceName, string>();
-  for (const { source, reason } of sources.unreadable ?? []) {
-    if (!reasons.has(source)) reasons.set(source, reason);
+  const reasons = new Map<SourceName, { reason: string; failure?: FailureReason }>();
+  for (const { source, reason, failure } of sources.unreadable ?? []) {
+    if (!reasons.has(source)) reasons.set(source, { reason, ...(failure ? { failure } : {}) });
   }
   return {
     readings: ALL_SOURCES.map((source): SourceReading => {
-      const reason = reasons.get(source);
-      return reason === undefined ? { source, read: true } : { source, read: false, reason };
+      const unread = reasons.get(source);
+      return unread === undefined ? { source, read: true } : { source, read: false, ...unread };
     }),
     wasRead: (source) => !reasons.has(source),
   };

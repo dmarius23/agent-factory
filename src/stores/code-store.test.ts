@@ -204,6 +204,7 @@ describe('signing in to GitHub', () => {
     const { read, requests } = source({ environment: {} });
     const reading = await read(configuration);
     expect(reading).toEqual({
+      failure: 'no-credentials',
       unavailable:
         'No GitHub credential: you are not signed in with the GitHub command-line tool and GH_TOKEN is not set. Run "gh auth login", or set GH_TOKEN (or GITHUB_TOKEN) to a personal access token that can read the repository, outside the repository of the project.',
     });
@@ -234,6 +235,7 @@ describe('when GitHub refuses', () => {
       code: { gitHost: 'github', repository: 'acme/shop', defaultBranch: 'trunk' },
     });
     expect(reading).toEqual({
+      failure: 'not-found',
       unavailable:
         'The local clone has no copy of the branch "trunk" of the remote "origin". Check "default-branch" under "code" in docs/agents/issue-tracker.md, and that the remote "origin" is the repository acme/shop.',
     });

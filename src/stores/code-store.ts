@@ -1,5 +1,7 @@
 import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/source-registry.js';
 import type { BranchFacts, CommitFacts, PersonFacts, PullRequestFacts } from '../core/index.js';
+import { noCredentials, refusal } from './failures.js';
+import type { Unavailable } from './failures.js';
 import type { HttpFetch } from './recording.js';
 
 /** What the code store needs from the machine it runs on. Tests give it a small repository and a replay of a recording. */
@@ -21,7 +23,11 @@ export interface CodeStoreOptions {
 }
 
 /** The reason a read failed, in words that say what to do: the caller returns it as `unavailable`. */
-class Refused extends Error {}
+class Refused extends Error {
+  constructor(readonly reading: Unavailable) {
+    super(reading.unavailable);
+  }
+}
 
 const ONE_MINUTE = 60_000;
 const API = 'https://api.github.com';
@@ -66,10 +72,10 @@ export function createCodeSource(options: CodeStoreOptions): AsyncStoreSource {
     const { repository, defaultBranch } = code;
     const token = (await options.loginToken()) ?? tokenFromEnvironment(options.environment);
     if (token === undefined) {
-      return {
-        unavailable:
-          'No GitHub credential: you are not signed in with the GitHub command-line tool and GH_TOKEN is not set. Run "gh auth login", or set GH_TOKEN (or GITHUB_TOKEN) to a personal access token that can read the repository, outside the repository of the project.',
-      };
+      return noCredentials(
+        'GitHub',
+        'No GitHub credential: you are not signed in with the GitHub command-line tool and GH_TOKEN is not set. Run "gh auth login", or set GH_TOKEN (or GITHUB_TOKEN) to a personal access token that can read the repository, outside the repository of the project.',
+      );
     }
 
     try {
@@ -86,6 +92,7 @@ export function createCodeSource(options: CodeStoreOptions): AsyncStoreSource {
         await options.git(['rev-parse', '--verify', '--quiet', defaultRef]);
       } catch {
         return {
+          failure: 'not-found',
           unavailable: `The local clone has no copy of the branch "${defaultBranch}" of the remote "${remote}". Check "default-branch" under "code" in docs/agents/issue-tracker.md, and that the remote "${remote}" is the repository ${repository}.`,
         };
       }
@@ -120,8 +127,9 @@ export function createCodeSource(options: CodeStoreOptions): AsyncStoreSource {
       const openPullRequests = await pullRequestsOf(options, token, repository);
       return { facts: { code: { unmergedBranches, commits, openPullRequests } } };
     } catch (error) {
-      if (error instanceof Refused) return { unavailable: error.message };
+      if (error instanceof Refused) return error.reading;
       return {
+        failure: 'no-network',
         unavailable:
           'The code could not be read: GitHub could not be reached or git failed. Check the network, that the project folder is a clone of the repository, and run the tool again.',
       };
@@ -171,7 +179,8 @@ async function pullRequestsOf(
         'X-GitHub-Api-Version': '2022-11-28',
       },
     });
-    if (answer.status !== 200) throw new Refused(whyRefused(answer.status, repository));
+    if (answer.status !== 200)
+      throw new Refused(refusal('GitHub', answer.status, { kind: 'repository', key: repository }));
     return (await answer.json()) as Answer;
   };
 
@@ -210,19 +219,4 @@ async function pullRequestsOf(
     });
   }
   return facts;
-}
-
-function whyRefused(status: number, repository: string): string {
-  switch (status) {
-    case 401:
-      return 'GitHub rejected the token. If you use the GitHub command-line tool, run "gh auth login" again; otherwise the personal access token in GH_TOKEN is wrong or has expired, so create a new one.';
-    case 403:
-      return `GitHub does not let this account read the pull requests of ${repository}. Ask for read access to the repository, or, for a personal access token, allow it to read pull requests (and authorise it for the organisation if it has single sign-on).`;
-    case 404:
-      return `GitHub has no repository ${repository}, or this account cannot see it. Correct "repository" under "code" in docs/agents/issue-tracker.md, or ask for read access.`;
-    case 429:
-      return 'GitHub limits the requests of this account at the moment. Wait a minute and run the tool again.';
-    default:
-      return `GitHub answered ${status}. Run the tool again, and report it if it happens again.`;
-  }
 }
