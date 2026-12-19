@@ -8,7 +8,7 @@ import type { DriftResult } from './drift.js';
 import type { AcceptedCommit } from './accepted-commits.js';
 import { acceptedCommitsOf, commitIdOf } from './accepted-commits.js';
 import { approvalsOf } from './approvals.js';
-import type { CodeFacts, PersonFacts, Sources, TrackerFacts } from './facts.js';
+import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
 import { dependenciesOf, noDependencies } from './dependencies.js';
 import type { DependencyInput, FeatureDependencies } from './dependencies.js';
@@ -31,7 +31,12 @@ import {
 } from './sources-read.js';
 import type { SourcesRead } from './sources-read.js';
 import { ticketStatusRules } from './ticket-status.js';
-import { nextActorOf, nextActorOfWaited, reviewersByTicket } from './who-acts-next.js';
+import {
+  nextActorOf,
+  nextActorOfWaited,
+  pullRequestsByTicket,
+  reviewersByTicket,
+} from './who-acts-next.js';
 import type { NextActor } from './who-acts-next.js';
 import { unownedCodeOf } from './unowned-code.js';
 import { traceLinks, userStoriesWithoutTicket } from './trace-links.js';
@@ -110,18 +115,30 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
           : ticketStatus.problems),
       );
       const { facts: ticketFacts } = ticket;
+      const pullRequest = pullRequestOf.get(ticket.id);
       const entry: Ticket = {
         id: ticket.id,
         title: ticketFacts.title,
         status: unknownWithoutCode ? 'unknown' : ticketStatus.status,
+        ...(ticketFacts.assignee === undefined ? {} : { assignee: ticketFacts.assignee.name }),
+        ...(pullRequest === undefined ? {} : { pullRequest }),
+        canStart: false,
         ...links.linksOf(ticket),
-        ...optionalPullRequest(pullRequestOf.get(ticket.id)),
         link: ticketFacts.link,
       };
       return { feature: ticket.feature, entry };
     }),
     ({ feature }) => feature,
   );
+
+  // A Ticket can start now when it is ready and every Ticket that blocks it is done.
+  const entries = [...ticketsOf.values()].flat().map(({ entry }) => entry);
+  const statusOfEntry = new Map(entries.map((entry) => [entry.id, entry.status]));
+  for (const entry of entries) {
+    entry.canStart =
+      (entry.status === 'ready-for-agent' || entry.status === 'ready-for-human') &&
+      entry.blockedBy.every((id) => statusOfEntry.get(id) === 'done');
+  }
 
   // Drift: only Specs that were approved have an Area to drift from.
   const approved = approvedSpecs(facts.specStore.specs, facts.approvals.features);
@@ -485,23 +502,4 @@ function acceptedOfFeature(
     of === feature ? [commit] : [],
   );
   return ofFeature.length === 0 ? {} : { acceptedCommits: ofFeature };
-}
-
-/** The first open pull request that cites each Ticket, by Ticket ID. */
-function pullRequestsByTicket(code: CodeFacts): Map<string, { title: string; link: string }> {
-  const found = new Map<string, { title: string; link: string }>();
-  for (const pullRequest of code.openPullRequests) {
-    for (const cited of parseArtifact(pullRequest.title, 'pull-request-title').ids) {
-      if (cited.kind === 'ticket' && !found.has(cited.id)) {
-        found.set(cited.id, { title: pullRequest.title, link: pullRequest.link });
-      }
-    }
-  }
-  return found;
-}
-
-function optionalPullRequest(pullRequest: { title: string; link: string } | undefined): {
-  pullRequest?: { title: string; link: string };
-} {
-  return pullRequest === undefined ? {} : { pullRequest };
 }

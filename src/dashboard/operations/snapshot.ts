@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { DEFAULT_REFRESH_INTERVAL_SECONDS } from '../../conventions/index.js';
 import type { ProjectConfiguration } from '../../conventions/index.js';
 import type { FailureReason, ProjectSnapshot, SourceName } from '../../core/index.js';
+import type { FeedEntry } from './feed.js';
 import { snapshotWithDrift } from '../../cli/drift-view.js';
 import { SOURCES_OF_STORE } from '../../cli/read-project.js';
 import type { ProjectRead } from '../../cli/read-project.js';
@@ -48,6 +49,12 @@ export type SnapshotAnswer =
       driftSetUp: boolean;
       warnings: string[];
       sources: SourceStatus[];
+      /**
+       * What changed between the snapshots that the local program has seen since it started,
+       * newest first. Kept in memory only, so it is empty after a restart. A page that gets none
+       * has an empty feed.
+       */
+      feed?: FeedEntry[];
     })
   | (Common & {
       ok: false;

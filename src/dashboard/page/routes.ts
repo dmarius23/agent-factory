@@ -2,6 +2,7 @@ import type { Route } from './address.js';
 import { BoardView } from './views/BoardView.js';
 import { DependencyMapView } from './views/DependencyMapView.js';
 import { FeaturePage } from './views/FeaturePage.js';
+import { TicketBoard } from './views/TicketBoard.js';
 
 /**
  * The route table: one row per view. The first row is what an empty address opens. A later view
@@ -11,6 +12,13 @@ import { FeaturePage } from './views/FeaturePage.js';
 export const ROUTES: readonly Route[] = [
   { id: 'board', label: 'Features', pattern: '/board', inNavigation: true, view: BoardView },
   { id: 'map', label: 'Map', pattern: '/map', inNavigation: true, view: DependencyMapView },
+  {
+    id: 'tickets',
+    label: 'Tickets',
+    pattern: '/tickets',
+    inNavigation: true,
+    view: TicketBoard,
+  },
   {
     id: 'feature',
     label: 'Feature',

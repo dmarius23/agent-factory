@@ -48,8 +48,15 @@ export interface Ticket extends TicketLinks {
    * Unknown when it cannot be worked out from the facts: it is never a guess.
    */
   status: TicketStatus | 'unknown';
-  /** The open pull request that cites the Ticket. Left out while none does. */
+  /** The name of the person the Ticket is assigned to. Left out when it is assigned to nobody. */
+  assignee?: string;
+  /** The open pull request whose title cites the Ticket. Left out while there is none. */
   pullRequest?: { title: string; link: string };
+  /**
+   * Whether the Ticket can start now: it is ready for an agent or for a person and every Ticket
+   * that blocks it is done.
+   */
+  canStart: boolean;
   link: string;
 }
 
