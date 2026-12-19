@@ -157,6 +157,18 @@ export interface CodeFacts {
    * gives them. Left out when the code does not say: no unowned code is listed then.
    */
   files?: string[];
+  /**
+   * The accepted-commits file as it stands on the default branch. Left out when the code does not
+   * say or the Project has none: no commit is accepted then.
+   */
+  acceptedCommits?: AcceptedCommitsFacts;
+}
+
+/** The accepted-commits file: one line for each commit that a person cleared. */
+export interface AcceptedCommitsFacts {
+  /** The text of the file, read through the parser of `conventions`. */
+  text: string;
+  link: string;
 }
 
 /** That the Spec of a Feature was submitted for approval. */

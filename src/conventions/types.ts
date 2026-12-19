@@ -6,6 +6,7 @@ export type ArtifactKind =
   | 'question'
   | 'requirements-list'
   | 'inventory'
+  | 'accepted-commits'
   | 'commit-message'
   | 'branch-name'
   | 'pull-request-title';
@@ -233,6 +234,23 @@ export interface InventoryRow {
   place: Place;
 }
 
+/**
+ * One line of the accepted-commits file: a commit that belongs to a Ticket, or that needs none.
+ * Exactly one of `ticket` and `reason` is there.
+ */
+export interface AcceptedCommitLine {
+  kind: 'accepted-commit';
+  /** The commit as written: its full ID, or at least its first seven characters. */
+  commit: string;
+  /** The Ticket ID the commit belongs to, without leading zeros, such as `payments.T7`. */
+  ticket?: string;
+  /** The short name of the Feature the Ticket belongs to. There with `ticket`. */
+  feature?: string;
+  /** Why the commit needs no Ticket. */
+  reason?: string;
+  place: Place;
+}
+
 /** A line the parser reads on an artifact: a key, a colon and its targets; or a row of the inventory table. */
 export type ArtifactLine =
   | TracesToLine
@@ -242,7 +260,8 @@ export type ArtifactLine =
   | AreaLine
   | EvidenceLine
   | QuestionLine
-  | InventoryRow;
+  | InventoryRow
+  | AcceptedCommitLine;
 
 /** How a line is written: what the lines of the conventions and the registered lines have in common. */
 export interface LineSyntax {
@@ -327,7 +346,8 @@ export type ProblemCode =
   | 'configuration-key-secret'
   | 'configuration-value-wrong-kind'
   | 'configuration-value-unknown'
-  | 'configuration-person-without-account';
+  | 'configuration-person-without-account'
+  | 'accepted-commit-unreadable';
 
 export interface ParsedArtifact {
   ids: ArtifactId[];
