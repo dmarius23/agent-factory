@@ -5,6 +5,7 @@ export type ArtifactKind =
   | 'ticket'
   | 'question'
   | 'requirements-list'
+  | 'inventory'
   | 'commit-message'
   | 'branch-name'
   | 'pull-request-title';
@@ -178,8 +179,29 @@ export interface SourceLine {
   place: Place;
 }
 
-/** A line the parser reads on an artifact: a key, a colon and its targets. */
-export type ArtifactLine = TracesToLine | DependsOnLine | RegisteredLine | SourceLine;
+/** One row of the inventory table: a legacy entry point, as the table writes it. */
+export interface InventoryRow {
+  kind: 'inventory-row';
+  /** The name of the entry point as the code has it, without the spaces at its ends. */
+  entryPoint: string;
+  /** The Kind column as written: route, screen, batch job, report, command or other. */
+  entryKind: string;
+  /** The short name of the Feature it is assigned to. Empty when it is assigned to none. */
+  feature: string;
+  /** The reason why the new system will not have it. Empty when it is not retired. */
+  retired: string;
+  /** The Where in the code column as written. */
+  where: string;
+  place: Place;
+}
+
+/** A line the parser reads on an artifact: a key, a colon and its targets; or a row of the inventory table. */
+export type ArtifactLine =
+  | TracesToLine
+  | DependsOnLine
+  | RegisteredLine
+  | SourceLine
+  | InventoryRow;
 
 /** How a line is written: what the lines of the conventions and the registered lines have in common. */
 export interface LineSyntax {

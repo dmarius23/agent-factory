@@ -45,3 +45,36 @@ export function inventedRequirementsList(
     link: `${site}/wiki/spaces/SHOPDOCS/pages/1002`,
   };
 }
+
+/** A row of the inventory of an invented project. */
+export interface InventedEntryPoint {
+  /** The name as it is written in the table, spaces and all. */
+  name: string;
+  /** Without it, route. */
+  kind?: string;
+  /** The short name of the Feature it is assigned to. Without it, it is assigned to none. */
+  feature?: string;
+  /** The reason it is retired. Without it, it is not. */
+  retired?: string;
+  /** Without it, a file named after the entry point. */
+  where?: string;
+}
+
+/** The inventory of an invented project: a table with one row for each entry point. */
+export function inventedInventory(site: string, entryPoints: readonly InventedEntryPoint[]) {
+  const rows = entryPoints.map(
+    ({ name, kind, feature, retired, where }) =>
+      `| ${name} | ${kind ?? 'route'} | ${feature ?? ''} | ${retired ?? ''} | ${where ?? 'src/Legacy.cs'} |`,
+  );
+  return {
+    text: [
+      '# Legacy system',
+      '',
+      '| Entry point | Kind | Feature | Retired | Where in the code |',
+      '| --- | --- | --- | --- | --- |',
+      ...rows,
+      '',
+    ].join('\n'),
+    link: `${site}/wiki/spaces/SHOPDOCS/pages/1003`,
+  };
+}

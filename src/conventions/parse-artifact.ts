@@ -2,6 +2,7 @@ import { ARTIFACT_KINDS } from './artifact-kinds.js';
 import { readCitedTicketIds } from './cited-ticket-ids.js';
 import { DEPENDS_ON } from './depends-on.js';
 import { FEATURE_KEY, readFeatureRecord } from './feature-record.js';
+import { readInventory } from './inventory.js';
 import { readLinkingLines } from './linking-lines.js';
 import type { LineForm } from './linking-lines.js';
 import { blankOutCode } from './markdown-code.js';
@@ -29,6 +30,7 @@ const READERS: Record<ArtifactKind, readonly Reader[]> = {
   ticket: [readTicket, readUserStoryReferences],
   question: [readQuestion, readUserStoryReferences],
   'requirements-list': [readRequirements, readUserStoryReferences],
+  inventory: [readInventory],
   'commit-message': [readCitedTicketIds],
   'branch-name': [readCitedTicketIds],
   'pull-request-title': [readCitedTicketIds],

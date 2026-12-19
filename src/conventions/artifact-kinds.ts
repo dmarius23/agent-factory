@@ -17,6 +17,7 @@ export const ARTIFACT_KINDS: Record<ArtifactKind, ArtifactKindFacts> = {
   ticket: { markdown: true, where: 'on a Ticket' },
   question: { markdown: true, where: 'on a Question' },
   'requirements-list': { markdown: true, where: 'in the requirements list' },
+  inventory: { markdown: false, where: 'in the inventory' },
   'commit-message': { markdown: false, where: 'in a commit message' },
   'branch-name': { markdown: false, where: 'in a branch name' },
   'pull-request-title': { markdown: false, where: 'in a pull request title' },
