@@ -7,10 +7,13 @@
 
 The page of a Spec carries the short name of its Feature as plain text, in a `Feature:` line or in a Feature row of its header table, so that the page can be renamed.
 
+The Source row of a Spec starts with `Written` or `Extracted`. A Spec that was extracted from legacy code and documents then names each repository with its commit and the paths that were read, and each document, separated by semicolons.
+
 Part of a Spec:
 
 ```spec
 Feature: payments
+Source: Extracted from legacy-billing@4f2a9c1 (src/Invoices); Operations manual v3
 
 ## User stories
 

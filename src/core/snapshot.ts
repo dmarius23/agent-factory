@@ -1,4 +1,4 @@
-import type { Problem, TicketStatus } from '../conventions/index.js';
+import type { Problem, SourceRepository, TicketStatus } from '../conventions/index.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
 import type { FailureReason, SourceName } from './facts.js';
@@ -58,6 +58,15 @@ export interface Question {
   link: string;
 }
 
+/** What the `Source:` line of a Spec says. */
+export interface SpecSource {
+  origin: 'written' | 'extracted';
+  /** Each repository an extracted Spec was read from, with its commit and the paths that were read. */
+  repositories: SourceRepository[];
+  /** Each document an extracted Spec was read from. */
+  documents: string[];
+}
+
 /** One Feature in the project snapshot. */
 export interface Feature extends FeatureDependencies {
   /** The short name of the Feature, such as `payments`. */
@@ -95,6 +104,12 @@ export interface Feature extends FeatureDependencies {
    */
   breakdownApproval?: BreakdownApproval;
   /**
+   * Whether the Spec was extracted from legacy code and documents or written, and what it was
+   * extracted from, as its `Source:` line says. Left out while the Feature has no Spec and while
+   * its `Source:` line is missing or unreadable.
+   */
+  specSource?: SpecSource;
+  /**
    * What other features of the extension found about the Feature, in the order they were given.
    * Left out while there are none.
    */
@@ -130,7 +145,15 @@ export type ProjectProblem =
   | SameIdProblem
   | TraceProblem
   | DependencyProblem
-  | UnknownFeatureProblem;
+  | UnknownFeatureProblem
+  | SpecSourceProblem;
+
+/**
+ * The Spec of a Feature has no `Source:` line, so nobody can tell whether it was extracted or
+ * written. The problems of a `Source:` line that is there are the parser's. Its artifact is the
+ * short name of the Feature.
+ */
+export type SpecSourceProblem = RuleProblem<'spec-without-source-line'>;
 
 /** A Ticket or a Question whose ID names a Feature that the project does not have. Its artifact is that ID. */
 export type UnknownFeatureProblem = RuleProblem<

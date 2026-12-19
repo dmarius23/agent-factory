@@ -11,6 +11,7 @@ import type {
   Finding,
   ProjectProblem,
   ProjectSnapshot,
+  SpecSource,
   Ticket,
   UnknownFeatureProblem,
 } from './snapshot.js';
@@ -115,6 +116,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
       [...ticketsOf.values()].flat().map(({ entry }) => [entry.id, entry.status]),
     ),
     userStoriesOf: links.userStoriesOf,
+    specSourceOf: links.specSourceOf,
     problems,
   };
   const workedOut = records.map((record) => workOutFeature(record, context));
@@ -163,6 +165,7 @@ interface FeatureContext {
   /** Every Ticket of the project by Ticket ID. */
   statusById: ReadonlyMap<string, Ticket['status']>;
   userStoriesOf: (feature: string) => SnapshotUserStory[];
+  specSourceOf: (feature: string) => SpecSource | undefined;
   /** Where the problems of the approvals are added. */
   problems: ProjectProblem[];
 }
@@ -243,6 +246,7 @@ function workOutFeature(
       openQuestions: openQuestions.length,
       ...ticketsDoneOf(ticketStatuses),
       userStories: context.userStoriesOf(name),
+      ...optionalSpecSource(context.specSourceOf(name)),
       // Without the Spec store, nobody can say whether the approved version is the current one.
       ...(sourceReadings.wasRead('spec-store') ? approvals : approvalsWithoutSpec),
       link: facts.link,
@@ -367,4 +371,8 @@ interface ReadQuestion {
   open: boolean;
   assignee?: PersonFacts | undefined;
   link: string;
+}
+
+function optionalSpecSource(specSource: SpecSource | undefined): { specSource?: SpecSource } {
+  return specSource === undefined ? {} : { specSource };
 }

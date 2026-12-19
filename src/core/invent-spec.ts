@@ -1,5 +1,8 @@
 import type { RequirementsListFacts } from './facts.js';
 
+/** What the `Source:` line of an invented Spec says unless the project says otherwise. */
+const DEFAULT_SOURCE = 'Written. Invented for the tests.';
+
 /** A User story of the Spec of an invented Feature. Its number is the next free one of the Spec. */
 export interface InventedUserStory {
   /** What the User story says. Without it, a sentence about the Feature. */
@@ -14,18 +17,21 @@ export interface InventedUserStory {
 
 /**
  * The text of the Spec of an invented Feature, written by the conventions. Without User stories of
- * its own it has one, S1, which traces to nothing.
+ * its own it has one, S1, which traces to nothing. Its `Source:` line says what `source` says,
+ * or that the Spec was written; with `null` the Spec has no `Source:` line.
  */
 export function inventedSpecText(
   title: string,
   userStories: readonly InventedUserStory[] | undefined,
+  source: string | null = DEFAULT_SOURCE,
 ): string {
   const wish = `As a customer, I want ${title.toLowerCase()}, so that the shop works for me.`;
   const written = (userStories ?? [{}]).map((userStory, index) => {
     const line = `- S${index + 1}: ${userStory.text ?? wish}`;
     return userStory.tracesTo === undefined ? line : `${line}\n  Traces to: ${userStory.tracesTo}`;
   });
-  return `# ${title}\n\n## User stories\n\n${written.join('\n')}\n`;
+  const sourceLine = source === null ? '' : `Source: ${source}\n\n`;
+  return `# ${title}\n\n${sourceLine}## User stories\n\n${written.join('\n')}\n`;
 }
 
 /** The requirements list of an invented project: one page of the Spec store that declares the given Requirements. */

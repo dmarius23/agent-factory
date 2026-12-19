@@ -7,6 +7,7 @@ import type { LineForm } from './linking-lines.js';
 import { blankOutCode } from './markdown-code.js';
 import { validatedLineForm } from './registered-lines.js';
 import { readRequirements } from './requirements-list.js';
+import { SOURCE, readSourceRows } from './source-line.js';
 import { byPlace } from './text-positions.js';
 import { readQuestion, readTicket } from './ticket-and-question.js';
 import { TRACES_TO } from './traces-to.js';
@@ -24,7 +25,7 @@ type Reader = (text: ArtifactText) => ArtifactFindings;
 /** What reads the IDs of each kind of artifact. Its lines are read apart, for every kind. */
 const READERS: Record<ArtifactKind, readonly Reader[]> = {
   'feature-record': [readFeatureRecord, readUserStoryReferences],
-  spec: [readUserStories, readUserStoryReferences],
+  spec: [readUserStories, readUserStoryReferences, readSourceRows],
   ticket: [readTicket, readUserStoryReferences],
   question: [readQuestion, readUserStoryReferences],
   'requirements-list': [readRequirements, readUserStoryReferences],
@@ -34,7 +35,7 @@ const READERS: Record<ArtifactKind, readonly Reader[]> = {
 };
 
 /** The lines of the conventions themselves. */
-const OWN_LINE_FORMS: readonly LineForm[] = [TRACES_TO, DEPENDS_ON];
+const OWN_LINE_FORMS: readonly LineForm[] = [TRACES_TO, DEPENDS_ON, SOURCE];
 
 /**
  * Turns the text of an artifact into the IDs and lines it carries and the problems found in it,

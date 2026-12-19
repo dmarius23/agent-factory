@@ -157,8 +157,29 @@ export interface RegisteredLine {
   place: Place;
 }
 
+/** A repository that an extracted Spec was read from. */
+export interface SourceRepository {
+  /** The name of the repository, such as `legacy-billing`. */
+  name: string;
+  /** The commit that was read, as written. */
+  commit: string;
+  /** The paths that were read. Empty when the line names none. */
+  paths: string[];
+}
+
+/** The `Source:` line of a Spec, or the Source row of its header table: whether it was written or extracted, and from what. */
+export interface SourceLine {
+  kind: 'source';
+  origin: 'written' | 'extracted';
+  /** Each repository an extracted Spec was read from. Empty for a written Spec. */
+  repositories: SourceRepository[];
+  /** Each document an extracted Spec was read from, as written. Empty for a written Spec. */
+  documents: string[];
+  place: Place;
+}
+
 /** A line the parser reads on an artifact: a key, a colon and its targets. */
-export type ArtifactLine = TracesToLine | DependsOnLine | RegisteredLine;
+export type ArtifactLine = TracesToLine | DependsOnLine | RegisteredLine | SourceLine;
 
 /** How a line is written: what the lines of the conventions and the registered lines have in common. */
 export interface LineSyntax {
@@ -227,6 +248,8 @@ export type ProblemCode =
   | 'depends-on-target-invalid'
   | 'depends-on-stage-unknown'
   | 'depends-on-self'
+  | 'source-line-unreadable'
+  | 'source-extracted-without-origin'
   | 'ticket-id-lower-case-t'
   | 'ticket-id-capital-in-feature'
   | 'ticket-id-number-zero'
