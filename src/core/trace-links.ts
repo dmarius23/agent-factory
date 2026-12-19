@@ -1,8 +1,16 @@
 import type { ArtifactKind, ArtifactLine, ParsedArtifact } from '../conventions/index.js';
 import type { CommitFacts, SpecStoreFacts, TicketFacts } from './facts.js';
+import { extractionProblems } from './extraction-checks.js';
+import type { KnownQuestion } from './extraction-checks.js';
 import { sameIdProblems } from './same-id.js';
 import type { IdentifiedArtifact, SameIdProblem } from './same-id.js';
-import type { Feature, RuleProblem, SpecSource, SpecSourceProblem } from './snapshot.js';
+import type {
+  ExtractionProblem,
+  Feature,
+  RuleProblem,
+  SpecSource,
+  SpecSourceProblem,
+} from './snapshot.js';
 
 /** One commit in the project snapshot: on the default branch, or not merged into it yet. */
 export interface Commit {
@@ -97,6 +105,8 @@ interface TraceInput {
   /** The Features and the Questions of the Tracker, which carry an ID of their own as the Tickets do. */
   featuresAndQuestions: readonly IdentifiedArtifact[];
   tickets: readonly ReadTicket[];
+  /** The Questions of the Tracker, as far as the checks on the User stories need them. */
+  questions: readonly KnownQuestion[];
   specStore: SpecStoreFacts;
   commits: readonly CitedCommit[];
   parse: ReadArtifact;
@@ -116,7 +126,7 @@ interface TraceLinks {
    * The links that are missing or broken: first the IDs that more than one artifact carries, then
    * the links of the Tickets, of the User stories and of the commits.
    */
-  problems: (TraceProblem | SameIdProblem | SpecSourceProblem)[];
+  problems: (TraceProblem | SameIdProblem | SpecSourceProblem | ExtractionProblem)[];
 }
 
 /**
@@ -125,7 +135,7 @@ interface TraceLinks {
  * Requirements and legacy entry points. A link is held only when both of its ends exist.
  */
 export function traceLinks(input: TraceInput): TraceLinks {
-  const specStore = readSpecStore(input.specStore, input.parse);
+  const specStore = readSpecStore(input.specStore, input.questions, input.parse);
   const ofCommits = linkCommits(input.commits, input.tickets);
   const ofTickets = linkTickets(input.tickets, specStore.userStories, ofCommits.byTicket);
   const tickets = input.tickets.map(
@@ -269,7 +279,12 @@ export function userStoriesWithoutTicket(features: readonly Feature[]): TracePro
 }
 
 /** What the Spec store holds: the Requirements, and the User stories of each Spec with what they trace to. */
-function readSpecStore(specStore: SpecStoreFacts, parse: ReadArtifact) {
+function readSpecStore(
+  specStore: SpecStoreFacts,
+  knownQuestions: readonly KnownQuestion[],
+  parse: ReadArtifact,
+) {
+  const questions = new Map(knownQuestions.map((question) => [question.id, question]));
   const identified: IdentifiedArtifact[] = [];
   const requirements = new Map<string, Requirement>();
   const list = specStore.requirements;
@@ -282,7 +297,7 @@ function readSpecStore(specStore: SpecStoreFacts, parse: ReadArtifact) {
     }
   }
 
-  const problems: (TraceProblem | SpecSourceProblem)[] = [];
+  const problems: (TraceProblem | SpecSourceProblem | ExtractionProblem)[] = [];
   const sourceByFeature = new Map<string, SpecSource>();
   const legacyEntryPoints = new Map<string, SnapshotLegacyEntryPoint>();
   const userStories = new Map<string, SnapshotUserStory>();
@@ -351,6 +366,16 @@ function readSpecStore(specStore: SpecStoreFacts, parse: ReadArtifact) {
         link: spec.link,
       });
     }
+    problems.push(
+      ...extractionProblems({
+        feature: spec.feature,
+        link: spec.link,
+        parsed,
+        extracted: source?.origin === 'extracted',
+        userStories: new Set(ofSpec.keys()),
+        questions,
+      }),
+    );
     userStoriesByFeature.set(spec.feature, [...ofSpec.values()]);
     for (const userStory of ofSpec.values()) userStories.set(userStory.id, userStory);
   }

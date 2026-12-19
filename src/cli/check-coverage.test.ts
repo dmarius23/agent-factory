@@ -20,7 +20,11 @@ function check(project: InventedProject, ...args: string[]) {
 function migration(): ProjectBuilder {
   return inventProject()
     .feature('payments', { spec: 'approved', userStories: [{ tracesTo: 'legacy:GET /invoices' }] })
-    .feature('billing', { spec: 'approved', source: EXTRACTED })
+    .feature('billing', {
+      spec: 'approved',
+      source: EXTRACTED,
+      userStories: [{ evidence: 'src/Invoices' }],
+    })
     .inventory(
       { name: 'GET /invoices', feature: 'payments', where: 'src/InvoicesController.cs' },
       { name: 'POST /invoices', feature: 'payments', where: 'src/InvoicesController.cs' },

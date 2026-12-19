@@ -100,7 +100,13 @@ describe('agent-factory check on Specs with a problem in their Source line', () 
     { source: 'Imported from the old wiki', code: 'a Source line that starts with neither word' },
     { source: 'Extracted', code: 'an extracted Source line that names nothing' },
   ])('lists a warning for $code, and exits with 0', ({ source }) => {
-    const project = inventProject().feature('billing', { spec: 'written', source }).build();
+    const project = inventProject()
+      .feature('billing', {
+        spec: 'written',
+        source,
+        userStories: [{ evidence: 'src/Invoices/Numbering.cs' }],
+      })
+      .build();
 
     const { exitCode, printed } = check(['--sample'], { sample: project });
 
@@ -111,6 +117,33 @@ describe('agent-factory check on Specs with a problem in their Source line', () 
         /^warning: .*Source.* \(https:\/\/example\.atlassian\.net\/wiki\/spaces\/SHOPDOCS\/pages\/2001\)$/,
       ),
       '0 errors, 1 warning.',
+    ]);
+  });
+});
+
+describe('agent-factory check on an extracted Spec whose User stories name Questions', () => {
+  it('lists the warning and the error of the User stories, errors first, and exits with 1', () => {
+    const project = inventProject()
+      .feature('billing', {
+        spec: 'written',
+        source: 'Extracted from legacy-billing@4f2a9c1 (src/Invoices)',
+        userStories: [{}, { evidence: 'src/Jobs', open: 'billing.Q7' }],
+        questions: [{ open: false }],
+      })
+      .build();
+
+    const { exitCode, printed } = check(['--sample'], { sample: project });
+
+    expect(exitCode).toBe(1);
+    expect(printed).toEqual([
+      'Sample project: invented data that ships with agent-factory.',
+      expect.stringMatching(
+        /^error: billing\/S2: .*billing\.Q7.* \(https:\/\/example\.atlassian\.net\/wiki\/spaces\/SHOPDOCS\/pages\/2001\)$/,
+      ),
+      expect.stringMatching(
+        /^warning: billing\/S1: .*Evidence.* \(https:\/\/example\.atlassian\.net\/wiki\/spaces\/SHOPDOCS\/pages\/2001\)$/,
+      ),
+      '1 error, 1 warning.',
     ]);
   });
 });

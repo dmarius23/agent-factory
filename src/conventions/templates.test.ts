@@ -254,7 +254,10 @@ function readFrom(text: string, kind: ArtifactKind): { ids: number; targets: num
   const { ids, lines, problems } = parseArtifact(text, kind);
   const targets = lines.reduce(
     (sum, line) =>
-      sum + (line.kind === 'source' || line.kind === 'inventory-row' ? 0 : line.targets.length),
+      sum +
+      (line.kind === 'source' || line.kind === 'inventory-row' || line.kind === 'evidence'
+        ? 0
+        : line.targets.length),
     0,
   );
   return problems.length === 0 ? { ids: ids.length, targets } : undefined;
