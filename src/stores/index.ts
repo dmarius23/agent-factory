@@ -1,5 +1,11 @@
 export { atlassianCredentials } from './atlassian-credentials.js';
 export type { AtlassianCredentials } from './atlassian-credentials.js';
+export { createStoreCache } from './cache.js';
+export type { CacheEntry, CacheFile, StoreCache } from './cache.js';
+export { cacheSources, createCachedStores } from './cached-stores.js';
+export type { CachedStores, CachedStoresOptions, Loaded, Refreshed } from './cached-stores.js';
+export { defaultProbes } from './probes.js';
+export type { Probe, ProbeOptions } from './probes.js';
 export { createCodeSource, registerCodeSource } from './code-store.js';
 export type { CodeStoreOptions } from './code-store.js';
 export { createConfluenceSource, registerConfluenceSource } from './confluence-store.js';

@@ -9,7 +9,11 @@ export type StoreName = 'tracker' | 'spec-store' | 'code';
  * say what to do, such as a credential that is missing. The reason never holds a password or a token.
  */
 export type StoreReading =
-  | { facts: Partial<Omit<Sources, 'unreadable'>> }
+  | {
+      facts: Partial<Omit<Sources, 'unreadable'>>;
+      /** When the facts were last known to be current, as ISO 8601 in UTC. Set by a source that keeps a cache. */
+      lastRead?: string;
+    }
   | { unavailable: string };
 
 /** Reads one kind of store, as the Project configuration describes it. The feature `stores` provides them. */

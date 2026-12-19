@@ -134,7 +134,9 @@ export function registerCodeSource(registry: SourceRegistry, options: CodeStoreO
   registry.registerAsync('code', 'github', createCodeSource(options));
 }
 
-function tokenFromEnvironment(environment: Record<string, string | undefined>): string | undefined {
+export function tokenFromEnvironment(
+  environment: Record<string, string | undefined>,
+): string | undefined {
   return [environment.GH_TOKEN, environment.GITHUB_TOKEN]
     .map((value) => value?.trim())
     .find((value) => value !== undefined && value !== '');

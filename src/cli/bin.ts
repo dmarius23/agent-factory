@@ -2,11 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  cacheSources,
+  createStoreCache,
+  defaultProbes,
   registerCodeSource,
   registerConfluenceSource,
   registerJiraSource,
 } from '../stores/index.js';
-import { gitIn, githubLoginToken } from './local-machine.js';
+import { cacheFileIn, gitIn, githubLoginToken } from './local-machine.js';
 import { runAsync } from './run-async.js';
 import { createSourceRegistry } from './source-registry.js';
 
@@ -27,6 +30,19 @@ registerCodeSource(sources, {
   environment: process.env,
   git: gitIn(process.cwd()),
   loginToken: githubLoginToken,
+});
+// What was read is kept in `.agent-factory/`, and a run asks each system only whether it changed.
+const { version } = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+) as { version: string };
+cacheSources(sources, {
+  cache: createStoreCache(cacheFileIn(process.cwd()), version),
+  probes: defaultProbes({
+    fetch,
+    environment: process.env,
+    git: gitIn(process.cwd()),
+    loginToken: githubLoginToken,
+  }),
 });
 
 process.exitCode = await runAsync(
