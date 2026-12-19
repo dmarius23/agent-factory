@@ -39,7 +39,12 @@ Code only, documents only or both are accepted; at least one is needed. Ask for 
 
 ### 3. Read
 
-Read the inputs in full. Note the commit of each repository you read, with `git rev-parse --short HEAD` in it, and the version or date of each document.
+Size the inputs before you read any of them in full: count the files, the pages or sections of each document, and the entry points of the inventory that belong to them. **Stop for size** (the section after the second run) when one of two cases holds:
+
+- you cannot read all the code and all the documents you were given, in full, within this one session;
+- what you were given clearly covers separate functions: the inventory assigns its entry points to more than one Feature, or the parts of the code and the documents share no data, role or flow with each other.
+
+Otherwise read the inputs in full. Note the commit of each repository you read, with `git rev-parse --short HEAD` in it, and the version or date of each document.
 
 Search by what runs: the registration of routes, the scheduler and its job list, the menu definitions, the report catalogue and the command table, then every file they point to. Take in the behaviour that no screen shows: scheduled jobs, messages that are sent, exchanges with other systems and what is logged.
 
@@ -192,3 +197,31 @@ Write the Spec back to its place. An edit to an approved Spec sends the Feature 
 - **Unchanged**: the number of User stories left as they were.
 - **Still open**: each waiting User story with its Question, and each answered one that you left open with the reason.
 - **Where**: the place of the Spec, and that it waits for a person to approve it.
+
+## Stop for size
+
+A half-read Feature gives a half Spec that looks complete, and a mixed Feature gives a Spec nobody can approve as one. So a Feature that is too big for one run is split by the people who decide the Features, on the map, and you write nothing until they have. Stop for size happens in step 3, before anything is written, and whenever you notice either case later.
+
+1. **Write nothing.** No Spec, no Question of step 5, no change of any status, no Feature record for a part of the split.
+2. **Work out a proposed split.** For each part: a proposed short name that no Feature uses yet, one line of what it does, and the inputs that belong to it (paths, entry points, documents). Every input you were given is in exactly one part, and a part fits one session.
+3. **Raise one Question on the map.** The map is the Epic labelled `wayfinder:map` that `docs/agents/issue-tracker.md` names. Use the ID `<short name>.Q<n>` with the short name the person gave and the number the conventions define, and create it under the map in the way `docs/agents/issue-tracker.md` describes. After the first line it holds what was found (which of the two cases, with the counts that show it), the proposed split, and the possible answers, the last one open. When the project has no map, put the same Question in the report and say that no map was found.
+4. **Report.** Say that no Spec was written and why, give the Question ID and where it lives, and list the proposed split. The person decides the Features on the map and runs the skill again for each one.
+
+```question
+billing.Q1
+
+The inputs given for billing cover two separate functions: invoices (GET /invoices, POST /invoices/{id}/pay, InvoiceListScreen, NightlyBilling job, ArchiveInvoicesCommand) and customers (GET /customers/{id}/balance, CustomerEditScreen, AgedDebtorsReport). No Spec was written.
+
+Proposed split:
+
+- billing: the invoice routes, the invoice list screen, the nightly job and the archive command (src/Web/InvoicesController.cs, src/Web/InvoiceListScreen.cs, src/Jobs/NightlyBilling.cs, src/Cli/ArchiveInvoicesCommand.cs).
+- customers: the balance route, the edit screen and the aged debtors report (src/Web/CustomersController.cs, src/Web/CustomerEditScreen.cs, src/Reports/AgedDebtorsReport.cs).
+
+How should the legacy system be split?
+
+1. As proposed.
+2. Into other Features.
+3. Keep one Feature, with fewer inputs.
+```
+
+Done when nothing is written, the Question exists on the map or stands in the report, and the report says that no Spec was written.
