@@ -11,3 +11,7 @@ The five default triage roles are used as-is (needs-triage, needs-info, ready-fo
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Agent factory
+
+IDs and linking lines: read before writing or citing a Spec, a Ticket, a Question, a commit, a branch or a pull request. See `docs/agents/agent-factory.md`.
