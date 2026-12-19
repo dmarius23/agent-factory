@@ -163,9 +163,41 @@ describe('the skill /extract-spec where it would have to choose or guess', () =>
     expect(example).toContain('Open: payments.Q3');
     expect(parseArtifact(example, 'spec').problems).toEqual([]);
   });
+});
 
-  it.each(['propose a split', 'too big'])('leaves the later Tickets to them: no %s', (phrase) => {
-    expect(skill).not.toContain(phrase);
+describe('the skill /extract-spec when a Feature is too big', () => {
+  const stop = skill.slice(skill.indexOf('## Stop for size'));
+
+  it.each([
+    ['when it cannot read everything in one session', 'within this one session'],
+    ['when the inputs cover separate functions', 'clearly covers separate functions'],
+    ['before anything is written', '**Write nothing.**'],
+    ['with a proposed split', 'Work out a proposed split'],
+    ['as a Question on the map', 'Raise one Question on the map'],
+    ['on the Epic that is the map', '`wayfinder:map`'],
+    ['saying that no Spec was written', 'no Spec was written'],
+    [
+      'leaving the decision to the people who decide the Features',
+      'The person decides the Features',
+    ],
+  ])('stops %s', (_behaviour, wording) => {
+    expect(skill).toContain(wording);
+  });
+
+  it('starts the stop in step 3, before the inputs are read in full', () => {
+    const step3 = skill.slice(skill.indexOf('### 3. Read'), skill.indexOf('### 4.'));
+
+    expect(step3).toContain('**Stop for size**');
+    expect(step3.indexOf('Stop for size')).toBeLessThan(
+      step3.indexOf('Otherwise read the inputs in full'),
+    );
+  });
+
+  it('shows an example Question with a proposed split that the parser reads without a problem', () => {
+    const question = /```question\n([\s\S]*?)```/.exec(stop)?.[1] ?? '';
+
+    expect(question).toContain('Proposed split:');
+    expect(parseArtifact(question, 'question').problems).toEqual([]);
   });
 });
 
