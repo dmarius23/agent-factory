@@ -1,4 +1,5 @@
 import { FEATURE_STATUS_NAMES } from '../../../core/feature-status.js';
+import { FeatureLink } from '../FeatureLink.js';
 import type { ViewProps } from '../address.js';
 import { SUMMARY_LABELS, featuresBehind, isSummaryKey } from '../summary.js';
 
@@ -15,9 +16,7 @@ export function BoardView({ answer, query, addressOf }: ViewProps) {
         <ul aria-label="Features" className="features">
           {features.map((feature) => (
             <li key={feature.name}>
-              <a className="feature-name" href={addressOf('feature', { name: feature.name })}>
-                {feature.name}
-              </a>
+              <FeatureLink name={feature.name} addressOf={addressOf} />
               <span className="feature-status">{FEATURE_STATUS_NAMES[feature.status]}</span>
             </li>
           ))}

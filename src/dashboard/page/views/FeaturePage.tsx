@@ -1,30 +1,45 @@
-import { FEATURE_STATUS_NAMES } from '../../../core/feature-status.js';
 import type { ViewProps } from '../address.js';
+import { WithFeatureList } from '../FeatureList.js';
+import { FeatureHead } from './feature/FeatureHead.js';
+import { QuestionsSection } from './feature/QuestionsSection.js';
+import { SpecSection } from './feature/SpecSection.js';
+import { TicketsSection } from './feature/TicketsSection.js';
+import { UserStoriesSection } from './feature/UserStoriesSection.js';
 
-/** The page of one Feature. This is its frame: later Tickets of the dashboard fill it. */
+/**
+ * The page of one Feature, made of sections. A later Ticket adds a section here (reading the Spec,
+ * approving, coverage, drift, extracted Spec) and keeps the others as they are. Each section takes
+ * the `Feature` of the snapshot and draws one `<section>` of its own.
+ */
 export function FeaturePage({ answer, params, addressOf }: ViewProps) {
   const { snapshot } = answer;
   const feature = [...snapshot.features, ...snapshot.droppedFeatures].find(
     ({ name }) => name === params.name,
   );
-  if (feature === undefined) {
-    return (
-      <section aria-label="Feature">
-        <p role="alert">
-          The project has no Feature named {params.name}.{' '}
-          <a href={addressOf('board')}>Open the Features.</a>
-        </p>
-      </section>
-    );
-  }
   return (
-    <section aria-label={`Feature ${feature.name}`}>
-      <h2>{feature.name}</h2>
-      <p>{feature.title}</p>
-      <p>
-        Feature status:{' '}
-        <span className="feature-status">{FEATURE_STATUS_NAMES[feature.status]}</span>
-      </p>
-    </section>
+    <WithFeatureList answer={answer} addressOf={addressOf} current={params.name}>
+      {feature === undefined ? (
+        <section aria-label="Feature">
+          <p role="alert">
+            The project has no Feature named {params.name}.{' '}
+            <a href={addressOf('board')}>Open the Features.</a>
+          </p>
+        </section>
+      ) : (
+        <section aria-label={`Feature ${feature.name}`}>
+          <h2>{feature.name}</h2>
+          <p>{feature.title}</p>
+          <FeatureHead feature={feature} addressOf={addressOf} />
+          <h3>Spec</h3>
+          <SpecSection feature={feature} />
+          <h3>User stories</h3>
+          <UserStoriesSection feature={feature} />
+          <h3>Questions</h3>
+          <QuestionsSection feature={feature} />
+          <h3>Tickets</h3>
+          <TicketsSection feature={feature} />
+        </section>
+      )}
+    </WithFeatureList>
   );
 }

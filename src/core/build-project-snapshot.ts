@@ -493,8 +493,8 @@ function pullRequestsByTicket(code: CodeFacts): Map<string, { title: string; lin
   return found;
 }
 
-function optionalPullRequest(
-  pullRequest: { title: string; link: string } | undefined,
-): { pullRequest?: { title: string; link: string } } {
+function optionalPullRequest(pullRequest: { title: string; link: string } | undefined): {
+  pullRequest?: { title: string; link: string };
+} {
   return pullRequest === undefined ? {} : { pullRequest };
 }

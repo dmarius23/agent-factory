@@ -160,3 +160,42 @@ export function fakeApi(answers: SnapshotAnswer[] = [shopAnswer()]) {
   };
   return { api, calls };
 }
+
+const mara = { name: 'Mara Dan', account: '712020:ffee' };
+
+/**
+ * The Feature page of the invented shop: `payments` has an approved Spec that was edited since, a
+ * User story without a Ticket, an open and an answered Question, and Tickets with a blocker, a
+ * pull request and a commit. `shipping` waits for `payments`.
+ */
+export function featurePageAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  const project = inventProject()
+    .feature('payments', {
+      title: 'Invoices and payments',
+      spec: 'approved-then-edited',
+      breakdown: 'approved',
+      userStories: [
+        { text: 'As a customer, I want to pay an invoice by card, so that I save a transfer.' },
+        { text: 'As a clerk, I want to refund a payment, so that mistakes are undone.' },
+      ],
+      tickets: [
+        {
+          title: 'Pay by card',
+          status: 'In review',
+          work: ['open-pull-request', 'unmerged-commit'],
+        },
+        { title: 'Show receipts', status: 'Ready for agent', blockedBy: ['payments.T1'] },
+      ],
+      questions: [
+        { open: true, assignee: mara },
+        { open: false, answer: 'Cards and bank transfer.', assignee: mara },
+      ],
+    })
+    .feature('shipping', { title: 'Shipping', dependsOn: ['payments@shipped'] })
+    .feature('customers', { title: 'Customer accounts', spec: 'approved' })
+    .build();
+  return shopAnswer('1.2.3', {
+    mark: 'mark-feature-page',
+    snapshot: buildProjectSnapshot({ ...project, now: NOW }),
+  });
+}
