@@ -31,7 +31,7 @@ export async function approvalsFromLocalMarkdown(
   if (tracker?.kind !== 'local-markdown') return { approvals: { features: [] } };
   if (code?.gitHost !== 'github') return { unavailable: NO_CODE, failure: 'not-found' };
   const token = await githubToken(options);
-  if (token === undefined) return noCredentials('GitHub', NO_CREDENTIAL);
+  if (token === undefined) return noCredentials(NO_CREDENTIAL);
 
   const folder = folderOf(tracker.folder);
   const pageSize = options.pageSize ?? 100;

@@ -2,6 +2,8 @@ import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/sour
 import type { BranchFacts, CommitFacts, PersonFacts, PullRequestFacts } from '../core/index.js';
 import { noCredentials, refusal } from './failures.js';
 import type { Unavailable } from './failures.js';
+import { API, allOf, githubGetter, githubToken } from './github-http.js';
+import { NO_CREDENTIAL } from './spec-pull-requests.js';
 import type { HttpFetch } from './recording.js';
 
 /** What the code store needs from the machine it runs on. Tests give it a small repository and a replay of a recording. */
@@ -30,7 +32,6 @@ class Refused extends Error {
 }
 
 const ONE_MINUTE = 60_000;
-const API = 'https://api.github.com';
 const FIELD = '\u001f';
 const RECORD = '\u001e';
 /** Anything that looks like a Ticket ID, valid or not: `core` judges what the text cites. */
@@ -70,12 +71,9 @@ export function createCodeSource(options: CodeStoreOptions): AsyncStoreSource {
       };
     }
     const { repository, defaultBranch } = code;
-    const token = (await options.loginToken()) ?? tokenFromEnvironment(options.environment);
+    const token = await githubToken(options);
     if (token === undefined) {
-      return noCredentials(
-        'GitHub',
-        'No GitHub credential: you are not signed in with the GitHub command-line tool and GH_TOKEN is not set. Run "gh auth login", or set GH_TOKEN (or GITHUB_TOKEN) to a personal access token that can read the repository, outside the repository of the project.',
-      );
+      return noCredentials(NO_CREDENTIAL);
     }
 
     try {
@@ -142,14 +140,6 @@ export function registerCodeSource(registry: SourceRegistry, options: CodeStoreO
   registry.registerAsync('code', 'github', createCodeSource(options));
 }
 
-export function tokenFromEnvironment(
-  environment: Record<string, string | undefined>,
-): string | undefined {
-  return [environment.GH_TOKEN, environment.GITHUB_TOKEN]
-    .map((value) => value?.trim())
-    .find((value) => value !== undefined && value !== '');
-}
-
 /** The commits that cite something that looks like a Ticket, newest first, as hash and message. */
 async function commitsOf(
   git: CodeStoreOptions['git'],
@@ -172,37 +162,20 @@ async function pullRequestsOf(
   token: string,
   repository: string,
 ): Promise<PullRequestFacts[]> {
-  const get = async <Answer>(path: string): Promise<Answer> => {
-    const answer = await options.fetch(`${API}${path}`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-    });
-    if (answer.status !== 200)
-      throw new Refused(refusal('GitHub', answer.status, { kind: 'repository', key: repository }));
-    return (await answer.json()) as Answer;
-  };
-
+  const get = githubGetter(
+    options.fetch,
+    token,
+    `${API}/repos/${repository}`,
+    (status) => new Refused(refusal('GitHub', status, { kind: 'repository', key: repository })),
+  );
   const pageSize = options.pageSize ?? 100;
-  const pulls: Pull[] = [];
-  for (let page = 1; ; page += 1) {
-    const found = await get<Pull[]>(
-      `/repos/${repository}/pulls?state=open&per_page=${pageSize}&page=${page}`,
-    );
-    pulls.push(...found);
-    if (found.length < pageSize) break;
-  }
+  const pulls = await allOf<Pull>(get, '/pulls?state=open', pageSize);
 
   const facts: PullRequestFacts[] = [];
   for (const pull of pulls) {
     const title = pull.title ?? '';
     if (!LOOKS_LIKE_A_TICKET_ID.test(title)) continue;
-    const reviews = await get<Review[]>(
-      `/repos/${repository}/pulls/${pull.number}/reviews?per_page=100`,
-    );
+    const reviews = await get<Review[]>(`/pulls/${pull.number}/reviews?per_page=100`);
     const logins = [
       ...(pull.requested_reviewers ?? []).map((person) => person.login),
       ...reviews.filter(({ state }) => state !== 'PENDING').map(({ user }) => user?.login),

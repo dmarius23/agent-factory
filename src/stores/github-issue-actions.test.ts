@@ -128,7 +128,7 @@ describe('approveOnGitHubIssue', () => {
     expect(result).toEqual({ ok: false, reason: expect.stringContaining(says) });
   });
 
-  it('says that the token was rejected when GitHub answers 401', async () => {
+  it('says that the token was rejected, and that nothing was changed, when GitHub answers 401', async () => {
     const { fetch } = fakeGitHub([answer(401, { message: 'Bad credentials' })]);
 
     const result = await approveOnGitHubIssue(options(fetch), 'acme/shop', {
@@ -138,7 +138,9 @@ describe('approveOnGitHubIssue', () => {
 
     expect(result).toEqual({
       ok: false,
-      reason: expect.stringContaining('GitHub rejected the token, so nothing was changed.'),
+      reason: expect.stringMatching(
+        /^GitHub rejected the token\. .*"gh auth login".* Nothing was changed\.$/,
+      ),
     });
   });
 

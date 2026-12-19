@@ -1,4 +1,4 @@
-import { allOf } from './spec-pull-requests.js';
+import { allOf } from './github-http.js';
 import type { Pull } from './spec-pull-requests.js';
 import type { IssuesGet } from './github-issues-store.js';
 

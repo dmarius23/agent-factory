@@ -7,10 +7,10 @@ import type {
   PersonFacts,
   SpecApprovalFacts,
 } from '../core/index.js';
-import { atlassianRequest } from './atlassian-credentials.js';
 import type { AtlassianCredentials } from './atlassian-credentials.js';
 import { refusal, unreachable } from './failures.js';
 import type { Unavailable } from './failures.js';
+import { searchAllOfJira } from './jira-search.js';
 import type { HttpFetch } from './recording.js';
 import { linesOfRichText } from './rich-text.js';
 
@@ -54,20 +54,12 @@ interface Epic {
   changelog?: { histories?: History[] };
 }
 
-interface SearchPage {
-  issues?: Epic[];
-  nextPageToken?: string;
-  isLast?: boolean;
-}
-
 /** A move of an Epic into a status: who made it and when. */
 interface Move {
   by: PersonFacts;
   at: string;
   time: number;
 }
-
-const SEARCH_PATH = '/rest/api/3/search/jql';
 
 /**
  * The approvals of the Features of a Jira project, read from the history of their Epics: who
@@ -78,33 +70,27 @@ const SEARCH_PATH = '/rest/api/3/search/jql';
 export async function approvalsFromJira(
   input: JiraApprovalsInput,
 ): Promise<{ approvals: ApprovalFacts } | Unavailable> {
-  const epics: Epic[] = [];
+  let epics: Epic[];
   try {
-    let nextPageToken: string | undefined;
-    do {
-      const { url, headers } = atlassianRequest(input.credentials, input.site, SEARCH_PATH);
-      const answer = await input.fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          jql: `project = "${input.project}" AND issuetype = Epic ORDER BY key ASC`,
-          fields: ['description', 'status'],
-          expand: 'changelog',
-          maxResults: input.pageSize,
-          ...(nextPageToken === undefined ? {} : { nextPageToken }),
-        }),
+    const found = await searchAllOfJira<Epic>({
+      fetch: input.fetch,
+      credentials: input.credentials,
+      site: input.site,
+      body: {
+        jql: `project = "${input.project}" AND issuetype = Epic ORDER BY key ASC`,
+        fields: ['description', 'status'],
+        expand: 'changelog',
+      },
+      pageSize: input.pageSize,
+    });
+    if ('status' in found) {
+      return refusal('Jira', found.status, {
+        kind: 'project',
+        key: input.project,
+        site: input.site,
       });
-      if (answer.status !== 200) {
-        return refusal('Jira', answer.status, {
-          kind: 'project',
-          key: input.project,
-          site: input.site,
-        });
-      }
-      const page = (await answer.json()) as SearchPage;
-      epics.push(...(page.issues ?? []));
-      nextPageToken = page.isLast === false ? page.nextPageToken : undefined;
-    } while (nextPageToken !== undefined);
+    }
+    epics = found.issues;
   } catch {
     return unreachable('Jira', input.site, 'tracker');
   }

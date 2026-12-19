@@ -1,5 +1,16 @@
 import type { SpecStore } from '../conventions/index.js';
+import { refusal } from './failures.js';
+import {
+  API,
+  allOf,
+  githubGetter,
+  githubHeaders,
+  githubToken,
+  whyNotWritten,
+} from './github-http.js';
 import type { HttpFetch } from './recording.js';
+
+export { API, allOf, githubToken };
 
 /** What the stores that talk to GitHub about Specs need of the machine they run on. */
 export interface GitHubOptions {
@@ -19,18 +30,7 @@ export class Refused extends Error {}
 export const NO_CREDENTIAL =
   'No GitHub credential: you are not signed in with the GitHub command-line tool and GH_TOKEN is not set. Run "gh auth login", or set GH_TOKEN (or GITHUB_TOKEN) to a personal access token that can read the repository, outside the repository of the project.';
 
-export const API = 'https://api.github.com';
 const FEATURE_FILE = /^([a-z][a-z0-9-]{0,39})(?:\.md|\/spec\.md)$/;
-
-/** The token of the login of the person, else the one of the environment, else nothing. */
-export async function githubToken(options: GitHubOptions): Promise<string | undefined> {
-  return (
-    (await options.loginToken()) ??
-    [options.environment.GH_TOKEN, options.environment.GITHUB_TOKEN]
-      .map((value) => value?.trim())
-      .find((value) => value !== undefined && value !== '')
-  );
-}
 
 /** Asks GitHub for something that is read. Throws `Refused` with what to do when GitHub says no. */
 export function githubGet(
@@ -38,22 +38,12 @@ export function githubGet(
   token: string,
   repository: string,
 ): <Answer>(path: string) => Promise<Answer> {
-  return async <Answer>(path: string): Promise<Answer> => {
-    const answer = await options.fetch(`${API}/repos/${repository}${path}`, {
-      method: 'GET',
-      headers: headers(token),
-    });
-    if (answer.status !== 200) throw new Refused(whyRefused(answer.status, repository));
-    return (await answer.json()) as Answer;
-  };
-}
-
-export function headers(token: string): Record<string, string> {
-  return {
-    Authorization: `Bearer ${token}`,
-    Accept: 'application/vnd.github+json',
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
+  return githubGetter(
+    options.fetch,
+    token,
+    `${API}/repos/${repository}`,
+    (status) => new Refused(whyRefused(status, repository)),
+  );
 }
 
 /** The Feature a path is the Spec of: `<folder>/<feature>.md` or `<folder>/<feature>/spec.md`. */
@@ -76,21 +66,6 @@ export interface Review {
   user?: { login?: string };
   state?: string;
   submitted_at?: string;
-}
-
-/** Every item of a list that GitHub gives a page at a time. */
-export async function allOf<Item>(
-  get: <Answer>(path: string) => Promise<Answer>,
-  path: string,
-  pageSize: number,
-): Promise<Item[]> {
-  const items: Item[] = [];
-  const joint = path.includes('?') ? '&' : '?';
-  for (let page = 1; ; page += 1) {
-    const found = await get<Item[]>(`${path}${joint}per_page=${pageSize}&page=${page}`);
-    items.push(...found);
-    if (found.length < pageSize) return items;
-  }
 }
 
 /** The pull requests of a state that change the Spec of a Feature, newest first, with those Features. */
@@ -119,18 +94,7 @@ export async function pullsChangingSpecs(
 }
 
 export function whyRefused(status: number, repository: string): string {
-  switch (status) {
-    case 401:
-      return 'GitHub rejected the token. If you use the GitHub command-line tool, run "gh auth login" again; otherwise the personal access token in GH_TOKEN is wrong or has expired, so create a new one.';
-    case 403:
-      return `GitHub does not let this account read the pull requests of ${repository}. Ask for read access to the repository, or, for a personal access token, allow it to read pull requests (and authorise it for the organisation if it has single sign-on).`;
-    case 404:
-      return `GitHub has no repository ${repository}, or this account cannot see it. Correct "repository" under "code" in docs/agents/issue-tracker.md, or ask for read access.`;
-    case 429:
-      return 'GitHub limits the requests of this account at the moment. Wait a minute and run the tool again.';
-    default:
-      return `GitHub answered ${status}. Run the tool again, and report it if it happens again.`;
-  }
+  return refusal('GitHub', status, { kind: 'repository', key: repository }).unavailable;
 }
 
 /** What the dashboard asks of the store: approve the Spec of a Feature, or ask for changes with a comment. */
@@ -190,11 +154,19 @@ export async function reviewSpecPullRequest(
       `${API}/repos/${repository}/pulls/${target.number}/reviews`,
       {
         method: 'POST',
-        headers: { ...headers(token), 'Content-Type': 'application/json' },
+        headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       },
     );
-    if (answer.status !== 200) return { ok: false, reason: await whyNotReviewed(answer) };
+    if (answer.status !== 200)
+      return {
+        ok: false,
+        reason: await whyNotWritten(answer, repository, {
+          outcome: 'No review was sent and nothing was changed.',
+          ability: 'review in this repository',
+          needs: 'pull requests',
+        }),
+      };
     const sent = (await answer.json()) as { html_url?: string };
     return { ok: true, link: sent.html_url ?? target.html_url ?? '' };
   } catch (error) {
@@ -205,25 +177,4 @@ export async function reviewSpecPullRequest(
         'GitHub could not be reached, so no review was sent. Check the network and send it again.',
     };
   }
-}
-
-async function whyNotReviewed(answer: {
-  status: number;
-  json: () => Promise<unknown>;
-}): Promise<string> {
-  if (answer.status === 401) {
-    return 'GitHub rejected the token, so no review was sent. Run "gh auth login" again, or create a new personal access token in GH_TOKEN.';
-  }
-  let message = '';
-  try {
-    message = String(((await answer.json()) as { message?: string }).message ?? '');
-  } catch {
-    // The answer has no reason to give.
-  }
-  const reason = message === '' ? `GitHub answered ${answer.status}` : `GitHub said: ${message}`;
-  const advice =
-    answer.status === 403 || answer.status === 404
-      ? ' Your account may not be allowed to review in this repository: a personal access token needs write access to pull requests.'
-      : '';
-  return `${reason}. No review was sent and nothing was changed.${advice}`;
 }

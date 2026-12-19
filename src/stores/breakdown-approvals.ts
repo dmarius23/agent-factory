@@ -34,7 +34,7 @@ export async function breakdownApprovalsOf(
     case 'jira': {
       if (tracker.epicStatuses === undefined) return undefined;
       const credentials = atlassianCredentials(options.environment);
-      if (!credentials.ok) return noCredentials('Jira', credentials.reason);
+      if (!credentials.ok) return noCredentials(credentials.reason);
       read = await approvalsFromJira({
         fetch: options.fetch,
         credentials,
@@ -49,7 +49,7 @@ export async function breakdownApprovalsOf(
     }
     case 'github-issues': {
       const token = await githubToken(options);
-      if (token === undefined) return noCredentials('GitHub', NO_CREDENTIAL);
+      if (token === undefined) return noCredentials(NO_CREDENTIAL);
       read = await approvalsFromGitHubLabels({
         get: issuesGet(options, token, tracker.repository),
         repository: tracker.repository,

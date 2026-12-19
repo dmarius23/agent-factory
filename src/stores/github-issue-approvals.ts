@@ -5,7 +5,7 @@ import type {
   PersonFacts,
   SpecApprovalFacts,
 } from '../core/index.js';
-import { allOf } from './spec-pull-requests.js';
+import { allOf } from './github-http.js';
 import { featureIssues, featureNameOf, linkOf, whyNotRead } from './github-issues-store.js';
 import type { IssuesGet } from './github-issues-store.js';
 import { versionAt } from './jira-approvals.js';

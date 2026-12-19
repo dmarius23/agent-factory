@@ -125,7 +125,8 @@ describe('approveInJira', () => {
     const { fetch } = fakeJira([answer(403, {})]);
     expect(await approveInJira({ ...base, fetch, approve: 'spec' })).toEqual({
       ok: false,
-      reason: 'Jira refused (403) and gave no reason. Ask the Jira administrator who may approve.',
+      reason:
+        'Jira does not let this account change the issue "AF-22". Ask the Jira administrator who may approve.',
     });
   });
 
