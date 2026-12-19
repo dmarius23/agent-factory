@@ -1,5 +1,7 @@
 import { buildProjectSnapshot } from '../core/index.js';
 import type { ConfigurationProblem } from '../conventions/index.js';
+import { coverageReport, coverageReportLines } from './coverage-report.js';
+import type { CoverageReport } from './coverage-report.js';
 import type { MissingSource, ProjectRead } from './read-project.js';
 
 /** A problem as `check` lists it, wherever it was found. */
@@ -22,6 +24,7 @@ export function checkProject(
 ): number {
   const { projectRead, sample, json, now } = options;
   let problems: ListedProblem[];
+  let coverage: CoverageReport | undefined;
   if (!projectRead.ok) {
     const ofConfiguration = projectRead.configurationProblems ?? [];
     const { missingSources } = projectRead;
@@ -40,18 +43,26 @@ export function checkProject(
       now,
     });
     problems = [...projectRead.configurationProblems.map(withFileAsArtifact), ...snapshot.problems];
+    coverage = coverageReport(snapshot);
   }
   const listed = errorsFirst(problems);
   const errors = listed.filter(({ severity }) => severity === 'error').length;
   const warnings = listed.length - errors;
   if (json) {
-    output.print(JSON.stringify({ errors, warnings, problems: listed }, null, 2));
+    output.print(
+      JSON.stringify(
+        { errors, warnings, problems: listed, ...(coverage === undefined ? {} : { coverage }) },
+        null,
+        2,
+      ),
+    );
   } else {
     if (sample) output.print('Sample project: invented data that ships with agent-factory.');
     if (listed.length === 0) output.print('No problems.');
     listed.forEach((problem) => output.print(line(problem)));
     if (listed.length > 0)
       output.print(`${count(errors, 'error')}, ${count(warnings, 'warning')}.`);
+    if (coverage !== undefined) coverageReportLines(coverage).forEach(output.print);
   }
   return errors > 0 ? 1 : 0;
 }

@@ -2,7 +2,7 @@ import { buildProjectSnapshot, FEATURE_STATUS_NAMES, sampleProject } from '../co
 import type { Feature, InventedProject, ProjectSnapshot } from '../core/index.js';
 import { checkProject } from './check-project.js';
 import { actsNextLines } from './acts-next-lines.js';
-import { coverageLines } from './coverage-lines.js';
+import { coverageLines, projectCoverageLines } from './coverage-lines.js';
 import { approvalLines } from './approval-lines.js';
 import { widest } from './column-width.js';
 import { freshnessLines } from './freshness-lines.js';
@@ -121,9 +121,12 @@ export function run(
 function projectLines(snapshot: ProjectSnapshot): string[] {
   const { features, droppedFeatures } = snapshot;
   const width = widest([...features, ...droppedFeatures].map(({ name }) => name));
-  if (droppedFeatures.length === 0) return statusLines(features, width);
+  const coverage = projectCoverageLines(snapshot);
+  const apart = coverage.length === 0 ? [] : ['', ...coverage];
+  if (droppedFeatures.length === 0) return [...statusLines(features, width), ...apart];
   return [
     ...statusLines(features, width),
+    ...apart,
     '',
     'Dropped, left out of every count:',
     ...statusLines(droppedFeatures, width),
