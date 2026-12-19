@@ -3,3 +3,10 @@ tracker:
   kind: jira
   site: example.atlassian.net
   project: SHOP
+  # The names Jira gives the Epic statuses that carry the approvals: the Spec was submitted,
+  # the Spec was approved, the breakdown was approved, and the Feature was dropped.
+  epic-statuses:
+    spec-awaiting-approval: Spec awaiting approval
+    spec-approved: Breakdown awaiting approval
+    breakdown-approved: Ready
+    dropped: Dropped

@@ -13,7 +13,17 @@ const recording = JSON.parse(
 ) as Recording;
 
 const configuration: ProjectConfiguration = {
-  tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'AF' },
+  tracker: {
+    kind: 'jira',
+    site: 'example.atlassian.net',
+    project: 'AF',
+    epicStatuses: {
+      specAwaitingApproval: 'Spec awaiting approval',
+      specApproved: 'Breakdown awaiting approval',
+      breakdownApproved: 'Ready',
+      dropped: 'Dropped',
+    },
+  },
 };
 const environment = { ATLASSIAN_EMAIL: 'ana@example.com', ATLASSIAN_API_TOKEN: 'tok-1' };
 
@@ -34,7 +44,6 @@ async function readRecorded(
     fetch,
     environment: options.environment ?? environment,
     pageSize: 5,
-    droppedEpicStatus: 'Dropped',
   });
   return { reading: await source(configuration), requests };
 }
@@ -103,7 +112,9 @@ describe('the Jira store reads Features', () => {
     const replay = replayFetch(recording);
     const source = createJiraSource({ fetch: replay, environment, pageSize: 5 });
 
-    const reading = await source(configuration);
+    const reading = await source({
+      tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'AF' },
+    });
 
     expect(
       'facts' in reading && reading.facts.tracker?.features.map(({ dropped }) => dropped),

@@ -12,11 +12,6 @@ export interface JiraStoreOptions {
   environment: Record<string, string | undefined>;
   /** How many issues one page of the search holds. Without it, 100. */
   pageSize?: number;
-  /**
-   * The name of the Epic status that the Project configuration gives to a dropped Feature. An Epic
-   * in it is returned as a dropped Feature. Without it, no Feature is dropped.
-   */
-  droppedEpicStatus?: string;
 }
 
 const FIELDS = [
@@ -97,7 +92,7 @@ export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
           }),
         });
         if (answer.status !== 200) {
-          return { unavailable: whyRefused(answer.status, tracker.site, tracker.project) };
+          return { unavailable: whyJiraRefused(answer.status, tracker.site, tracker.project) };
         }
         const page = (await answer.json()) as SearchPage;
         issues.push(...(page.issues ?? []));
@@ -108,7 +103,9 @@ export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
         unavailable: `Jira could not be reached at ${tracker.site}. Check the network and the "site" under "tracker" in docs/agents/issue-tracker.md.`,
       };
     }
-    return { facts: { tracker: trackerFacts(issues, tracker.site, options.droppedEpicStatus) } };
+    return {
+      facts: { tracker: trackerFacts(issues, tracker.site, tracker.epicStatuses?.dropped) },
+    };
   };
 }
 
@@ -117,7 +114,8 @@ export function registerJiraSource(registry: SourceRegistry, options: JiraStoreO
   registry.registerAsync('tracker', 'jira', createJiraSource(options));
 }
 
-function whyRefused(status: number, site: string, project: string): string {
+/** Why Jira refused to read a project, in words that say what to do. */
+export function whyJiraRefused(status: number, site: string, project: string): string {
   switch (status) {
     case 401:
       return 'Jira rejected the Atlassian email and API token. Check ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN: the token may have expired (API tokens last one year at most), so create a new one.';
