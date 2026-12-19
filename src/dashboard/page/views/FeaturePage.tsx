@@ -1,5 +1,6 @@
 import type { ViewProps } from '../address.js';
 import { WithFeatureList } from '../FeatureList.js';
+import { DriftSection } from './feature/DriftSection.js';
 import { FeatureHead } from './feature/FeatureHead.js';
 import { QuestionsSection } from './feature/QuestionsSection.js';
 import { SpecSection } from './feature/SpecSection.js';
@@ -38,6 +39,7 @@ export function FeaturePage({ answer, params, addressOf }: ViewProps) {
           <QuestionsSection feature={feature} />
           <h3>Tickets</h3>
           <TicketsSection feature={feature} />
+          <DriftSection feature={feature} driftSetUp={answer.driftSetUp} />
         </section>
       )}
     </WithFeatureList>
