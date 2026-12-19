@@ -1,20 +1,37 @@
+---
+# The Tracker: where Features, Tickets and Questions are recorded.
+tracker:
+  kind: jira
+  site: she-cluj.atlassian.net
+  project: AF
+# The Spec store: where Specs and the list of Requirements are kept.
+# parent-page and requirements-page hold the ID of a Confluence page.
+# Leave requirements-page out when there is no such list.
+spec-store:
+  kind: confluence
+  site: she-cluj.atlassian.net
+  space: AgentFacto
+  parent-page: 692322305
+  requirements-page: 692355073
+# The code: the repository as owner and name, and the branch that finished work is merged into.
+code:
+  git-host: github
+  repository: dmarius23/agent-factory
+  default-branch: main
+---
+
 # Issue tracker: Jira (project AF) with specs in Confluence (space AgentFacto)
 
 Tickets, questions and wayfinder maps for this repo live in Jira project **AF** on `she-cluj.atlassian.net` (board 209). Specs and requirements live in Confluence space **AgentFacto**. Use the Atlassian MCP tools to read and write them.
 
 ## Conventions
 
-- **Feature** = a Jira Epic. Its description starts with `Feature: <slug>` (e.g. `Feature: payments`).
-- **Spec** = one Confluence page per feature, under the space's **Features** page, created from **Template - Feature spec**. It has no ID of its own; refer to it through its feature. User stories are numbered `S1…Sn`, referenced as `payments/S3`, and numbers are never reused.
-- **Ticket** = a Jira Story under the feature's Epic. The first line of the description is the ticket ID `payments.T<n>`, numbered within the feature and never reused. The Jira key (AF-31) is only where it lives.
-- **Question** = a Jira Task labelled `question` under the Epic (until a Question issue type exists). First line `payments.Q<n>`. Open until it has a resolution comment.
-- **Requirement** = `REQ-<n>` on the Confluence **Requirements** page, project-wide, never reused.
-- **Trace links** are plain-text lines, written once on the downstream artifact:
-  - `Traces to: payments/S3, payments/S4` (ticket → story), `Traces to: REQ-12` (story → requirement), `Traces to: legacy:GET /invoices` (extracted story → legacy entry point)
-  - `Depends on: payments@spec-approved` on a feature; stages are `spec-approved`, `breakdown-approved`, `shipped`
+The IDs, the linking lines and where each artifact lives in Jira and Confluence are in `agent-factory.md`. What holds for this project besides:
+
+- A Spec page is created from **Template - Feature spec**, under the space's **Features** page.
+- A Question stays open until it has a resolution comment.
 - **Blocking** between tickets uses Jira's native **Blocks** link.
-- **Commits and branches** cite the ticket ID (`payments.T3`), not the Jira key.
-- Triage state is the Jira status (see `triage-labels.md` for the role strings).
+- Triage state is the Jira status. `triage-labels.md` gives the status for each role.
 
 ## When a skill says "publish to the issue tracker"
 
