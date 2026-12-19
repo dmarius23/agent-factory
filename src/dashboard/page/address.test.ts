@@ -41,6 +41,6 @@ describe('the address of a view', () => {
   });
 
   it('is refused for a route that the table does not have', () => {
-    expect(() => addressOf('map', {}, {}, ROUTES)).toThrow('No route named map.');
+    expect(() => addressOf('nowhere', {}, {}, ROUTES)).toThrow('No route named nowhere.');
   });
 });

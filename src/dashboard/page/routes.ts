@@ -1,5 +1,6 @@
 import type { Route } from './address.js';
 import { BoardView } from './views/BoardView.js';
+import { DependencyMapView } from './views/DependencyMapView.js';
 import { FeaturePage } from './views/FeaturePage.js';
 
 /**
@@ -9,6 +10,7 @@ import { FeaturePage } from './views/FeaturePage.js';
  */
 export const ROUTES: readonly Route[] = [
   { id: 'board', label: 'Features', pattern: '/board', inNavigation: true, view: BoardView },
+  { id: 'map', label: 'Map', pattern: '/map', inNavigation: true, view: DependencyMapView },
   {
     id: 'feature',
     label: 'Feature',
