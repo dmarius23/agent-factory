@@ -1,6 +1,7 @@
 import { buildProjectSnapshot, inventProject, sampleProject } from '../../core/index.js';
 import type { ProjectSnapshot } from '../../core/index.js';
 import type { ConfigurationProblem, ProjectConfiguration } from '../../conventions/index.js';
+import type { ApprovalAnswer } from '../operations/approval.js';
 import type { SpecAnswer } from '../operations/spec.js';
 import type { SessionAnswer } from '../operations/session.js';
 import type { SnapshotAnswer, SourceStatus } from '../operations/snapshot.js';
@@ -336,6 +337,10 @@ export function sessionAnswer(more: Partial<SessionAnswer> = {}): SessionAnswer 
 export function fakeApi(
   answers: SnapshotAnswer[] = [shopAnswer()],
   specs: Record<string, SpecAnswer> = {},
+  /** What the store says to an approval, by the Feature. Without it, the store records it. */
+  approvals: (call: string) => ApprovalAnswer | undefined = () => undefined,
+  /** Who the person is signed in as. */
+  session: SessionAnswer = sessionAnswer(),
 ) {
   const calls: string[] = [];
   let next = 0;
@@ -362,7 +367,35 @@ export function fakeApi(
     },
     session: () => {
       calls.push('session');
-      return Promise.resolve(sessionAnswer());
+      return Promise.resolve(session);
+    },
+    approve: (feature, subject) => {
+      const call = `approve ${subject} ${feature}`;
+      calls.push(call);
+      return Promise.resolve(
+        approvals(call) ?? {
+          ok: true,
+          feature,
+          subject,
+          verdict: 'approve',
+          recordedIn: 'Jira at example.atlassian.net, on the Epic SHOP-1',
+          as: 'ana@example.com',
+        },
+      );
+    },
+    requestChanges: (feature, comment) => {
+      const call = `request-changes ${feature} ${comment}`;
+      calls.push(call);
+      return Promise.resolve(
+        approvals(call) ?? {
+          ok: true,
+          feature,
+          subject: 'spec',
+          verdict: 'request-changes',
+          recordedIn: 'Jira at example.atlassian.net, on the Epic SHOP-1',
+          as: 'ana@example.com',
+        },
+      );
     },
     spec: (name) => {
       calls.push(`spec ${name}`);
@@ -578,5 +611,55 @@ export function driftNotSetUpAnswer(): Extract<SnapshotAnswer, { ok: true }> {
     mark: 'mark-drift-off',
     driftSetUp: false,
     snapshot: buildProjectSnapshot({ ...project, now: NOW }),
+  });
+}
+
+/**
+ * An invented shop for approving: `payments` has a Spec awaiting approval that was edited since its
+ * approval (version 1 approved, version 2 current), `customers` a Spec awaiting its first approval,
+ * `basket` a breakdown awaiting approval with a User story that no Ticket covers, `shipping` a Spec
+ * that is only written. Jira is the Tracker; Ana Pop (`ana@example.com`) approves Specs and breakdowns.
+ */
+export function approvalAnswer(
+  configuration: Partial<ProjectConfiguration> = {},
+): Extract<SnapshotAnswer, { ok: true }> {
+  const project = inventProject()
+    .feature('payments', { title: 'Invoices and payments', spec: 'approved-then-edited' })
+    .feature('customers', { title: 'Customer accounts', spec: 'submitted' })
+    .feature('basket', {
+      title: 'Basket',
+      spec: 'approved',
+      userStories: [
+        { text: 'As a customer, I want to add an item, so that I can buy it.' },
+        { text: 'As a customer, I want to remove an item, so that I can change my mind.' },
+      ],
+      tickets: [{ title: 'Add an item', status: 'Ready for agent', tracesTo: 'basket/S1' }],
+    })
+    .feature('shipping', { title: 'Shipping', spec: 'written' })
+    .build();
+  return shopAnswer('1.2.3', {
+    mark: 'mark-approval',
+    snapshot: buildProjectSnapshot({ ...project, now: NOW }),
+    configuration: {
+      tracker: {
+        kind: 'jira',
+        site: 'example.atlassian.net',
+        project: 'SHOP',
+        epicStatuses: {
+          specAwaitingApproval: 'Spec awaiting approval',
+          specApproved: 'Breakdown awaiting approval',
+          breakdownApproved: 'Ready',
+          dropped: 'Dropped',
+        },
+      },
+      code: { gitHost: 'github', repository: 'acme/shop', defaultBranch: 'main' },
+      specApprovers: [
+        { name: 'Ana Pop', trackerAccount: 'ana@example.com', gitHostAccount: 'ana-pop' },
+      ],
+      breakdownApprovers: [
+        { name: 'Ana Pop', trackerAccount: 'ana@example.com', gitHostAccount: 'ana-pop' },
+      ],
+      ...configuration,
+    },
   });
 }

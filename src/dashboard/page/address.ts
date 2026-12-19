@@ -18,6 +18,8 @@ export interface ViewProps {
   query: Readonly<Record<string, string>>;
   /** The operations of the local program, for a view that asks for more than the snapshot holds. */
   api: PageApi;
+  /** Reads the sources again at once, as the button Refresh now does: a view that wrote something calls it. */
+  refreshNow?: () => void;
 }
 
 /**

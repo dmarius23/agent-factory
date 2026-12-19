@@ -7,6 +7,7 @@ import type { RunEnvironment } from '../cli/run.js';
 import { projectReader } from './operations/project-reader.js';
 import { createReading } from './operations/reading.js';
 import type { SignIn } from './operations/sign-ins.js';
+import type { StoreAccess } from './operations/approval.js';
 import { createApp } from './server/app.js';
 
 export const DEFAULT_PORT = 4777;
@@ -60,6 +61,8 @@ export interface DashboardEnvironment {
   open: (address: string) => void;
   /** Who the person is signed in as in each system, for the Session operation. Without it, nobody is listed. */
   signIns?: () => Promise<SignIn[]>;
+  /** What Approve and Request changes need to write through `stores` with the person's sign-ins. Without it they record nothing. */
+  access?: StoreAccess;
 }
 
 export interface RunningDashboard {
@@ -97,6 +100,7 @@ export async function startDashboard(
       version: machine.version,
       signIns: machine.signIns ?? (() => Promise.resolve([])),
       pageDirectory: machine.pageDirectory,
+      ...(machine.access === undefined ? {} : { access: machine.access }),
     });
     const listened = await listen((request) => app.fetch(request), port).catch(
       (error: NodeJS.ErrnoException) => {

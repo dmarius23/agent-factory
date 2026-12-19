@@ -91,6 +91,7 @@ if (process.argv[2] === 'dashboard') {
     pageDirectory: fileURLToPath(new URL('../dashboard/page/', import.meta.url)),
     print: (line) => console.log(line),
     open: openInBrowser,
+    access: { fetch: globalThis.fetch, environment, loginToken: githubLoginToken },
     signIns: signInReader({
       configuration: () => configurationOf({ readFile }),
       environment,

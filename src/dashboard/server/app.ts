@@ -3,6 +3,8 @@ import { extname, join, normalize, sep } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import type { Reading } from '../operations/reading.js';
+import { approveOperation, requestChangesOperation } from '../operations/approval.js';
+import type { StoreAccess } from '../operations/approval.js';
 import { specOperation } from '../operations/spec.js';
 import { sessionOperation } from '../operations/session.js';
 import type { SignIn } from '../operations/sign-ins.js';
@@ -21,6 +23,8 @@ export interface DashboardOptions {
   signIns: () => Promise<SignIn[]>;
   /** The folder of the built page, which ships in the package. */
   pageDirectory: string;
+  /** What the writes need of the machine. Without it, Approve and Request changes record nothing. */
+  access?: StoreAccess;
 }
 
 const TYPES: Record<string, string> = {
@@ -35,6 +39,9 @@ const TYPES: Record<string, string> = {
 /** The page may load nothing from outside the package, and may not be framed. */
 const POLICY =
   "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+const NO_ACCESS =
+  'This dashboard was started without access to the stores, so nothing can be recorded. Nothing was changed.';
 
 function sameSecret(given: string | undefined, secret: string): boolean {
   const expected = Buffer.from(`Bearer ${secret}`);
@@ -97,6 +104,50 @@ export function createApp(options: DashboardOptions): Hono {
       read: () => options.reading.projectRead(),
       name: c.req.param('name'),
     });
+    return c.json(answer, answer.ok ? 200 : answer.status);
+  });
+
+  // The only writes of the dashboard. They go through `stores` with the sign-ins of the person.
+  const refused = (
+    reason: string,
+    status: 400 | 503,
+  ): { ok: false; status: 400 | 503; reason: string } => ({ ok: false, status, reason });
+
+  app.post('/api/approve', async (c) => {
+    const body = (await c.req.json().catch(() => undefined)) as
+      | { feature?: unknown; subject?: unknown }
+      | undefined;
+    const { feature, subject } = body ?? {};
+    if (typeof feature !== 'string' || (subject !== 'spec' && subject !== 'breakdown')) {
+      return c.json(
+        refused('Send {"feature": "<name>", "subject": "spec"} or "breakdown".', 400),
+        400,
+      );
+    }
+    if (options.access === undefined) return c.json(refused(NO_ACCESS, 503), 503);
+    const answer = await approveOperation(
+      { reading: options.reading, access: options.access, signIns: options.signIns },
+      { feature, subject },
+    );
+    return c.json(answer, answer.ok ? 200 : answer.status);
+  });
+
+  app.post('/api/request-changes', async (c) => {
+    const body = (await c.req.json().catch(() => undefined)) as
+      | { feature?: unknown; comment?: unknown }
+      | undefined;
+    const { feature, comment } = body ?? {};
+    if (typeof feature !== 'string' || typeof comment !== 'string') {
+      return c.json(
+        refused('Send {"feature": "<name>", "comment": "<what to change>"}.', 400),
+        400,
+      );
+    }
+    if (options.access === undefined) return c.json(refused(NO_ACCESS, 503), 503);
+    const answer = await requestChangesOperation(
+      { reading: options.reading, access: options.access, signIns: options.signIns },
+      { feature, comment },
+    );
     return c.json(answer, answer.ok ? 200 : answer.status);
   });
 

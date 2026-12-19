@@ -1,3 +1,4 @@
+import type { ApprovalAnswer, ApprovalSubject } from '../operations/approval.js';
 import type { SpecAnswer } from '../operations/spec.js';
 import type { SessionAnswer } from '../operations/session.js';
 import type { SnapshotAnswer, UnchangedAnswer } from '../operations/snapshot.js';
@@ -12,6 +13,10 @@ export interface PageApi {
   session: () => Promise<SessionAnswer>;
   /** The Spec of a Feature operation: the Spec as a document, cleaned and ready to show. */
   spec: (name: string) => Promise<SpecAnswer>;
+  /** The Approve operation: records the approval of a Spec or of a breakdown through the store. */
+  approve: (feature: string, subject: ApprovalSubject) => Promise<ApprovalAnswer>;
+  /** The Request changes operation: records the request for changes to a Spec, with its comment. */
+  requestChanges: (feature: string, comment: string) => Promise<ApprovalAnswer>;
   /** Tells the local program whether the tab is shown, so that it refreshes only while it is. */
   visibility: (visible: boolean) => Promise<void>;
 }
@@ -25,7 +30,12 @@ export function pageApi(
   fetchFrom: typeof fetch = (...args) => fetch(...args),
 ): PageApi {
   const secret = new URLSearchParams(location.search).get('secret') ?? '';
-  const call = async (path: string, init: RequestInit = {}): Promise<Response> => {
+  const call = async (
+    path: string,
+    init: RequestInit = {},
+    /** A write: 400, 404 and 409 carry the reason and are answers. */
+    refusals = false,
+  ): Promise<Response> => {
     const response = await fetchFrom(path, {
       ...init,
       headers: { ...init.headers, Authorization: `Bearer ${secret}` },
@@ -34,10 +44,27 @@ export function pageApi(
       throw new Error('The secret is missing or wrong. Open the address that the command printed.');
     }
     // A 503 still carries the lines that say what is wrong.
-    if (!response.ok && response.status !== 503) {
+    if (
+      !response.ok &&
+      response.status !== 503 &&
+      !(refusals && [400, 404, 409].includes(response.status))
+    ) {
       throw new Error(`The local program answered ${response.status}.`);
     }
     return response;
+  };
+  /** A write: a refusal of the store comes back as an answer with its reason, never as an error. */
+  const write = async (path: string, body: unknown): Promise<ApprovalAnswer> => {
+    const response = await call(
+      path,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      true,
+    );
+    return (await response.json()) as ApprovalAnswer;
   };
   return {
     snapshot: async (since) =>
@@ -53,6 +80,8 @@ export function pageApi(
     session: async () => (await (await call('/api/session')).json()) as SessionAnswer,
     spec: async (name) =>
       (await (await call(`/api/spec/${encodeURIComponent(name)}`)).json()) as SpecAnswer,
+    approve: (feature, subject) => write('/api/approve', { feature, subject }),
+    requestChanges: (feature, comment) => write('/api/request-changes', { feature, comment }),
     visibility: async (visible) => {
       await call('/api/visibility', {
         method: 'POST',

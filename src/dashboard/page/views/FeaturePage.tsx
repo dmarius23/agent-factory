@@ -3,6 +3,7 @@ import { WithFeatureList } from '../FeatureList.js';
 import { DriftSection } from './feature/DriftSection.js';
 import { FeatureHead } from './feature/FeatureHead.js';
 import { QuestionsSection } from './feature/QuestionsSection.js';
+import { SpecApproval } from './feature/SpecApproval.js';
 import { SpecDocument } from './feature/SpecDocument.js';
 import { SpecSection } from './feature/SpecSection.js';
 import { TicketsSection } from './feature/TicketsSection.js';
@@ -13,7 +14,7 @@ import { UserStoriesSection } from './feature/UserStoriesSection.js';
  * approving, coverage, drift, extracted Spec) and keeps the others as they are. Each section takes
  * the `Feature` of the snapshot and draws one `<section>` of its own.
  */
-export function FeaturePage({ answer, params, addressOf, api }: ViewProps) {
+export function FeaturePage({ answer, params, addressOf, api, refreshNow }: ViewProps) {
   const { snapshot } = answer;
   const feature = [...snapshot.features, ...snapshot.droppedFeatures].find(
     ({ name }) => name === params.name,
@@ -34,6 +35,7 @@ export function FeaturePage({ answer, params, addressOf, api }: ViewProps) {
           <FeatureHead feature={feature} addressOf={addressOf} />
           <h3>Spec</h3>
           <SpecSection feature={feature} />
+          <SpecApproval feature={feature} answer={answer} api={api} refreshNow={refreshNow} />
           <SpecDocument name={feature.name} api={api} />
           <h3>User stories</h3>
           <UserStoriesSection feature={feature} />
