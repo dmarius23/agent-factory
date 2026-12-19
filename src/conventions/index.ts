@@ -36,6 +36,8 @@ export type {
   RegisteredLine,
   RegisteredTarget,
   RequirementId,
+  SourceLine,
+  SourceRepository,
   TicketId,
   TraceTarget,
   TracesToLine,

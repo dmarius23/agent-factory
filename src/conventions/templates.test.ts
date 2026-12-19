@@ -175,6 +175,9 @@ const NAMED_IN_CODE = new Set([
   'Feature:',
   'Depends on:',
   'Traces to:',
+  'Source:',
+  'Written',
+  'Extracted',
   // What the framework writes.
   'Status:',
   'Blocked by:',
@@ -217,7 +220,10 @@ function filledIn(form: string): string {
 /** How many IDs and targets of lines are read from a text. Nothing, when a problem is found in it. */
 function readFrom(text: string, kind: ArtifactKind): { ids: number; targets: number } | undefined {
   const { ids, lines, problems } = parseArtifact(text, kind);
-  const targets = lines.reduce((sum, line) => sum + line.targets.length, 0);
+  const targets = lines.reduce(
+    (sum, line) => sum + (line.kind === 'source' ? 0 : line.targets.length),
+    0,
+  );
   return problems.length === 0 ? { ids: ids.length, targets } : undefined;
 }
 
@@ -280,6 +286,20 @@ describe('the conventions document', () => {
         .map((id) => id.id);
 
       expect(removed).toEqual(['S4']);
+    },
+  );
+
+  it.each(['spec-store-confluence.md', 'spec-store-repository-files.md'])(
+    'says in %s that the Source row of a Spec starts with Written or Extracted, and shows an example that reads',
+    (part) => {
+      const prose = template(`agent-factory/${part}`).replace(/^```[\s\S]*?^```$/gm, '');
+      const sources = exampleArtifacts(part)
+        .flatMap((example) => example.lines)
+        .filter((line) => line.kind === 'source')
+        .map(({ origin }) => origin);
+
+      expect(prose).toContain('The Source row of a Spec starts with `Written` or `Extracted`');
+      expect(sources).toEqual(['extracted']);
     },
   );
 

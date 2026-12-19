@@ -78,6 +78,12 @@ export interface InventedFeature {
   dependsOn?: string[];
   /** Without it, the Feature has no Spec. */
   spec?: InventedSpec;
+  /**
+   * What the `Source:` line of the Spec says, as it is written after the key, such as
+   * `Extracted from legacy-billing@4f2a9c1 (src/Invoices)`. Without it, the Spec was written;
+   * `null` leaves the line out.
+   */
+  source?: string | null;
   /** The User stories of the Spec. Without them, the Spec has one User story, S1. */
   userStories?: InventedUserStory[];
   /** Who approved the Spec, each time it was approved. Without it, Ana Pop did. */
@@ -233,7 +239,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     const edited = spec === 'approved-then-edited' || spec === 'approved-again';
     sources.specStore.specs.push({
       feature: name,
-      text: inventedSpecText(title, feature.userStories),
+      text: inventedSpecText(title, feature.userStories, feature.source),
       version: edited ? '2' : '1',
       editedAt: edited ? '2026-12-05T09:00:00Z' : '2026-12-01T09:00:00Z',
       editedBy: ana(),
