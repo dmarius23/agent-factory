@@ -17,6 +17,8 @@ import {
   registerLocalMarkdownSource,
   registerRepositorySpecSource,
 } from '../stores/index.js';
+import { signInReader } from '../dashboard/operations/sign-ins.js';
+import { configurationOf } from './read-project.js';
 import { cacheFileIn, gitIn, githubLoginToken, isGitIgnoredIn } from './local-machine.js';
 import { runAsync } from './run-async.js';
 import { createSourceRegistry } from './source-registry.js';
@@ -89,6 +91,12 @@ if (process.argv[2] === 'dashboard') {
     pageDirectory: fileURLToPath(new URL('../dashboard/page/', import.meta.url)),
     print: (line) => console.log(line),
     open: openInBrowser,
+    signIns: signInReader({
+      configuration: () => configurationOf({ readFile }),
+      environment,
+      fetch: globalThis.fetch,
+      loginToken: githubLoginToken,
+    }),
   });
   // It runs until the person stops it.
   const stop = () => void dashboard.close().then(() => process.exit(0));

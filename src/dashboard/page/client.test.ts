@@ -1,26 +1,81 @@
 import { describe, expect, it } from 'vitest';
-import { snapshotClient } from './client.js';
+import { pageApi } from './client.js';
 
-describe('the Snapshot operation as the page calls it', () => {
-  it('sends the secret of the address with the request', async () => {
-    const seen: [string, RequestInit | undefined][] = [];
-    const client = snapshotClient({ search: '?secret=abc' }, (url, init) => {
-      seen.push([String(url), init]);
-      return Promise.resolve(Response.json({ ok: true, version: '1' }));
-    });
+/** Records each request the page makes and answers with `answer`. */
+function recorded(answer: () => Response = () => Response.json({ ok: true })) {
+  const seen: [string, RequestInit | undefined][] = [];
+  const api = pageApi({ search: '?secret=abc' }, (url, init) => {
+    seen.push([String(url), init]);
+    return Promise.resolve(answer());
+  });
+  return { api, seen };
+}
 
-    await client();
+const BEARER = { Authorization: 'Bearer abc' };
 
-    expect(seen).toEqual([['/api/snapshot', { headers: { Authorization: 'Bearer abc' } }]]);
+describe('the operations as the page calls them', () => {
+  it('asks for the snapshot with the secret of the address', async () => {
+    const { api, seen } = recorded();
+
+    await api.snapshot();
+
+    expect(seen).toEqual([['/api/snapshot', { headers: BEARER }]]);
+  });
+
+  it('sends the mark of the snapshot it has', async () => {
+    const { api, seen } = recorded();
+
+    await api.snapshot('m 1');
+
+    expect(seen).toEqual([['/api/snapshot?since=m%201', { headers: BEARER }]]);
+  });
+
+  it('asks the local program to refresh now with a POST', async () => {
+    const { api, seen } = recorded();
+
+    await api.refresh();
+
+    expect(seen).toEqual([['/api/refresh', { method: 'POST', headers: BEARER }]]);
+  });
+
+  it('asks for the session', async () => {
+    const { api, seen } = recorded();
+
+    await api.session();
+
+    expect(seen).toEqual([['/api/session', { headers: BEARER }]]);
+  });
+
+  it('tells whether the tab is shown', async () => {
+    const { api, seen } = recorded(() => new Response(null, { status: 204 }));
+
+    await api.visibility(false);
+
+    expect(seen).toEqual([
+      [
+        '/api/visibility',
+        {
+          method: 'POST',
+          headers: { ...BEARER, 'Content-Type': 'application/json' },
+          body: '{"visible":false}',
+        },
+      ],
+    ]);
   });
 
   it('says how to fix a refused secret', async () => {
-    const client = snapshotClient({ search: '' }, () =>
-      Promise.resolve(Response.json({}, { status: 401 })),
-    );
+    const api = pageApi({ search: '' }, () => Promise.resolve(Response.json({}, { status: 401 })));
 
-    await expect(client()).rejects.toThrow(
+    await expect(api.snapshot()).rejects.toThrow(
       'The secret is missing or wrong. Open the address that the command printed.',
     );
+  });
+
+  it('still reads the lines of an answer that says the project cannot be read', async () => {
+    const api = pageApi({ search: '' }, () =>
+      Promise.resolve(Response.json({ ok: false, lines: ['x'] }, { status: 503 })),
+    );
+
+    expect(await api.snapshot()).toMatchObject({ ok: false, lines: ['x'] });
   });
 });

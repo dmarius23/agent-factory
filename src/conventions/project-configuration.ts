@@ -21,6 +21,9 @@ import {
   DEFAULT_EXEMPT_COMMIT_TYPES,
   DEFAULT_INVENTORY_FILE,
   DEFAULT_INVENTORY_PAGE,
+  DEFAULT_REFRESH_INTERVAL_SECONDS,
+  MAX_REFRESH_INTERVAL_SECONDS,
+  MIN_REFRESH_INTERVAL_SECONDS,
 } from './configuration-types.js';
 import { byPlace } from './text-positions.js';
 
@@ -52,6 +55,12 @@ export function parseProjectConfiguration(
     agentFactoryVersion: block.optionalText('agent-factory-version', {
       what: 'the version of the command-line tool that the project pins',
       example: '1.4.0',
+    }),
+    refreshIntervalSeconds: block.optionalWholeNumber('refresh-interval-seconds', {
+      what: 'the number of seconds between two refreshes of the dashboard',
+      example: String(DEFAULT_REFRESH_INTERVAL_SECONDS),
+      min: MIN_REFRESH_INTERVAL_SECONDS,
+      max: MAX_REFRESH_INTERVAL_SECONDS,
     }),
   }));
   const drift =

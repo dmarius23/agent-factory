@@ -106,7 +106,7 @@ Draft the files from the [templates](./templates/), which hold one folder per fi
 | --- | --- | --- |
 | `docs/agents/issue-tracker.md` | `issue-tracker/tracker-<tracker>.yaml`, `issue-tracker/spec-store-<spec-store>.yaml`, `issue-tracker/legacy-inventory-<spec-store>.yaml` (only when the project replaces a legacy system), `issue-tracker/code-github.yaml` | What the file holds now |
 | `docs/agents/triage-labels.md` | `triage-labels/ticket-statuses.yaml`, `triage-labels/question-statuses.yaml` | What the file holds now |
-| `docs/agents/agent-factory.md` | `agent-factory/people.yaml` | `agent-factory/conventions.md`, `agent-factory/tracker-<tracker>.md`, `agent-factory/spec-store-<spec-store>.md`, in this order |
+| `docs/agents/agent-factory.md` | `agent-factory/people.yaml`, `agent-factory/refresh.yaml` (only when the developer wants another refresh interval of the dashboard than 20 seconds), `agent-factory/version.yaml` (only for a project without a Node.js package file) | `agent-factory/conventions.md`, `agent-factory/tracker-<tracker>.md`, `agent-factory/spec-store-<spec-store>.md`, in this order |
 | `docs/agents/drift.md` (only when the developer wants the drift checks) | `drift/drift.yaml`, with the baseline and the ignored paths the developer agreed | `drift/drift.md` |
 | `.github/workflows/agent-factory-drift.yml` (only when the developer wants the CI step) | None: a workflow, copied as it is from `ci/agent-factory-drift.yml` | None |
 

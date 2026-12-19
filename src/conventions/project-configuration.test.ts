@@ -978,6 +978,38 @@ describe('the pinned version of the tool in the Project configuration', () => {
   });
 });
 
+describe('the refresh interval of the dashboard in the Project configuration', () => {
+  it('is read as seconds from the key refresh-interval-seconds of agent-factory.md', () => {
+    const parsed = parseProjectConfiguration(
+      withBlock('agentFactory', `refresh-interval-seconds: 45\n${EVERYBODY_IS_ANA}`),
+    );
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.refreshIntervalSeconds).toBe(45);
+  });
+
+  it('is left out when the key is not there, so that the dashboard uses its default', () => {
+    const parsed = parseProjectConfiguration(JIRA_WITH_CONFLUENCE);
+
+    expect(parsed.configuration).not.toHaveProperty('refreshIntervalSeconds');
+  });
+
+  it.each(['soon', '0', '4', '-20', '2.5', '86401'])(
+    'is an error when it is %s, and says what to write',
+    (written) => {
+      const parsed = parseProjectConfiguration(
+        withBlock('agentFactory', `refresh-interval-seconds: ${written}\n${EVERYBODY_IS_ANA}`),
+      );
+
+      expect(parsed.problems.map(({ code, key }) => [code, key])).toEqual([
+        ['configuration-value-wrong-kind', 'refresh-interval-seconds'],
+      ]);
+      expect(parsed.problems[0]?.message).toContain('a whole number of seconds from 5 to 86400');
+      expect(parsed.configuration).not.toHaveProperty('refreshIntervalSeconds');
+    },
+  );
+});
+
 const EPIC_STATUSES_BLOCK =
   '  epic-statuses:\n    spec-awaiting-approval: Spec awaiting approval\n    spec-approved: Breakdown awaiting approval\n    breakdown-approved: Ready\n    dropped: Dropped';
 const JIRA_TRACKER = 'tracker:\n  kind: jira\n  site: example.atlassian.net\n  project: SHOP';

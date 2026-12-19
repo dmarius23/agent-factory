@@ -161,6 +161,21 @@ describe('the optional template of the pinned version', () => {
   });
 });
 
+describe('the optional template of the refresh interval of the dashboard', () => {
+  it('adds the interval to the Project configuration, without problems', () => {
+    const parsed = parseProjectConfiguration({
+      ...JIRA_FILES(),
+      agentFactory: fileMadeOf(
+        [template('agent-factory/people.yaml'), template('agent-factory/refresh.yaml')],
+        [],
+      ),
+    });
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.refreshIntervalSeconds).toBe(20);
+  });
+});
+
 describe('the optional template of the place of the inventory of legacy entry points', () => {
   it.each([
     {

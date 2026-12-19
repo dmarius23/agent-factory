@@ -1,49 +1,103 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import type { SnapshotAnswer } from '../operations/snapshot.js';
-import { FeatureList } from './FeatureList.js';
+import { addressOf as addressIn, matchRoute } from './address.js';
+import type { Route, ViewProps } from './address.js';
+import type { PageApi } from './client.js';
+import { Freshness, Navigation, Session, Summary, Warnings } from './Frame.js';
+import { ROUTES } from './routes.js';
+import { useProject } from './use-project.js';
 
-type Reading =
-  | { state: 'loading' }
-  | { state: 'failed'; message: string }
-  | { state: 'read'; answer: SnapshotAnswer };
-
-/** The page. It holds no rule: it draws what the Snapshot operation answers. */
-export function App({ snapshot }: { snapshot: () => Promise<SnapshotAnswer> }) {
-  const [reading, setReading] = useState<Reading>({ state: 'loading' });
+const useHash = (): string => {
+  const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
-    let current = true;
-    snapshot().then(
-      (answer) => current && setReading({ state: 'read', answer }),
-      (error: unknown) =>
-        current &&
-        setReading({
-          state: 'failed',
-          message: error instanceof Error ? error.message : String(error),
-        }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [snapshot]);
+    const changed = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
+  return hash;
+};
+
+/** Draws one view. It draws again only when the snapshot or the address changed, not at every reading. */
+const ViewHost = memo(function ViewHost(props: ViewProps & { route: Route }) {
+  const { route, ...view } = props;
+  return <route.view {...view} />;
+});
+
+/** The page: the frame of every view, and the view that the address opens. It holds no rule. */
+export function App({ api, routes = ROUTES }: { api: PageApi; routes?: readonly Route[] }) {
+  const { project, refreshNow } = useProject(api);
+  const hash = useHash();
+  const match = useMemo(() => matchRoute(hash, routes), [hash, routes]);
+  const addressOf = useMemo(
+    () => (id: string, params?: Record<string, string>, query?: Record<string, string>) =>
+      addressIn(id, params, query, routes),
+    [routes],
+  );
+  const answer: SnapshotAnswer | undefined = project.state === 'read' ? project.answer : undefined;
 
   return (
     <main>
-      <h1>Agent factory</h1>
-      {reading.state === 'loading' && <p>Reading the project...</p>}
-      {reading.state === 'failed' && (
-        <p role="alert">The dashboard could not read the project: {reading.message}</p>
+      <header>
+        <h1>Agent factory</h1>
+        {answer?.ok && <Navigation routes={routes} addressOf={addressOf} />}
+        <button
+          type="button"
+          onClick={refreshNow}
+          disabled={project.state !== 'read' || project.refreshing}
+        >
+          Refresh now
+        </button>
+        <Session api={api} mark={answer?.mark} />
+      </header>
+      {project.state === 'loading' && <p>Reading the project...</p>}
+      {project.state === 'failed' && (
+        <p role="alert">The dashboard could not read the project: {project.message}</p>
       )}
-      {reading.state === 'read' && reading.answer.ok && (
-        <FeatureList features={reading.answer.snapshot.features} />
+      {project.state === 'read' && project.stale !== undefined && (
+        <p role="alert">
+          The dashboard could not reach the local program, so it shows what it read at{' '}
+          {project.readAt}: {project.stale}
+        </p>
       )}
-      {reading.state === 'read' && !reading.answer.ok && (
+      {project.state === 'read' && answer?.ok && (
+        <>
+          <Summary answer={answer} addressOf={addressOf} />
+          <Warnings sources={project.sources} />
+          <Freshness sources={project.sources} />
+          {answer.warnings.map((warning) => (
+            <p key={warning} className="note">
+              {warning}
+            </p>
+          ))}
+          {match === undefined ? (
+            <p role="alert">
+              No view has this address.{' '}
+              <a href={addressOf(routes[0]?.id ?? 'board')}>Open the Features.</a>
+            </p>
+          ) : (
+            <ViewHost
+              route={match.route}
+              answer={answer}
+              params={match.params}
+              query={match.query}
+              addressOf={addressOf}
+            />
+          )}
+        </>
+      )}
+      {project.state === 'read' && answer !== undefined && !answer.ok && (
         <div role="alert">
-          {reading.answer.lines.map((line) => (
+          {answer.notSetUp !== undefined && (
+            <p>
+              This project has not been set up. Run the skill <code>{answer.notSetUp.skill}</code>.
+            </p>
+          )}
+          {answer.lines.map((line) => (
             <p key={line}>{line}</p>
           ))}
         </div>
       )}
-      {reading.state === 'read' && <footer>agent-factory {reading.answer.version}</footer>}
+      {answer !== undefined && <footer>agent-factory {answer.version}</footer>}
     </main>
   );
 }

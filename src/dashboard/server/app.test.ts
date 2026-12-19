@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { registerJiraSource, replayFetch } from '../../stores/index.js';
-import type { Recording } from '../../stores/index.js';
+import type { HttpFetch, Recording } from '../../stores/index.js';
+import { configurationOf } from '../../cli/read-project.js';
 import { createSourceRegistry } from '../../cli/source-registry.js';
 import { projectReader } from '../operations/project-reader.js';
-import { snapshotOperation } from '../operations/snapshot.js';
+import { createReading } from '../operations/reading.js';
+import { signInReader } from '../operations/sign-ins.js';
 import { createApp } from './app.js';
 
 const recording = JSON.parse(
@@ -21,6 +23,13 @@ const readFile = (path: string): string | undefined => {
 };
 
 const SECRET = 'secret-1';
+const ENVIRONMENT = { ATLASSIAN_EMAIL: 'ana@example.com', ATLASSIAN_API_TOKEN: 'tok-secret-1' };
+/** Atlassian says who the token belongs to; GitHub is not asked for in this test. */
+const signInFetch: HttpFetch = (url) =>
+  Promise.resolve({
+    status: url.endsWith('/myself') ? 200 : 401,
+    json: () => Promise.resolve({ emailAddress: 'ana@example.com' }),
+  });
 const HOST = 'localhost:4777';
 
 /** The local program on the recordings of this project, as the page would meet it. */
@@ -37,10 +46,23 @@ function dashboard(options: { sample?: boolean; readFile?: typeof readFile } = {
     sample: options.sample ?? false,
     environment: { readFile: options.readFile ?? readFile, sources },
   });
+  const reading = createReading({
+    read,
+    version: '1.2.3',
+    now: () => new Date('2026-12-01T10:00:00Z'),
+    sample: options.sample ?? false,
+  });
   return createApp({
     secret: SECRET,
     hosts: [HOST],
-    snapshot: () => snapshotOperation({ read, version: '1.2.3', now: new Date('2026-12-01') }),
+    reading,
+    version: '1.2.3',
+    signIns: signInReader({
+      configuration: () => configurationOf({ readFile: options.readFile ?? readFile }),
+      environment: ENVIRONMENT,
+      fetch: signInFetch,
+      loginToken: () => Promise.resolve(undefined),
+    }),
     pageDirectory: new URL('./fixtures/page/', import.meta.url).pathname,
   });
 }
@@ -79,9 +101,107 @@ describe('the Snapshot operation', () => {
     const response = await get(dashboard({ readFile: () => undefined }), '/api/snapshot', allowed);
 
     expect(response.status).toBe(503);
-    expect((await response.json()).lines[0]).toBe(
+    const body = await response.json();
+    expect(body.notSetUp).toEqual({ skill: '/setup-agent-factory' });
+    expect(body.lines[0]).toBe(
       'There is no Project configuration here: docs/agents/issue-tracker.md, docs/agents/triage-labels.md and docs/agents/agent-factory.md are missing.',
     );
+  });
+});
+
+const post = (app: ReturnType<typeof dashboard>, path: string, body?: unknown) =>
+  app.request(`http://${HOST}${path}`, {
+    method: 'POST',
+    headers: { ...allowed, 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+describe('the Snapshot operation when the page has the snapshot', () => {
+  it('says that nothing changed, with the readings of the sources, when the page sends its mark', async () => {
+    const app = dashboard();
+    const first = await (await get(app, '/api/snapshot', allowed)).json();
+
+    const response = await get(app, `/api/snapshot?since=${first.mark}`, allowed);
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({ unchanged: true, mark: first.mark });
+    expect(body.sources.map((source: { source: string }) => source.source)).toEqual([
+      'tracker',
+      'spec-store',
+      'approvals',
+      'code',
+    ]);
+    expect(body).not.toHaveProperty('snapshot');
+  });
+
+  it('gives the snapshot again when the mark is not the current one', async () => {
+    const response = await get(dashboard(), '/api/snapshot?since=old', allowed);
+
+    expect((await response.json()).snapshot.features).toHaveLength(3);
+  });
+});
+
+describe('the Refresh now operation', () => {
+  it('reads the sources again and gives the snapshot', async () => {
+    const response = await post(dashboard(), '/api/refresh');
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).snapshot.features).toHaveLength(3);
+  });
+
+  it('is refused without the secret', async () => {
+    const response = await dashboard().request(`http://${HOST}/api/refresh`, { method: 'POST' });
+
+    expect(response.status).toBe(401);
+  });
+});
+
+describe('the Session operation', () => {
+  it('gives who the person is signed in as, the state and last reading of each source, and the version', async () => {
+    const response = await get(dashboard(), '/api/session', allowed);
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.version).toBe('1.2.3');
+    expect(body.signedInAs).toEqual([
+      { system: 'Atlassian', state: 'signed-in', identity: 'ana@example.com' },
+      { system: 'GitHub', state: 'not-signed-in', fix: expect.stringContaining('gh auth login') },
+    ]);
+    expect(body.sources.map((s: { source: string; state: string }) => [s.source, s.state])).toEqual(
+      [
+        ['tracker', 'read'],
+        ['spec-store', 'read'],
+        ['approvals', 'read'],
+        ['code', 'read'],
+      ],
+    );
+    expect(body.refreshIntervalSeconds).toBe(20);
+  });
+
+  it('never sends a sign-in to the page', async () => {
+    const response = await get(dashboard(), '/api/session', allowed);
+
+    const text = await response.text();
+    expect(text).not.toContain('tok-secret-1');
+    expect(text).not.toContain('Authorization');
+  });
+});
+
+describe('the pause while the tab is hidden', () => {
+  it.each([false, true])('is told by the page when it is shown: %s', async (visible) => {
+    const app = dashboard();
+
+    const response = await post(app, '/api/visibility', { visible });
+
+    expect(response.status).toBe(204);
+    expect((await (await get(app, '/api/session', allowed)).json()).visible).toBe(visible);
+  });
+
+  it('refuses a body that does not say whether the tab is shown', async () => {
+    const response = await post(dashboard(), '/api/visibility', { visible: 'yes' });
+
+    expect(response.status).toBe(400);
   });
 });
 

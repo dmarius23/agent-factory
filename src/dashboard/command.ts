@@ -5,7 +5,8 @@ import type { AddressInfo } from 'node:net';
 import { serve } from '@hono/node-server';
 import type { RunEnvironment } from '../cli/run.js';
 import { projectReader } from './operations/project-reader.js';
-import { snapshotOperation } from './operations/snapshot.js';
+import { createReading } from './operations/reading.js';
+import type { SignIn } from './operations/sign-ins.js';
 import { createApp } from './server/app.js';
 
 export const DEFAULT_PORT = 4777;
@@ -57,6 +58,8 @@ export interface DashboardEnvironment {
   print: (line: string) => void;
   /** Opens an address in the default browser. */
   open: (address: string) => void;
+  /** Who the person is signed in as in each system, for the Session operation. Without it, nobody is listed. */
+  signIns?: () => Promise<SignIn[]>;
 }
 
 export interface RunningDashboard {
@@ -75,6 +78,14 @@ export async function startDashboard(
 ): Promise<RunningDashboard> {
   const secret = randomBytes(24).toString('base64url');
   const read = projectReader({ sample: options.sample, environment: machine.environment });
+  // The project is read at once and then on the interval of the Project configuration, until the program stops.
+  const reading = createReading({
+    read,
+    version: machine.version,
+    now: () => new Date(),
+    sample: options.sample,
+  });
+  reading.start();
   const attempts = options.port === 0 ? 1 : PORTS_TRIED;
   for (let port = options.port; port < options.port + attempts; port++) {
     // Filled once the port is known: with port 0 the system chooses it.
@@ -82,7 +93,9 @@ export async function startDashboard(
     const app = createApp({
       secret,
       hosts,
-      snapshot: () => snapshotOperation({ read, version: machine.version, now: new Date() }),
+      reading,
+      version: machine.version,
+      signIns: machine.signIns ?? (() => Promise.resolve([])),
       pageDirectory: machine.pageDirectory,
     });
     const listened = await listen((request) => app.fetch(request), port).catch(
@@ -106,11 +119,13 @@ export async function startDashboard(
       listening,
       close: () =>
         new Promise<void>((done) => {
+          reading.stop();
           server.close(() => done());
           server.closeAllConnections();
         }),
     };
   }
+  reading.stop();
   throw new Error(
     `No port from ${options.port} to ${options.port + attempts - 1} is free. Give another with --port=<number>.`,
   );

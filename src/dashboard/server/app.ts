@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
-import type { SnapshotAnswer } from '../operations/snapshot.js';
+import type { Reading } from '../operations/reading.js';
+import { sessionOperation } from '../operations/session.js';
+import type { SignIn } from '../operations/sign-ins.js';
 
 /** What the local program needs. */
 export interface DashboardOptions {
@@ -10,8 +12,12 @@ export interface DashboardOptions {
   secret: string;
   /** The host names the program is addressed by, with the port: `127.0.0.1:4777`. A request for another one is refused. */
   hosts: readonly string[];
-  /** The Snapshot operation. */
-  snapshot: () => Promise<SnapshotAnswer>;
+  /** The project as the local program holds it: the Snapshot and Refresh now operations. */
+  reading: Reading;
+  /** The version of the package. */
+  version: string;
+  /** Who the person is signed in as, for the Session operation. */
+  signIns: () => Promise<SignIn[]>;
   /** The folder of the built page, which ships in the package. */
   pageDirectory: string;
 }
@@ -75,8 +81,34 @@ export function createApp(options: DashboardOptions): Hono {
   });
 
   app.get('/api/snapshot', async (c) => {
-    const answer = await options.snapshot();
+    const answer = await options.reading.snapshot(c.req.query('since'));
+    return c.json(answer, 'unchanged' in answer || answer.ok ? 200 : 503);
+  });
+
+  app.post('/api/refresh', async (c) => {
+    const answer = await options.reading.refreshNow();
     return c.json(answer, answer.ok ? 200 : 503);
+  });
+
+  app.get('/api/session', async (c) =>
+    c.json(
+      await sessionOperation({
+        reading: options.reading,
+        version: options.version,
+        signIns: options.signIns,
+      }),
+    ),
+  );
+
+  // The page says whether its tab is shown: while it is hidden, nothing is refreshed.
+  app.post('/api/visibility', async (c) => {
+    const body: unknown = await c.req.json().catch(() => undefined);
+    const visible = (body as { visible?: unknown } | undefined)?.visible;
+    if (typeof visible !== 'boolean') {
+      return c.json({ error: 'Send {"visible": true} or {"visible": false}.' }, 400);
+    }
+    options.reading.setVisible(visible);
+    return c.body(null, 204);
   });
 
   // The files of the page hold no project data, so they need no secret: a script tag cannot send one.

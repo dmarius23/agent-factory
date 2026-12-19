@@ -1,0 +1,2 @@
+# Optional: how often the dashboard refreshes from the stores, in seconds (from 5 to 86400). Leave the key out to use 20.
+refresh-interval-seconds: 20
