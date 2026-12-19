@@ -223,30 +223,58 @@ describe('the Confluence store signs in and fails with a reason', () => {
   it.each([
     [
       401,
+      'no-credentials',
       'Confluence rejected the Atlassian email and API token. Check ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN: the token may have expired (API tokens last one year at most), so create a new one.',
     ],
     [
       403,
+      'not-allowed',
       'Confluence does not let this account read the page 692322305 of the space "AgentFacto". Ask for read access to the space.',
     ],
     [
       404,
+      'not-found',
       'Confluence has no page 692322305 on example.atlassian.net. Correct "parent-page" under "spec-store" in docs/agents/issue-tracker.md.',
     ],
     [
       429,
+      'limited',
       'Confluence limits the requests of this account at the moment. Wait a minute and run the tool again.',
     ],
   ])(
     'is unavailable, with the way to put it right, when Confluence answers %i',
-    async (status, reason) => {
+    async (status, failure, reason) => {
       const { reading } = await readRecorded({
         recording: refused(status, '/wiki/api/v2/pages/692322305/children?limit=2'),
       });
 
-      expect(reading).toEqual({ unavailable: reason });
+      expect(reading).toEqual({ unavailable: reason, failure });
     },
   );
+
+  it('names the space when Confluence has no such space, and not the page', async () => {
+    const { reading } = await readRecorded({
+      recording: {
+        ...recording,
+        exchanges: [
+          {
+            request: { method: 'GET', path: '/wiki/api/v2/pages/692322305/children?limit=2' },
+            response: { status: 404, body: {} },
+          },
+          {
+            request: { method: 'GET', path: '/wiki/api/v2/spaces?keys=AgentFacto' },
+            response: { status: 200, body: { results: [] } },
+          },
+        ],
+      },
+    });
+
+    expect(reading).toEqual({
+      failure: 'not-found',
+      unavailable:
+        'Confluence has no space "AgentFacto" on example.atlassian.net. Correct "space" under "spec-store" in docs/agents/issue-tracker.md.',
+    });
+  });
 
   it('names the Requirements page when that is the one Confluence does not find', async () => {
     const { reading } = await readRecorded({
@@ -266,6 +294,7 @@ describe('the Confluence store signs in and fails with a reason', () => {
     });
 
     expect(reading).toEqual({
+      failure: 'not-found',
       unavailable:
         'Confluence has no page 692355073 on example.atlassian.net. Correct "requirements-page" under "spec-store" in docs/agents/issue-tracker.md.',
     });
@@ -280,6 +309,7 @@ describe('the Confluence store signs in and fails with a reason', () => {
     });
 
     expect(await source(configuration)).toEqual({
+      failure: 'no-network',
       unavailable:
         'Confluence could not be reached at example.atlassian.net. Check the network and the "site" under "spec-store" in docs/agents/issue-tracker.md.',
     });

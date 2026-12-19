@@ -224,25 +224,35 @@ describe('the approvals when Jira or the configuration cannot give them', () => 
   it.each([
     {
       status: 401,
+      failure: 'no-credentials',
       says: 'Jira rejected the Atlassian email and API token. Check ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN',
     },
     {
       status: 403,
+      failure: 'not-allowed',
       says: 'Jira does not let this account read the project "AF". Ask for read access to it.',
     },
     {
       status: 404,
+      failure: 'not-found',
       says: 'Jira has no project "AF" on example.atlassian.net. Correct "project" under "tracker"',
     },
-  ])('says why when Jira answers $status to the history of the Epics', async ({ status, says }) => {
-    const replay = replayFetch(recording);
-    const fetch: HttpFetch = async (url, init) =>
-      url.includes('/rest/api/3/search/jql')
-        ? { status, json: async () => ({}) }
-        : replay(url, init);
+  ])(
+    'says why when Jira answers $status to the history of the Epics',
+    async ({ status, says, failure }) => {
+      const replay = replayFetch(recording);
+      const fetch: HttpFetch = async (url, init) =>
+        url.includes('/rest/api/3/search/jql')
+          ? { status, json: async () => ({}) }
+          : replay(url, init);
 
-    const reading = await readRecorded({ fetch });
+      const reading = await readRecorded({ fetch });
 
-    expect('unavailable' in reading && reading.unavailable).toContain(says);
-  });
+      // The Specs are still read: only the approvals, which Jira keeps, are unreadable.
+      expect(reading).toHaveProperty('facts.specStore');
+      expect('unreadable' in reading && reading.unreadable).toEqual([
+        { source: 'approvals', reason: expect.stringContaining(says), failure },
+      ]);
+    },
+  );
 });

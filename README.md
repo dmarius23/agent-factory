@@ -51,7 +51,7 @@ agent-factory check --sample   # on the sample project
 
 ### Exit codes of the other commands
 
-Exit codes of `status`: 0 when all is well, 2 when the tool could not run (no Project configuration, a problem in it, no source for a configured store, a credential that is missing, no source at all that can be read, or a name that no Feature has). The tool never prints a password or a token.
+Exit codes of `status`: 0 when all is well, 2 when the tool could not run (no Project configuration, a problem in it, no source for a configured store, a credential that is missing, no source at all that can be read, or a name that no Feature has). The tool never prints a password or a token. A person may keep credentials as `NAME=value` lines in `.agent-factory/credentials`; the file is read only when git ignores it, and the environment wins over it.
 
 Until the feature `stores` ships, no source is registered for any store: the tool says so and offers `--sample`.
 

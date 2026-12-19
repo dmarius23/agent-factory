@@ -4,8 +4,11 @@ import type {
   PersonFacts,
   RequirementsListFacts,
   SpecFacts,
+  UnreadableSource,
 } from '../core/index.js';
 import { atlassianCredentials, atlassianRequest } from './atlassian-credentials.js';
+import { noCredentials, refusal, unreachable } from './failures.js';
+import type { Unavailable } from './failures.js';
 import { approvalsFromJira } from './jira-approvals.js';
 import type { PageVersion } from './jira-approvals.js';
 import type { HttpFetch } from './recording.js';
@@ -44,7 +47,11 @@ interface Page {
 }
 
 /** The reason a read failed, in words that say what to do: the caller returns it as `unavailable`. */
-class Refused extends Error {}
+class Refused extends Error {
+  constructor(readonly reading: Unavailable) {
+    super(reading.unavailable);
+  }
+}
 
 const FEATURE_ROW = /^Feature:[^\S\n]*([a-z][a-z0-9-]{0,39})[^\S\n]*$/m;
 
@@ -63,9 +70,28 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
       };
     }
     const credentials = atlassianCredentials(options.environment);
-    if (!credentials.ok) return { unavailable: credentials.reason };
+    if (!credentials.ok) return noCredentials('Confluence', credentials.reason);
 
     const { site, space, parentPage, requirementsPage } = specStore;
+    /** Whether Confluence says there is no such space: asked only after a page was not found. */
+    const spaceIsUnknown = async (): Promise<boolean> => {
+      try {
+        const { url, headers } = atlassianRequest(
+          credentials,
+          site,
+          `/wiki/api/v2/spaces?keys=${encodeURIComponent(space)}`,
+        );
+        const answer = await options.fetch(
+          credentials.cloudId === undefined ? url : url.replace('/ex/jira/', '/ex/confluence/'),
+          { method: 'GET', headers },
+        );
+        if (answer.status !== 200) return false;
+        const found = (await answer.json()) as { results?: unknown[] };
+        return (found.results ?? []).length === 0;
+      } catch {
+        return false;
+      }
+    };
     const get = async <Answer>(
       path: string,
       whichPage: string,
@@ -76,8 +102,13 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
         credentials.cloudId === undefined ? url : url.replace('/ex/jira/', '/ex/confluence/'),
         { method: 'GET', headers },
       );
-      if (answer.status !== 200)
-        throw new Refused(whyRefused(answer.status, whichPage, setting, site, space));
+      if (answer.status !== 200) {
+        const subject = { kind: 'page', id: whichPage, setting, space, site } as const;
+        if (answer.status === 404 && (await spaceIsUnknown())) {
+          throw new Refused(refusal('Confluence', 404, { kind: 'space', key: space, site }));
+        }
+        throw new Refused(refusal('Confluence', answer.status, subject));
+      }
       return (await answer.json()) as Answer;
     };
 
@@ -124,6 +155,7 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
       }
       const { tracker } = configuration;
       let approvals: ApprovalFacts | undefined;
+      let approvalsUnreadable: UnreadableSource | undefined;
       if (tracker?.kind === 'jira' && tracker.epicStatuses !== undefined) {
         const read = await approvalsFromJira({
           fetch: options.fetch,
@@ -135,20 +167,27 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
           specPages,
           versionsOf: (pageId) => versionsOf(get, pageId, options.pageSize ?? 100),
         });
-        if ('unavailable' in read) return { unavailable: read.unavailable };
-        approvals = read.approvals;
+        if ('unavailable' in read) {
+          // The Specs were read: only the approvals, which Jira keeps, are missing.
+          approvalsUnreadable = {
+            source: 'approvals',
+            reason: read.unavailable,
+            failure: read.failure,
+          };
+        } else {
+          approvals = read.approvals;
+        }
       }
       return {
         facts: {
           specStore: { specs, ...(requirements ? { requirements } : {}) },
           ...(approvals === undefined ? {} : { approvals }),
         },
+        ...(approvalsUnreadable === undefined ? {} : { unreadable: [approvalsUnreadable] }),
       };
     } catch (error) {
-      if (error instanceof Refused) return { unavailable: error.message };
-      return {
-        unavailable: `Confluence could not be reached at ${site}. Check the network and the "site" under "spec-store" in docs/agents/issue-tracker.md.`,
-      };
+      if (error instanceof Refused) return error.reading;
+      return unreachable('Confluence', site, 'spec-store');
     }
   };
 }
@@ -218,25 +257,4 @@ function utc(time: string | undefined): string {
 
 function linkOf(site: string, page: Page): string {
   return `https://${site}/wiki${page._links?.webui ?? `/pages/viewpage.action?pageId=${page.id}`}`;
-}
-
-function whyRefused(
-  status: number,
-  page: string,
-  setting: string,
-  site: string,
-  space: string,
-): string {
-  switch (status) {
-    case 401:
-      return 'Confluence rejected the Atlassian email and API token. Check ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN: the token may have expired (API tokens last one year at most), so create a new one.';
-    case 403:
-      return `Confluence does not let this account read the page ${page} of the space "${space}". Ask for read access to the space.`;
-    case 404:
-      return `Confluence has no page ${page} on ${site}. Correct "${setting}" under "spec-store" in docs/agents/issue-tracker.md.`;
-    case 429:
-      return 'Confluence limits the requests of this account at the moment. Wait a minute and run the tool again.';
-    default:
-      return `Confluence answered ${status}. Run the tool again, and report it if it happens again.`;
-  }
 }

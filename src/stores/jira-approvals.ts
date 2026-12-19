@@ -9,7 +9,8 @@ import type {
 } from '../core/index.js';
 import { atlassianRequest } from './atlassian-credentials.js';
 import type { AtlassianCredentials } from './atlassian-credentials.js';
-import { whyJiraRefused } from './jira-store.js';
+import { refusal, unreachable } from './failures.js';
+import type { Unavailable } from './failures.js';
 import type { HttpFetch } from './recording.js';
 import { linesOfRichText } from './rich-text.js';
 
@@ -76,7 +77,7 @@ const SEARCH_PATH = '/rest/api/3/search/jql';
  */
 export async function approvalsFromJira(
   input: JiraApprovalsInput,
-): Promise<{ approvals: ApprovalFacts } | { unavailable: string }> {
+): Promise<{ approvals: ApprovalFacts } | Unavailable> {
   const epics: Epic[] = [];
   try {
     let nextPageToken: string | undefined;
@@ -94,16 +95,18 @@ export async function approvalsFromJira(
         }),
       });
       if (answer.status !== 200) {
-        return { unavailable: whyJiraRefused(answer.status, input.site, input.project) };
+        return refusal('Jira', answer.status, {
+          kind: 'project',
+          key: input.project,
+          site: input.site,
+        });
       }
       const page = (await answer.json()) as SearchPage;
       epics.push(...(page.issues ?? []));
       nextPageToken = page.isLast === false ? page.nextPageToken : undefined;
     } while (nextPageToken !== undefined);
   } catch {
-    return {
-      unavailable: `Jira could not be reached at ${input.site}. Check the network and the "site" under "tracker" in docs/agents/issue-tracker.md.`,
-    };
+    return unreachable('Jira', input.site, 'tracker');
   }
 
   const features: FeatureApprovalFacts[] = [];

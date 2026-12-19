@@ -1,5 +1,9 @@
 export { atlassianCredentials } from './atlassian-credentials.js';
 export type { AtlassianCredentials } from './atlassian-credentials.js';
+export { CREDENTIALS_FILE, environmentWithCredentialsFile } from './credentials-file.js';
+export type { CredentialsFileAccess } from './credentials-file.js';
+export { noCredentials, refusal, unreachable } from './failures.js';
+export type { Subject, System, Unavailable } from './failures.js';
 export { createCodeSource, registerCodeSource } from './code-store.js';
 export type { CodeStoreOptions } from './code-store.js';
 export { createConfluenceSource, registerConfluenceSource } from './confluence-store.js';
