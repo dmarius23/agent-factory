@@ -1100,3 +1100,81 @@ describe('the Question status names in the Project configuration', () => {
     expect(parsed.configuration).not.toHaveProperty('questionStatusNames');
   });
 });
+
+describe('the place of the inventory of legacy entry points', () => {
+  const specStoreWith = (lines: string): ProjectConfigurationFiles =>
+    withBlock('issueTracker', `${JIRA.block}\n${lines}\n${CODE_BLOCK}`);
+  const CONFLUENCE_LINES =
+    'spec-store:\n  kind: confluence\n  site: example.atlassian.net\n  space: SHOP\n  parent-page: "1001"';
+  const FILES_LINES = 'spec-store:\n  kind: repository-files\n  folder: docs/specs';
+
+  it('is the page that the key "inventory-page" of a Confluence Spec store names', () => {
+    const parsed = parseProjectConfiguration(
+      specStoreWith(`${CONFLUENCE_LINES}\n  inventory-page: Legacy system`),
+    );
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.specStore).toEqual({
+      kind: 'confluence',
+      site: 'example.atlassian.net',
+      space: 'SHOP',
+      parentPage: '1001',
+      inventoryPage: 'Legacy system',
+    });
+  });
+
+  it('is the file that the key "inventory-file" of a repository-files Spec store names', () => {
+    const parsed = parseProjectConfiguration(
+      specStoreWith(`${FILES_LINES}\n  inventory-file: legacy/entry-points.md`),
+    );
+
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.configuration.specStore).toEqual({
+      kind: 'repository-files',
+      folder: 'docs/specs',
+      inventoryFile: 'legacy/entry-points.md',
+    });
+  });
+
+  it.each([
+    ['a Confluence Spec store', CONFLUENCE_LINES],
+    ['a repository-files Spec store', FILES_LINES],
+  ])('is left out of %s that does not name it, so that coverage is off', (_store, lines) => {
+    const { configuration, problems } = parseProjectConfiguration(specStoreWith(lines));
+
+    expect(problems).toEqual([]);
+    expect(configuration.specStore).not.toHaveProperty('inventoryPage');
+    expect(configuration.specStore).not.toHaveProperty('inventoryFile');
+  });
+
+  it.each([
+    {
+      key: 'spec-store.inventory-page',
+      lines: `${CONFLUENCE_LINES}\n  inventory-page: [Legacy system]`,
+      message:
+        'The key "spec-store.inventory-page" in docs/agents/issue-tracker.md is a list, and it has to be a text. Write it as the title of the page with the inventory of legacy entry points, such as "Legacy system".',
+    },
+    {
+      key: 'spec-store.inventory-file',
+      lines: `${FILES_LINES}\n  inventory-file:`,
+      message:
+        'The key "spec-store.inventory-file" in docs/agents/issue-tracker.md is empty, and it has to be a text. Write it as the file with the inventory of legacy entry points, such as "legacy/entry-points.md".',
+    },
+  ])('is checked like the other keys: $key', ({ key, lines, message }) => {
+    const { problems } = parseProjectConfiguration(specStoreWith(lines));
+
+    expect(problems.map((problem) => [problem.code, problem.key, problem.message])).toEqual([
+      ['configuration-value-wrong-kind', key, message],
+    ]);
+  });
+
+  it('is reported as unknown when the key belongs to the other kind of Spec store', () => {
+    const { problems } = parseProjectConfiguration(
+      specStoreWith(`${FILES_LINES}\n  inventory-page: Legacy system`),
+    );
+
+    expect(problems.map((problem) => [problem.code, problem.key])).toEqual([
+      ['configuration-key-unknown', 'spec-store.inventory-page'],
+    ]);
+  });
+});

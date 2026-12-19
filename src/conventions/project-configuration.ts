@@ -15,6 +15,7 @@ import type {
   TicketStatus,
   Tracker,
 } from './configuration-types.js';
+import { DEFAULT_INVENTORY_FILE, DEFAULT_INVENTORY_PAGE } from './configuration-types.js';
 import { byPlace } from './text-positions.js';
 
 /**
@@ -126,8 +127,12 @@ function readSpecStore(block: KeyReader): SpecStore | undefined {
         what: 'the ID of the page with the list of Requirements',
         example: '1002',
       });
+      const inventoryPage = specStore.optionalText('inventory-page', {
+        what: 'the title of the page with the inventory of legacy entry points',
+        example: DEFAULT_INVENTORY_PAGE,
+      });
       return specStore.whenSound(
-        withoutMissing({ kind, site, space, parentPage, requirementsPage }),
+        withoutMissing({ kind, site, space, parentPage, requirementsPage, inventoryPage }),
       );
     }
     case 'repository-files': {
@@ -139,7 +144,11 @@ function readSpecStore(block: KeyReader): SpecStore | undefined {
         what: 'the file with the list of Requirements',
         example: 'docs/requirements.md',
       });
-      return specStore.whenSound(withoutMissing({ kind, folder, requirementsFile }));
+      const inventoryFile = specStore.optionalText('inventory-file', {
+        what: 'the file with the inventory of legacy entry points',
+        example: DEFAULT_INVENTORY_FILE,
+      });
+      return specStore.whenSound(withoutMissing({ kind, folder, requirementsFile, inventoryFile }));
     }
   }
 }

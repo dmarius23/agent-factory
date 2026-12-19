@@ -1,7 +1,7 @@
 /**
  * Turns the formatted text of a store (a Jira description in Atlassian Document Format) into the
  * plain text that the parser of `conventions` reads. Paragraphs and list items become lines, a
- * two-column table becomes `Key: value` lines, and code blocks stay marked as code.
+ * two-column table becomes `Key: value` lines, any other table a markdown table, and code blocks stay marked as code.
  */
 interface Node {
   type?: string;
@@ -57,9 +57,12 @@ function listItem(item: Node, marker: string, indent: string): string {
 
 function table(rows: readonly Node[]): string {
   return rows
-    .map((row) => {
+    .flatMap((row, index) => {
       const cells = (row.content ?? []).map((cell) => blocks(cell.content ?? [], '').join(' '));
-      return cells.length === 2 ? `${cells[0]}: ${cells[1]}` : cells.join(' | ');
+      if (cells.length === 2) return [`${cells[0]}: ${cells[1]}`];
+      const written = `| ${cells.join(' | ')} |`;
+      // A header row is followed by the separator row that makes the table a markdown table.
+      return index === 0 ? [written, `|${' --- |'.repeat(cells.length)}`] : [written];
     })
     .join('\n');
 }

@@ -56,6 +56,13 @@ For any other Tracker, stop and say that this version reads these three kinds.
 
 The place of the Requirements is optional: a project without such a list leaves it out.
 
+Then ask one more question, which decides whether coverage of a legacy system is on:
+
+> Does this project replace a legacy system? (recommended: **no**, unless the Specs are extracted from an existing system)
+
+- **No**: write no key for the inventory. Coverage stays off, and no result mentions it.
+- **Yes**: ask where the inventory of the legacy entry points is kept, with the default of the Spec store: for `confluence` the title of a page of the space (propose `Legacy system`), for `repository-files` a file of the repository (propose `legacy/entry-points.md`). They are the `spec-store.inventory-page` and `spec-store.inventory-file` keys. The page or the file need not exist yet: `/coverage-check` writes it on its first run.
+
 **Section C: Code.** The git host, the repository as owner and name, and the default branch. Propose all three from the git remote in one line. `github` is the git host this version reads; for any other host, stop and say so.
 
 **Section D: Ticket status names.** The name the Tracker uses for each of the eight Ticket statuses: a status in Jira, a label in GitHub Issues, the value of the `Status:` line in local markdown. Ask one question:
@@ -74,7 +81,7 @@ For a `jira` Tracker, ask in the same question for the four Epic statuses. Propo
 
 A person has a name and at least one account: the account in the Tracker, the account on the git host, or both. In Jira the account is the account ID, which stands in the address of the person's profile page. On GitHub it is the user name. A `local-markdown` Tracker has no accounts, so there a person has a git host account. Propose the Spec approvers for the other two lists.
 
-Done when every key of the [templates](./templates/) for the chosen kinds has an answer, and the place of the Requirements is either answered or left out.
+Done when every key of the [templates](./templates/) for the chosen kinds has an answer, and the place of the Requirements and the answer about a legacy system are either answered or left out.
 
 ### 3. Draft and show the difference
 
@@ -82,12 +89,12 @@ Draft the three files from the [templates](./templates/), which hold one folder 
 
 | File | Block, from these YAML parts in this order | Prose below the block |
 | --- | --- | --- |
-| `docs/agents/issue-tracker.md` | `issue-tracker/tracker-<tracker>.yaml`, `issue-tracker/spec-store-<spec-store>.yaml`, `issue-tracker/code-github.yaml` | What the file holds now |
+| `docs/agents/issue-tracker.md` | `issue-tracker/tracker-<tracker>.yaml`, `issue-tracker/spec-store-<spec-store>.yaml`, `issue-tracker/legacy-inventory-<spec-store>.yaml` (only when the project replaces a legacy system), `issue-tracker/code-github.yaml` | What the file holds now |
 | `docs/agents/triage-labels.md` | `triage-labels/ticket-statuses.yaml`, `triage-labels/question-statuses.yaml` | What the file holds now |
 | `docs/agents/agent-factory.md` | `agent-factory/people.yaml` | `agent-factory/conventions.md`, `agent-factory/tracker-<tracker>.md`, `agent-factory/spec-store-<spec-store>.md`, in this order |
 
 - **A file** is a line `---`, the YAML parts, a line `---`, then each prose part after an empty line.
-- **In a YAML part**, put the developer's answer in place of every example value and keep the keys and the comments. Write a key only when it has an answer: leave out the key of the Requirements place when the developer left it out, and the account key a person has no account for.
+- **In a YAML part**, put the developer's answer in place of every example value and keep the keys and the comments. Write a key only when it has an answer: leave out the key of the Requirements place when the developer left it out, and the key of the inventory when the project replaces no legacy system, and the account key a person has no account for.
 - **A prose part** is copied as it is. Its examples, such as `payments`, serve every project.
 - **A file that already has a block** gets each top-level key of its YAML parts replaced whole, with everything under it, so a changed kind leaves no key of the old kind behind. Every other top-level key stays as it is, with its comments: it belongs to another agent factory tool.
 
