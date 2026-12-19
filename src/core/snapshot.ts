@@ -75,6 +75,8 @@ export interface Feature extends FeatureDependencies {
   tickets: Ticket[];
   /** The Questions of the Feature, in the order the Tracker gives them. */
   questions: Question[];
+  /** How many of its Questions are open. The Feature status shows Needs info only before the Spec is approved; this count stays. */
+  openQuestions: number;
   /** How many of its Tickets are done. */
   ticketsDone: number;
   /** How many Tickets it has, not counting those closed as wontfix. */
@@ -127,7 +129,13 @@ export type ProjectProblem =
   | FeatureStatusProblem
   | SameIdProblem
   | TraceProblem
-  | DependencyProblem;
+  | DependencyProblem
+  | UnknownFeatureProblem;
+
+/** A Ticket or a Question whose ID names a Feature that the project does not have. Its artifact is that ID. */
+export type UnknownFeatureProblem = RuleProblem<
+  'ticket-of-unknown-feature' | 'question-of-unknown-feature'
+>;
 
 /**
  * Something that is wrong in the project. A problem that the parser of `conventions` found in the
@@ -191,8 +199,13 @@ export interface ProjectSnapshot {
   legacyEntryPoints: SnapshotLegacyEntryPoint[];
   /** The commits of the code, in the order the code gives them, each with the Tickets it cites. */
   commits: Commit[];
-  /** How many of the Features wait on people, on agents and on nothing. Dropped Features are not counted. */
+  /** How many of the Features wait on people, on agents and on nothing. Dropped Features and Features with an Unknown status are not counted. */
   waitingOn: { people: number; agents: number; nothing: number };
+  /**
+   * How many Features have an Unknown Feature status. They are in none of the counts of
+   * `waitingOn`: nobody can say whom they wait on.
+   */
+  unknownFeatures: number;
   /** Which sources were read, and for each that was not, why. Always the four, in a fixed order. */
   sources: SourceReading[];
   /** The time the snapshot was built: the current time that was passed in, as ISO 8601 in UTC. */

@@ -267,17 +267,10 @@ describe('a User story that traces to a Requirement that does not exist', () => 
     expect(problemsOf(project)).toEqual([unknownRequirement]);
   });
 
-  it('is a problem for every Requirement when the project has no requirements list', () => {
+  it('is no problem when the project has no requirements list: an absent list is unknown, not empty', () => {
     const project = inventProject().feature('payments', payments).build();
 
-    expect(problemsOf(project)).toEqual([
-      {
-        ...unknownRequirement,
-        message:
-          'payments/S1 traces to REQ-1, a Requirement that the requirements list does not declare. Declare REQ-1 in the requirements list, or name a Requirement that it declares in the "Traces to:" line of the User story.',
-      },
-      unknownRequirement,
-    ]);
+    expect(problemsOf(project)).toEqual([]);
   });
 
   it('leaves the User story with the Requirements that exist', () => {

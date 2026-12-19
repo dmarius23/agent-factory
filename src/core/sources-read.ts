@@ -30,13 +30,19 @@ const NEEDS_THE_SPEC_STORE: readonly string[] = [
   'ticket-traces-to-unknown-user-story',
 ];
 
+/** The codes of the problems that need a fact of the Tracker: which Tickets exist. */
+const NEEDS_THE_TRACKER: readonly string[] = ['commit-cites-unknown-ticket'];
+
 /** The problems that can still be told when a source cannot be read: those that need its facts are left out, so that none is guessed. */
 export function withoutGuessedProblems(
   problems: readonly ProjectProblem[],
   read: SourcesRead,
 ): ProjectProblem[] {
-  if (read.wasRead('spec-store')) return [...problems];
-  return problems.filter((problem) => !NEEDS_THE_SPEC_STORE.includes(problem.code));
+  return problems.filter(
+    (problem) =>
+      (read.wasRead('spec-store') || !NEEDS_THE_SPEC_STORE.includes(problem.code)) &&
+      (read.wasRead('tracker') || !NEEDS_THE_TRACKER.includes(problem.code)),
+  );
 }
 
 /** The errors before the warnings, and the order the problems were found in within each. */

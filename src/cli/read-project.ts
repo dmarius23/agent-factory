@@ -5,7 +5,7 @@ import type {
   ProjectConfiguration,
   ProjectConfigurationFiles,
 } from '../conventions/index.js';
-import type { Sources } from '../core/index.js';
+import type { SourceName, Sources, UnreadableSource } from '../core/index.js';
 import { createSourceRegistry } from './source-registry.js';
 import type { SourceRegistry, StoreName, StoreReading, StoreSource } from './source-registry.js';
 
@@ -45,6 +45,13 @@ const STORE_NAMES: Record<StoreName, string> = {
   tracker: 'the Tracker',
   'spec-store': 'the Spec store',
   code: 'the code',
+};
+
+/** The sources of `core` that one store provides the facts of. */
+const SOURCES_OF_STORE: Record<StoreName, readonly SourceName[]> = {
+  tracker: ['tracker'],
+  'spec-store': ['spec-store', 'approvals'],
+  code: ['code'],
 };
 
 /**
@@ -102,16 +109,24 @@ export function readProject(environment: Environment): ProjectRead {
     };
   }
   const facts: Partial<Omit<Sources, 'unreadable'>> = {};
+  const unreadable: UnreadableSource[] = [];
+  const failedLines: string[] = [];
   for (const { store, source } of found) {
     const reading = readSource(source, configuration);
     if ('unavailable' in reading) {
-      return {
-        ok: false,
-        lines: [`${capitalised(STORE_NAMES[store])} could not be read: ${reading.unavailable}`],
-      };
+      failedLines.push(
+        `${capitalised(STORE_NAMES[store])} could not be read: ${reading.unavailable}`,
+      );
+      // The approvals are kept in the Spec store.
+      for (const name of SOURCES_OF_STORE[store]) {
+        unreadable.push({ source: name, reason: reading.unavailable });
+      }
+    } else {
+      Object.assign(facts, reading.facts);
     }
-    Object.assign(facts, reading.facts);
   }
+  // The snapshot is built from the sources that can be read: the tool stops only when none can.
+  if (failedLines.length === found.length) return { ok: false, lines: failedLines };
   return {
     ok: true,
     configuration,
@@ -121,6 +136,7 @@ export function readProject(environment: Environment): ProjectRead {
       code: { unmergedBranches: [], commits: [], openPullRequests: [] },
       approvals: { features: [] },
       ...facts,
+      ...(unreadable.length === 0 ? {} : { unreadable }),
     },
     warnings,
     configurationProblems: problems,

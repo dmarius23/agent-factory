@@ -51,6 +51,7 @@ export type {
   SnapshotProblem,
   SourceReading,
   Ticket,
+  UnknownFeatureProblem,
 } from './snapshot.js';
 export { TICKET_STATUS_NAMES } from './ticket-status.js';
 export type { TicketStatusProblem } from './ticket-status.js';

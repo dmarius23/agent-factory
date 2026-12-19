@@ -308,6 +308,8 @@ function readSpecStore(specStore: SpecStoreFacts, read: ReadArtifact) {
       for (const target of new Map(line.targets.map((to) => [to.id, to])).values()) {
         if (target.kind === 'requirement') {
           const requirement = requirements.get(target.id);
+          // Without a requirements list nobody can say which Requirements exist: no problem is guessed.
+          if (requirement === undefined && specStore.requirements === undefined) continue;
           if (requirement === undefined) {
             problems.push({
               code: 'user-story-traces-to-unknown-requirement',

@@ -5,7 +5,14 @@ import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { dependenciesOf } from './dependencies.js';
 import type { FeatureDependencies } from './dependencies.js';
 import { approvedBreakdownProblems, featureStatusOf, ticketsDoneOf } from './feature-status.js';
-import type { Feature, Finding, ProjectProblem, ProjectSnapshot, Ticket } from './snapshot.js';
+import type {
+  Feature,
+  Finding,
+  ProjectProblem,
+  ProjectSnapshot,
+  Ticket,
+  UnknownFeatureProblem,
+} from './snapshot.js';
 import {
   errorsFirst,
   factsOfTheSourcesRead,
@@ -159,6 +166,8 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
             ...(assignee === undefined ? {} : { assignee: assignee.name }),
             link,
           })),
+        openQuestions: questions.filter((question) => question.feature === name && question.open)
+          .length,
         ...ticketsDoneOf(ticketStatuses),
         userStories: links.userStoriesOf(name),
         // Without the Spec store, nobody can say whether the approved version is the current one.
@@ -199,10 +208,12 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
   );
   problems.push(
     ...problemsOfTheWork,
+    ...problemsOfOrphans(records, ticketsRead, questions),
     ...links.problems,
     ...userStoriesWithoutTicket(features),
     ...waiting.problems,
   );
+  const waitedOn = features.filter((feature) => feature.status !== 'dropped');
   return {
     features: features.filter((feature) => feature.status !== 'dropped'),
     droppedFeatures: features.filter((feature) => feature.status === 'dropped'),
@@ -210,7 +221,8 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     requirements: links.requirements,
     legacyEntryPoints: links.legacyEntryPoints,
     commits: links.commits,
-    waitingOn: waitingCounts(features.filter((feature) => feature.status !== 'dropped')),
+    waitingOn: waitingCounts(waitedOn),
+    unknownFeatures: waitedOn.filter((feature) => feature.status === 'unknown').length,
     sources: sourcesOfFacts.readings,
     builtAt: input.now.toISOString(),
   };
@@ -218,7 +230,9 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
 
 function waitingCounts(features: readonly Feature[]): ProjectSnapshot['waitingOn'] {
   const counts = { people: 0, agents: 0, nothing: 0 };
-  for (const feature of features) counts[feature.actsNext.waitingOn] += 1;
+  for (const feature of features) {
+    if (feature.status !== 'unknown') counts[feature.actsNext.waitingOn] += 1;
+  }
   return counts;
 }
 
@@ -266,4 +280,28 @@ function readQuestions(
     const id = read(text, 'question', link).ids.find((found) => found.kind === 'question');
     return id === undefined ? [] : [{ id: id.id, feature: id.feature, open, assignee, link }];
   });
+}
+
+/** A problem for each Ticket and Question whose ID names a Feature that the Tracker does not have. */
+function problemsOfOrphans(
+  records: readonly { name: string }[],
+  ticketsRead: readonly ReadTicket[],
+  questions: readonly { id: string; feature: string; link: string }[],
+): UnknownFeatureProblem[] {
+  const known = new Set(records.map(({ name }) => name));
+  const orphan = (kind: 'Ticket' | 'Question', id: string, feature: string, link: string) => ({
+    code: `${kind === 'Ticket' ? 'ticket' : 'question'}-of-unknown-feature` as const,
+    severity: 'error' as const,
+    artifact: id,
+    message: `${id} names the Feature "${feature}", which is not a Feature of the project, so it shows under no Feature. Correct the short name in the ${kind} ID, or add a Feature record for "${feature}".`,
+    link,
+  });
+  return [
+    ...ticketsRead
+      .filter(({ feature }) => !known.has(feature))
+      .map(({ id, feature, facts }) => orphan('Ticket', id, feature, facts.link)),
+    ...questions
+      .filter(({ feature }) => !known.has(feature))
+      .map(({ id, feature, link }) => orphan('Question', id, feature, link)),
+  ];
 }

@@ -173,6 +173,8 @@ describe('building the project snapshot only computes', () => {
           ticketsTotal: 0,
           userStories: [],
           blocked: false,
+          dependenciesUnknown: [],
+          openQuestions: 0,
           waitsFor: [],
           waitedForBy: [],
           link: 'https://example.atlassian.net/browse/SHOP-1',
@@ -184,6 +186,7 @@ describe('building the project snapshot only computes', () => {
       legacyEntryPoints: [],
       commits: [],
       waitingOn: { people: 1, agents: 0, nothing: 0 },
+      unknownFeatures: 0,
       sources: [
         { source: 'tracker', read: true },
         { source: 'spec-store', read: true },

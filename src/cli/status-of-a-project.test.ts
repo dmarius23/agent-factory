@@ -167,7 +167,7 @@ describe('agent-factory status when no source is registered for a configured sto
 });
 
 describe('agent-factory status when a source cannot be read', () => {
-  it('prints what is wrong and what to do, without a stack trace, and exits with 2', () => {
+  it('builds the snapshot from the other sources, names the one that failed and exits with 0', () => {
     const registry = registryWithEverySource();
     registry.register('tracker', 'jira', () => ({
       unavailable: 'No Jira credential found. Set the environment variable JIRA_API_TOKEN.',
@@ -175,10 +175,11 @@ describe('agent-factory status when a source cannot be read', () => {
 
     const { exitCode, printed, errors } = agentFactory(['status'], { sources: registry });
 
-    expect(exitCode).toBe(2);
-    expect(printed).toEqual([]);
-    expect(errors).toEqual([
-      'The Tracker could not be read: No Jira credential found. Set the environment variable JIRA_API_TOKEN.',
+    expect(exitCode).toBe(0);
+    expect(errors).toEqual([]);
+    expect(printed).toEqual([
+      'Note: the Tracker could not be read: No Jira credential found. Set the environment variable JIRA_API_TOKEN. What needs it shows Unknown.',
+      '',
     ]);
   });
 
@@ -188,12 +189,64 @@ describe('agent-factory status when a source cannot be read', () => {
       throw new Error('GET https://api.github.com/?access_token=ghp_s3cret failed');
     });
 
-    const { exitCode, errors } = agentFactory(['status'], { sources: registry });
+    const { exitCode, printed, errors } = agentFactory(['status'], { sources: registry });
+
+    expect(exitCode).toBe(0);
+    expect(errors).toEqual([]);
+    expect(printed.join('\n')).not.toContain('ghp_s3cret');
+    expect(printed).toEqual([
+      'Note: the code could not be read: its source failed unexpectedly (Error). Run the tool again, and report it if it happens again. What needs it shows Unknown.',
+      '',
+      'payments  Spec in progress',
+      '  Acts next: Feature owner Ana Pop (waits on people)',
+    ]);
+  });
+
+  it('names the approvals as unread when the Spec store cannot be read, for they are kept there', () => {
+    const registry = registryWithEverySource();
+    registry.register('spec-store', 'confluence', () => ({
+      unavailable: 'Confluence answered 503.',
+    }));
+
+    const { exitCode, printed } = agentFactory(['status'], { sources: registry });
+
+    expect(exitCode).toBe(0);
+    expect(printed).toEqual([
+      'Note: the Spec store could not be read: Confluence answered 503. What needs it shows Unknown.',
+      'Note: the approvals could not be read: Confluence answered 503. What needs it shows Unknown.',
+      '',
+      'payments  Unknown',
+      '  Acts next: nobody',
+    ]);
+  });
+
+  it('prints what is wrong with each source and exits with 2 when no source can be read', () => {
+    const registry = registryWithEverySource();
+    registry.register('tracker', 'jira', () => ({ unavailable: 'Jira refused the token.' }));
+    registry.register('spec-store', 'confluence', () => ({
+      unavailable: 'Confluence answered 503.',
+    }));
+    registry.register('code', 'github', () => ({ unavailable: 'GitHub answered 503.' }));
+
+    const { exitCode, printed, errors } = agentFactory(['status'], { sources: registry });
 
     expect(exitCode).toBe(2);
+    expect(printed).toEqual([]);
     expect(errors).toEqual([
-      'The code could not be read: its source failed unexpectedly (Error). Run the tool again, and report it if it happens again.',
+      'The Tracker could not be read: Jira refused the token.',
+      'The Spec store could not be read: Confluence answered 503.',
+      'The code could not be read: GitHub answered 503.',
     ]);
+  });
+
+  it('lists the problems that the readable sources show when `check` runs with one source unreadable', () => {
+    const registry = registryWithEverySource();
+    registry.register('code', 'github', () => ({ unavailable: 'GitHub answered 503.' }));
+
+    const { exitCode, printed } = agentFactory(['check'], { sources: registry });
+
+    expect(exitCode).toBe(0);
+    expect(printed).toEqual(['No problems.']);
   });
 });
 
@@ -226,5 +279,27 @@ describe('agent-factory status with a source registered for each configured stor
         /^Warning: The key "colour" in docs\/agents\/agent-factory.md is not known/,
       ),
     ]);
+  });
+});
+
+describe('agent-factory status with open Questions after the Spec is approved', () => {
+  it('shows the number of open Questions beside the status', () => {
+    const project = inventProject()
+      .feature('payments', {
+        spec: 'approved',
+        breakdown: 'approved',
+        tickets: [{}],
+        questions: [{ open: true }, { open: true }, { open: false }],
+      })
+      .build();
+    const printed: string[] = [];
+
+    run(
+      ['status', '--sample'],
+      { print: (l) => printed.push(l), printError: () => {} },
+      { sample: project },
+    );
+
+    expect(printed[2]).toBe('payments  Ready (0 of 1 Tickets done) (2 open Questions)');
   });
 });

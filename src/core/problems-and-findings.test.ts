@@ -106,12 +106,12 @@ describe('Unknown where a fact of an unreadable source is missing', () => {
   );
 
   it.each([
-    { source: 'code' as const, waitingOn: { people: 1, agents: 0, nothing: 1 } },
-    { source: 'spec-store' as const, waitingOn: { people: 0, agents: 0, nothing: 2 } },
-    { source: 'approvals' as const, waitingOn: { people: 0, agents: 0, nothing: 2 } },
+    { source: 'code' as const, waitingOn: { people: 1, agents: 0, nothing: 0 }, unknown: 1 },
+    { source: 'spec-store' as const, waitingOn: { people: 0, agents: 0, nothing: 0 }, unknown: 2 },
+    { source: 'approvals' as const, waitingOn: { people: 0, agents: 0, nothing: 0 }, unknown: 2 },
   ])(
-    'gives no actors to an Unknown Feature and counts it as waiting on nothing when the $source cannot be read',
-    ({ source, waitingOn }) => {
+    'gives no actors to an Unknown Feature and leaves it out of the counts of who is waited on when the $source cannot be read',
+    ({ source, waitingOn, unknown }) => {
       const project = withUnreadable(shop(), { source, reason: 'The source is down.' });
 
       const snapshot = buildProjectSnapshot({ ...project, now });
@@ -120,8 +120,48 @@ describe('Unknown where a fact of an unreadable source is missing', () => {
       expect(payments?.status).toBe('unknown');
       expect(payments?.actsNext).toEqual({ waitingOn: 'nothing', actors: [] });
       expect(snapshot.waitingOn).toEqual(waitingOn);
+      expect(snapshot.unknownFeatures).toBe(unknown);
     },
   );
+
+  it.each([{ source: 'spec-store' as const }, { source: 'approvals' as const }])(
+    'does not Block a Feature on a Feature it cannot tell the stage of when the $source cannot be read',
+    ({ source }) => {
+      const project = inventProject()
+        .feature('payments', { spec: 'approved' })
+        .feature('invoices', { spec: 'submitted', dependsOn: ['payments@spec-approved'] })
+        .build();
+
+      const snapshot = buildProjectSnapshot({
+        ...withUnreadable(project, { source, reason: 'The store timed out.' }),
+        now,
+      });
+
+      const invoices = snapshot.features.find((feature) => feature.name === 'invoices');
+      expect(invoices?.blocked).toBe(false);
+      expect(invoices?.waitsFor).toEqual([]);
+      expect(invoices?.dependenciesUnknown).toEqual([
+        { feature: 'payments', stage: 'spec-approved' },
+      ]);
+    },
+  );
+
+  it('reports no commit that cites an unknown Ticket when the Tracker cannot be read', () => {
+    const project = inventProject()
+      .feature('payments', {
+        spec: 'approved',
+        breakdown: 'approved',
+        tickets: [{ work: ['commit-on-default-branch'] }],
+      })
+      .build();
+
+    const snapshot = buildProjectSnapshot({
+      ...withUnreadable(project, { source: 'tracker', reason: 'Jira refused the token.' }),
+      now,
+    });
+
+    expect(snapshot.problems).toEqual([]);
+  });
 
   it('reports no Ticket that traces to a missing User story when the Spec store cannot be read', () => {
     const project = withUnreadable(shop(), { source: 'spec-store', reason: 'Timed out.' });
@@ -265,5 +305,38 @@ describe('a project with several hundred Features', () => {
     // second" of the Spec, so that a slow shared machine does not fail it, while a step that grows
     // with the square of the Features (600 x 600 x their Tickets) still would.
     expect(milliseconds).toBeLessThan(1000);
+  });
+});
+
+describe('a Ticket or a Question that belongs to no Feature of the project', () => {
+  it.each([
+    {
+      artifact: 'Ticket',
+      payments: { tickets: [{ text: 'orders.T1\n\nTraces to: orders/S1\n\nRefund an order.' }] },
+      code: 'ticket-of-unknown-feature',
+      id: 'orders.T1',
+      link: 'https://example.atlassian.net/browse/SHOP-2',
+    },
+    {
+      artifact: 'Question',
+      payments: { questions: [{ open: true, text: 'orders.Q1\n\nWhich currencies?' }] },
+      code: 'question-of-unknown-feature',
+      id: 'orders.Q1',
+      link: 'https://example.atlassian.net/browse/SHOP-2',
+    },
+  ])('is a problem for a $artifact whose ID names an unknown Feature', (row) => {
+    const project = inventProject().feature('payments', row.payments).build();
+
+    const { problems } = buildProjectSnapshot({ ...project, now });
+
+    expect(problems.filter(({ code }) => code === row.code)).toEqual([
+      {
+        code: row.code,
+        severity: 'error',
+        artifact: row.id,
+        message: `${row.id} names the Feature "orders", which is not a Feature of the project, so it shows under no Feature. Correct the short name in the ${row.artifact} ID, or add a Feature record for "orders".`,
+        link: row.link,
+      },
+    ]);
   });
 });

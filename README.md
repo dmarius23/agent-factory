@@ -13,7 +13,7 @@ npm install
 npm test          # all tests, with Vitest
 npm run typecheck
 npm run build     # writes dist/
-node dist/cli/bin.js status   # the command-line tool, on the built-in sample project
+node dist/cli/bin.js status --sample   # the command-line tool, on the built-in sample project
 node dist/cli/bin.js check --sample   # what the CI of this repository runs
 ```
 
@@ -37,11 +37,11 @@ agent-factory check --json     # the same, as one JSON document: { errors, warni
 agent-factory check --sample   # on the sample project
 ```
 
-`check` lists the problems of the Project configuration as well, so run it after `/setup-agent-factory` and in CI. A problem without an artifact or a link is printed without them. Exit codes: 0 when there is no error (warnings alone do not fail it), 1 when at least one error was found, 2 when the tool could not run (see below). An error in the Project configuration is listed and gives 1; a missing configuration, a missing source or a source that cannot be read gives 2.
+`check` lists the problems of the Project configuration as well, so run it after `/setup-agent-factory` and in CI. A problem without an artifact or a link is printed without them. Exit codes: 0 when there is no error (warnings alone do not fail it), 1 when at least one error was found, 2 when the tool could not run (see below). An error in the Project configuration is listed and gives 1; a missing configuration, a missing source, or no source at all that can be read gives 2. When only some sources cannot be read, the tool builds the project from the others, names the ones that failed, and shows Unknown where a fact is missing.
 
 ### Exit codes of the other commands
 
-Exit codes of `status`: 0 when all is well, 2 when the tool could not run (no Project configuration, a problem in it, no source for a configured store, a credential that is missing, a source that cannot be read, or a name that no Feature has). The tool never prints a password or a token.
+Exit codes of `status`: 0 when all is well, 2 when the tool could not run (no Project configuration, a problem in it, no source for a configured store, a credential that is missing, no source at all that can be read, or a name that no Feature has). The tool never prints a password or a token.
 
 Until the feature `stores` ships, no source is registered for any store: the tool says so and offers `--sample`.
 

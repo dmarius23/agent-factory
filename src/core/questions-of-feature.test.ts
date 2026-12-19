@@ -27,3 +27,30 @@ describe('the Questions of a Feature in the project snapshot', () => {
     ]);
   });
 });
+
+describe('the open Questions of a Feature after its Spec is approved', () => {
+  it.each([
+    { spec: 'none', status: 'needs-info', openQuestions: 2 },
+    { spec: 'approved', status: 'ready', openQuestions: 1 },
+    { spec: 'approved', status: 'ready', openQuestions: 0 },
+  ] as const)(
+    'counts $openQuestions open Questions and keeps the status $status (Spec $spec)',
+    ({ spec, status, openQuestions }) => {
+      const questions = [
+        ...Array.from({ length: openQuestions }, () => ({ open: true })),
+        { open: false },
+      ];
+      const project = inventProject()
+        .feature('payments', {
+          spec,
+          breakdown: spec === 'approved' ? 'approved' : 'not-approved',
+          questions,
+        })
+        .build();
+
+      const { features } = buildProjectSnapshot({ ...project, now });
+
+      expect(features.map((f) => [f.status, f.openQuestions])).toEqual([[status, openQuestions]]);
+    },
+  );
+});

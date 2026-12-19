@@ -146,7 +146,7 @@ function projectLines(snapshot: ProjectSnapshot): string[] {
  */
 function statusLines(features: readonly Feature[], width: number): string[] {
   return features.flatMap((feature) => [
-    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${feature.blocked ? ' [Blocked]' : ''}`,
+    `${feature.name.padEnd(width)}  ${FEATURE_STATUS_NAMES[feature.status]}${note(feature)}${openQuestionsNote(feature)}${feature.blocked ? ' [Blocked]' : ''}`,
     ...actsNextLines(feature),
     ...dependencyLines(feature),
     ...ticketLines(feature),
@@ -183,9 +183,13 @@ function dependencyLines(feature: Feature): string[] {
     ({ feature: waited, stage, status }) =>
       `  Waits for ${waited} at ${stage} (${FEATURE_STATUS_NAMES[status]})`,
   );
+  const unknown = feature.dependenciesUnknown.map(
+    ({ feature: waited, stage }) =>
+      `  Cannot tell whether ${waited} reached ${stage}: its Feature status is Unknown`,
+  );
   const waitedFor =
     feature.waitedForBy.length === 0 ? [] : [`  Waited for by ${feature.waitedForBy.join(', ')}`];
-  return [...waits, ...waitedFor];
+  return [...waits, ...unknown, ...waitedFor];
 }
 
 /** One line per Ticket of the Feature: its Ticket ID, its Ticket status and its title, in three columns. */
@@ -214,4 +218,10 @@ function note(feature: Feature): string {
   }
   if (feature.breakdownApproval === undefined) return '';
   return ` (${feature.ticketsDone} of ${feature.ticketsTotal} Tickets done)`;
+}
+
+/** The number of open Questions beside the status, whenever there is one and the status does not already say it (Needs info). */
+function openQuestionsNote({ openQuestions, status }: Feature): string {
+  if (openQuestions === 0 || status === 'needs-info') return '';
+  return ` (${openQuestions} open Question${openQuestions === 1 ? '' : 's'})`;
 }

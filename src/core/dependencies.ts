@@ -20,6 +20,11 @@ export interface FeatureDependencies {
   blocked: boolean;
   /** The dependencies that are not met, in the order the record writes them. */
   waitsFor: UnmetDependency[];
+  /**
+   * The dependencies whose Feature has an Unknown Feature status, so that nobody can tell whether
+   * the stage is reached. They do not Block the Feature: the mark is never set from a guess.
+   */
+  dependenciesUnknown: { feature: string; stage: DependencyStage }[];
   /** The short names of the Features that have an unmet dependency on this one, in the order of the Tracker. */
   waitedForBy: string[];
 }
@@ -54,6 +59,7 @@ export function dependenciesOf(features: readonly DependencyInput[]): {
 
   for (const feature of features) {
     const waitsFor: UnmetDependency[] = [];
+    const dependenciesUnknown: FeatureDependencies['dependenciesUnknown'] = [];
     const known: string[] = [];
     if (feature.status !== 'dropped') {
       for (const { feature: name, stage } of feature.dependencies) {
@@ -65,7 +71,11 @@ export function dependenciesOf(features: readonly DependencyInput[]): {
           known.push(name);
         }
         const status = waited?.status ?? 'unknown';
-        if (!(waited !== undefined && reached(waited, stage))) {
+        if (waited !== undefined && waited.status === 'unknown') {
+          if (!dependenciesUnknown.some((u) => u.feature === name && u.stage === stage)) {
+            dependenciesUnknown.push({ feature: name, stage });
+          }
+        } else if (!(waited !== undefined && reached(waited, stage))) {
           if (!waitsFor.some((unmet) => unmet.feature === name && unmet.stage === stage)) {
             waitsFor.push({ feature: name, stage, status });
           }
@@ -73,7 +83,7 @@ export function dependenciesOf(features: readonly DependencyInput[]): {
       }
     }
     edges.set(feature.name, known);
-    of.set(feature.name, { blocked: false, waitsFor, waitedForBy: [] });
+    of.set(feature.name, { blocked: false, waitsFor, dependenciesUnknown, waitedForBy: [] });
   }
 
   for (const circle of circlesOf(

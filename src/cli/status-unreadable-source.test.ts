@@ -29,4 +29,27 @@ describe('agent-factory status when a source cannot be read', () => {
       '  customers.T1  Unknown  Part 1 of customers',
     ]);
   });
+
+  it('says that it cannot tell whether a dependency is met, and does not mark the Feature Blocked', () => {
+    const project = inventProject()
+      .feature('payments', { spec: 'approved' })
+      .feature('invoices', { spec: 'submitted', dependsOn: ['payments@spec-approved'] })
+      .build();
+    project.sources.unreadable = [{ source: 'approvals', reason: 'The store timed out.' }];
+    const printed: string[] = [];
+
+    run(
+      ['status', '--sample'],
+      { print: (line) => printed.push(line), printError: () => {} },
+      { sample: project },
+    );
+
+    expect(printed.slice(3)).toEqual([
+      'payments  Unknown',
+      '  Acts next: nobody',
+      'invoices  Unknown',
+      '  Acts next: nobody',
+      '  Cannot tell whether payments reached spec-approved: its Feature status is Unknown',
+    ]);
+  });
 });
