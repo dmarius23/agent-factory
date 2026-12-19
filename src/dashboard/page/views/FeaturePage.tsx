@@ -1,6 +1,7 @@
 import type { ViewProps } from '../address.js';
 import { WithFeatureList } from '../FeatureList.js';
 import { CoverageSection } from './feature/CoverageSection.js';
+import { BreakdownApproval } from './feature/BreakdownApproval.js';
 import { DriftSection } from './feature/DriftSection.js';
 import { ExtractedSpecSection } from './feature/ExtractedSpecSection.js';
 import { FeatureHead } from './feature/FeatureHead.js';
@@ -38,6 +39,7 @@ export function FeaturePage({ answer, params, addressOf, api, refreshNow }: View
           <h3>Spec</h3>
           <SpecSection feature={feature} />
           <SpecApproval feature={feature} answer={answer} api={api} refreshNow={refreshNow} />
+          <BreakdownApproval feature={feature} answer={answer} api={api} refreshNow={refreshNow} />
           <SpecDocument name={feature.name} api={api} />
           <ExtractedSpecSection feature={feature} />
           <h3>User stories</h3>
