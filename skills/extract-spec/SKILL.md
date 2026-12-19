@@ -31,7 +31,7 @@ Done when you have the Feature record or know that it does not exist, and know w
 
 Ask for these, in one message, and only when the person gave neither the code nor the documents:
 
-- **The legacy code that belongs to it**: paths of a folder of this repository, or of another repository by its path or address. The code is read where it is and is never copied into this project. When the project has an inventory, the entry points assigned to the Feature name the files to start from.
+- **The legacy code that belongs to it**: paths of a folder of this repository, or of another repository by its path or address. The code is read where it is and is never copied into this project. When the project has an inventory, the person may give the legacy code as entry points instead of paths: read the files in the Where in the code column of those entry points, and start from them.
 - **The documents that belong to it**: files or links you can read.
 
 Code only, documents only or both are accepted; at least one is needed. When the person gave at least one of them, do not ask for the other, and do not guess what to read. Then open every input. Done when each input is either read or named as one you could not read, with the reason, and at least one input is read. When none can be read, stop and say so.
@@ -72,7 +72,7 @@ Group the facts into User stories, in the usual form `As a <role>, I want <what 
 - **One behaviour each**: a User story has one behaviour a reviewer can accept or reject.
 - **Numbers**: `S1`, `S2` and so on, in the order a reader meets them.
 
-When the project has an inventory, give each User story a `Traces to: legacy:<entry point>` line for the entry points it covers, spelled as the inventory spells them, and list the entry points of this Feature that no User story covers.
+When the project has an inventory, give each User story a `Traces to: legacy:<entry point>` line for the entry points it covers, with each name spelled exactly as the inventory spells them, and list the entry points assigned to this Feature that no User story covers. When the project has no inventory, add no `Traces to: legacy:` line and say nothing about coverage.
 
 A User story that touches a finding is **open**: write what the code does today, or what the document says when there is no code. Mark it open in the list with the finding it waits for.
 
@@ -123,11 +123,12 @@ The lines:
 - **`Evidence:`**: directly under every User story, indented as in the example: the files or the sections of documents it came from, separated by semicolons.
 - **`Open: <Question ID>`**: under each open User story, after its `Evidence:` line.
 - **`Traces to: legacy:`**: under the User story, as in step 4, when the project has an inventory.
-- **`Area:`**: names the part of the new code, a folder or a module, that belongs to the Feature. Add it only when the layout of the new code makes that part clear. Otherwise leave it out and say so in the report.
+- **`Area:`**: names the part of the new code, a folder or a module, that belongs to the Feature, as path patterns relative to the root of the repository, such as `src/payments/**`. The layout is clear when the project has a folder or a module of the new code that is named for the Feature. Then add the line, and never invent a path that is not in the project. Otherwise leave the line out and say so in the report.
 
 ```spec
 Feature: payments
 Source: Extracted from legacy-billing@4f2a9c1 (src/Invoices, src/Jobs/NightlyBilling.cs); Operations manual v3
+Area: src/payments/**
 
 ## Problem statement
 
@@ -162,8 +163,8 @@ End with a short report:
 - **User stories**: the number written, and how many are open.
 - **Questions**: each Question raised, with its ID and the User story that waits for it.
 - **Left out**: the code left out, with its place.
-- **Not covered**: when the project has an inventory, the entry points of the Feature that no User story covers.
-- **Area**: the Area you added, or that you left it out.
+- **Not covered**: when the project has an inventory, the entry points assigned to the Feature that no User story covers. Without an inventory, leave out Not covered and say nothing about coverage.
+- **Area**: the Area you added, or that you left it out and why.
 - **Where**: the place of the Spec, and that it waits for a person to approve it.
 
 Done when the report holds each of these.
