@@ -27,7 +27,7 @@ export interface NextActor {
 }
 
 /** The Tickets of a Feature, as far as who acts next depends on them. */
-export interface TicketInput {
+interface TicketInput {
   id: string;
   status: TicketStatus | 'unknown';
   assignee?: PersonFacts | undefined;
@@ -35,7 +35,7 @@ export interface TicketInput {
 }
 
 /** What who acts next on one Feature is worked out from. */
-export interface NextActorInput {
+interface NextActorInput {
   status: FeatureStatus;
   owner?: PersonFacts;
   /** The people that the open Questions of the Feature are assigned to. */
@@ -123,7 +123,7 @@ export function reviewersByTicket(code: CodeFacts): Map<string, PersonFacts[]> {
 }
 
 /** Whether somebody, given by name or by account, is among the actors. */
-export function isAmong(actors: readonly Actor[], who: string): boolean {
+function isAmong(actors: readonly Actor[], who: string): boolean {
   return actors.some(
     ({ person }) => person !== undefined && (person.name === who || person.account === who),
   );

@@ -93,17 +93,17 @@ export interface CitedCommit {
 }
 
 /** What the links are worked out from. */
-export interface TraceInput {
+interface TraceInput {
   /** The Features and the Questions of the Tracker, which carry an ID of their own as the Tickets do. */
   featuresAndQuestions: readonly IdentifiedArtifact[];
   tickets: readonly ReadTicket[];
   specStore: SpecStoreFacts;
   commits: readonly CitedCommit[];
-  read: ReadArtifact;
+  parse: ReadArtifact;
 }
 
 /** Every link of the Project, in both directions. */
-export interface TraceLinks {
+interface TraceLinks {
   linksOf: (ticket: ReadTicket) => TicketLinks;
   /** The User stories of the Spec of the Feature with the given short name. None while it has no Spec. */
   userStoriesOf: (feature: string) => SnapshotUserStory[];
@@ -123,7 +123,7 @@ export interface TraceLinks {
  * Requirements and legacy entry points. A link is held only when both of its ends exist.
  */
 export function traceLinks(input: TraceInput): TraceLinks {
-  const specStore = readSpecStore(input.specStore, input.read);
+  const specStore = readSpecStore(input.specStore, input.parse);
   const ofCommits = linkCommits(input.commits, input.tickets);
   const ofTickets = linkTickets(input.tickets, specStore.userStories, ofCommits.byTicket);
   const tickets = input.tickets.map(
@@ -266,12 +266,12 @@ export function userStoriesWithoutTicket(features: readonly Feature[]): TracePro
 }
 
 /** What the Spec store holds: the Requirements, and the User stories of each Spec with what they trace to. */
-function readSpecStore(specStore: SpecStoreFacts, read: ReadArtifact) {
+function readSpecStore(specStore: SpecStoreFacts, parse: ReadArtifact) {
   const identified: IdentifiedArtifact[] = [];
   const requirements = new Map<string, Requirement>();
   const list = specStore.requirements;
   if (list !== undefined) {
-    for (const declared of read(list.text, 'requirements-list', list.link).ids) {
+    for (const declared of parse(list.text, 'requirements-list', list.link).ids) {
       if (declared.kind !== 'requirement') continue;
       const { id, place } = declared;
       identified.push({ kind: 'Requirement', id, link: list.link, line: place.line });
@@ -285,7 +285,7 @@ function readSpecStore(specStore: SpecStoreFacts, read: ReadArtifact) {
   const userStoriesByFeature = new Map<string, SnapshotUserStory[]>();
   for (const spec of specStore.specs) {
     if (userStoriesByFeature.has(spec.feature)) continue;
-    const parsed = read(spec.text, 'spec', spec.link);
+    const parsed = parse(spec.text, 'spec', spec.link);
     const ofSpec = new Map<number, SnapshotUserStory>();
     for (const found of parsed.ids) {
       if (found.kind !== 'user-story') continue;

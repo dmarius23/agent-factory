@@ -26,16 +26,16 @@ export type TicketStatusProblem = RuleProblem<
 >;
 
 /** Where one Ticket stands, and what is wrong with it. */
-export interface TicketStanding {
+interface TicketStanding {
   status: Ticket['status'];
   problems: TicketStatusProblem[];
 }
 
 /** Works out where the Ticket with the given Ticket ID stands: from what the Tracker says about it and from the work in git that cites it. */
-export type TicketStatusOf = (id: string, facts: TicketFacts) => TicketStanding;
+type TicketStatusOf = (id: string, facts: TicketFacts) => TicketStanding;
 
 /** The rules that give every Ticket its Ticket status, and what the parser found in the work in git. */
-export interface TicketStatusRules {
+interface TicketStatusRules {
   statusOf: TicketStatusOf;
   /** The problems the parser of `conventions` found in the text of the work, each with the link of the work. */
   problemsOfTheWork: SnapshotProblem[];

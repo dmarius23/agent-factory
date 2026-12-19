@@ -17,25 +17,25 @@ interface ListedProblem {
  * there is no error, 1 when there is at least one, and 2 when the tool could not run.
  */
 export function checkProject(
-  options: { read: ProjectRead; sample: boolean; json: boolean; now: Date },
+  options: { projectRead: ProjectRead; sample: boolean; json: boolean; now: Date },
   output: { print: (line: string) => void; printError: (line: string) => void },
 ): number {
-  const { read, sample, json, now } = options;
+  const { projectRead, sample, json, now } = options;
   let problems: ListedProblem[];
-  if (!read.ok) {
-    const ofConfiguration = read.configurationProblems ?? [];
+  if (!projectRead.ok) {
+    const ofConfiguration = projectRead.configurationProblems ?? [];
     if (ofConfiguration.length === 0) {
-      read.lines.forEach(output.printError);
+      projectRead.lines.forEach(output.printError);
       return 2;
     }
     problems = ofConfiguration.map(withFileAsArtifact);
   } else {
     const snapshot = buildProjectSnapshot({
-      configuration: read.configuration,
-      sources: read.sources,
+      configuration: projectRead.configuration,
+      sources: projectRead.sources,
       now,
     });
-    problems = [...read.configurationProblems.map(withFileAsArtifact), ...snapshot.problems];
+    problems = [...projectRead.configurationProblems.map(withFileAsArtifact), ...snapshot.problems];
   }
   const listed = errorsFirst(problems);
   const errors = listed.filter(({ severity }) => severity === 'error').length;

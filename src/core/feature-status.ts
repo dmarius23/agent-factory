@@ -16,7 +16,7 @@ export const FEATURE_STATUS_NAMES: Readonly<Record<FeatureStatus, string>> = {
 };
 
 /** What the Feature status of one Feature is worked out from. */
-export interface FeatureStanding {
+interface FeatureStanding {
   /** Whether the Tracker marks the Feature as dropped. */
   dropped: boolean;
   /** Whether a Question of the Feature is open. */

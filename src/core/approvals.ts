@@ -25,7 +25,7 @@ export interface BreakdownApproval {
 }
 
 /** The approvals of one Feature, worked out from the facts about its Spec and its approvals. */
-export interface FeatureApprovals {
+interface FeatureApprovals {
   /** Left out while the Spec was never approved. */
   specApproval?: SpecApproval;
   /** Left out while the breakdown was never approved. */
@@ -42,7 +42,7 @@ export type ApprovalProblem = RuleProblem<
 >;
 
 /** What the approvals of one Feature are worked out from. Either fact is left out when its source has none for the Feature. */
-export interface ApprovalsInput {
+interface ApprovalsInput {
   /** The short name of the Feature. */
   feature: string;
   spec: SpecFacts | undefined;

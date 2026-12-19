@@ -1,3 +1,4 @@
+import { groupBy } from './group-by.js';
 import type { RuleProblem } from './snapshot.js';
 
 /** An artifact that carries an ID of its own, which links from other artifacts end at. */
@@ -20,11 +21,7 @@ export type SameIdProblem = RuleProblem<'id-on-two-artifacts'>;
 
 /** One problem for each ID that more than one artifact of a kind carries, in the order the IDs are first met. */
 export function sameIdProblems(artifacts: readonly IdentifiedArtifact[]): SameIdProblem[] {
-  const byId = new Map<string, IdentifiedArtifact[]>();
-  for (const artifact of artifacts) {
-    const key = `${artifact.kind} ${artifact.id}`;
-    byId.set(key, [...(byId.get(key) ?? []), artifact]);
-  }
+  const byId = groupBy(artifacts, ({ kind, id }) => `${kind} ${id}`);
   return [...byId.values()].flatMap((sharing): SameIdProblem[] => {
     const [first] = sharing;
     if (first === undefined || sharing.length < 2) return [];

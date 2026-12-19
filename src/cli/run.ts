@@ -1,19 +1,18 @@
-import {
-  buildProjectSnapshot,
-  FEATURE_STATUS_NAMES,
-  sampleProject,
-  TICKET_STATUS_NAMES,
-} from '../core/index.js';
-import type { Actor, Feature, InventedProject, ProjectSnapshot } from '../core/index.js';
+import { buildProjectSnapshot, FEATURE_STATUS_NAMES, sampleProject } from '../core/index.js';
+import type { Feature, InventedProject, ProjectSnapshot } from '../core/index.js';
 import { checkProject } from './check-project.js';
+import { actsNextLines } from './acts-next-lines.js';
 import { approvalLines } from './approval-lines.js';
+import { widest } from './column-width.js';
+import { questionLines } from './question-lines.js';
 import { readProject } from './read-project.js';
 import type { Environment, ProjectRead } from './read-project.js';
+import { ticketLines } from './ticket-lines.js';
 import { unreadableSourceLines } from './unreadable-source-lines.js';
 import { userStoryLines } from './user-story-lines.js';
 
 /** Where the command-line tool prints: the standard output and the standard error of its process, line by line. */
-export interface Output {
+interface Output {
   print: (line: string) => void;
   printError: (line: string) => void;
 }
@@ -29,7 +28,7 @@ const USAGE = [
 ];
 
 /** What the tool can use besides its arguments. */
-export interface RunEnvironment extends Environment {
+interface RunEnvironment extends Environment {
   /** The project that `--sample` runs on. Without it, the sample project that ships with the package. */
   sample?: InventedProject;
   /** The current time. Without it, the clock. */
@@ -63,7 +62,7 @@ export function run(
   const sample = flags.includes('--sample');
   const json = flags.includes('--json');
   const now = environment.now ?? new Date();
-  const read: ProjectRead = sample
+  const projectRead: ProjectRead = sample
     ? {
         ok: true,
         ...(environment.sample ?? sampleProject()),
@@ -76,16 +75,16 @@ export function run(
       output.printError('"check" lists the problems of the whole project and takes no name.');
       return 2;
     }
-    return checkProject({ read, sample, json, now }, output);
+    return checkProject({ projectRead, sample, json, now }, output);
   }
-  if (!read.ok) {
-    read.lines.forEach(output.printError);
+  if (!projectRead.ok) {
+    projectRead.lines.forEach(output.printError);
     return 2;
   }
-  read.warnings.forEach(output.printError);
+  projectRead.warnings.forEach(output.printError);
   const snapshot = buildProjectSnapshot({
-    configuration: read.configuration,
-    sources: read.sources,
+    configuration: projectRead.configuration,
+    sources: projectRead.sources,
     now,
   });
   const everyFeature = [...snapshot.features, ...snapshot.droppedFeatures];
@@ -115,22 +114,10 @@ export function run(
   return 0;
 }
 
-/** The Questions of one Feature, open or answered, and whom each is assigned to. */
-function questionLines(feature: Feature): string[] {
-  if (feature.questions.length === 0) return ['  Questions: none'];
-  return [
-    '  Questions:',
-    ...feature.questions.map(
-      ({ id, open, assignee }) =>
-        `    ${id}  ${open ? 'open' : 'answered'}${assignee === undefined ? '' : `, assigned to ${assignee}`}`,
-    ),
-  ];
-}
-
 /** The Features of the project, and apart from them, under a line of their own, the Dropped Features. */
 function projectLines(snapshot: ProjectSnapshot): string[] {
   const { features, droppedFeatures } = snapshot;
-  const width = Math.max(0, ...[...features, ...droppedFeatures].map(({ name }) => name.length));
+  const width = widest([...features, ...droppedFeatures].map(({ name }) => name));
   if (droppedFeatures.length === 0) return statusLines(features, width);
   return [
     ...statusLines(features, width),
@@ -153,25 +140,6 @@ function statusLines(features: readonly Feature[], width: number): string[] {
   ]);
 }
 
-const ROLE_NAMES: Readonly<Record<Actor['role'], string>> = {
-  'feature-owner': 'Feature owner',
-  'question-assignee': 'Question assignee',
-  'spec-approver': 'Spec approver',
-  'breakdown-approver': 'breakdown approver',
-  'ticket-assignee': 'Ticket assignee',
-  reviewer: 'reviewer',
-  agent: 'agent',
-};
-
-/** Who acts next on a Feature, by role and by person where known, and what it waits on. */
-function actsNextLines({ actsNext }: Feature): string[] {
-  if (actsNext.actors.length === 0) return ['  Acts next: nobody'];
-  const actors = actsNext.actors.map(
-    ({ role, person }) => `${ROLE_NAMES[role]}${person === undefined ? '' : ` ${person.name}`}`,
-  );
-  return [`  Acts next: ${actors.join(', ')} (waits on ${actsNext.waitingOn})`];
-}
-
 /**
  * What a Feature waits for, one line for each dependency that is not met: the Feature, the stage
  * and where that Feature stands. A Blocked Feature whose dependency names an unknown or
@@ -190,20 +158,6 @@ function dependencyLines(feature: Feature): string[] {
   const waitedFor =
     feature.waitedForBy.length === 0 ? [] : [`  Waited for by ${feature.waitedForBy.join(', ')}`];
   return [...waits, ...unknown, ...waitedFor];
-}
-
-/** One line per Ticket of the Feature: its Ticket ID, its Ticket status and its title, in three columns. */
-function ticketLines(feature: Feature): string[] {
-  const rows = feature.tickets.map((ticket) => ({
-    id: ticket.id,
-    status: TICKET_STATUS_NAMES[ticket.status],
-    title: ticket.title,
-  }));
-  const idWidth = Math.max(0, ...rows.map((row) => row.id.length));
-  const statusWidth = Math.max(0, ...rows.map((row) => row.status.length));
-  return rows.map(
-    (row) => `  ${row.id.padEnd(idWidth)}  ${row.status.padEnd(statusWidth)}  ${row.title}`,
-  );
 }
 
 /**

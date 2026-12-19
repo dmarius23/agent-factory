@@ -1,3 +1,4 @@
+import { groupBy } from './group-by.js';
 import type { Sources, SourceName } from './facts.js';
 import type { Feature, Finding, SourceReading, ProjectProblem } from './snapshot.js';
 
@@ -58,13 +59,12 @@ export function withFindings(
   features: readonly Feature[],
   findings: readonly ({ feature: string } & Finding)[],
 ): Feature[] {
-  const byFeature = new Map<string, Finding[]>();
-  for (const { feature, by, content } of findings) {
-    byFeature.set(feature, [...(byFeature.get(feature) ?? []), { by, content }]);
-  }
+  const byFeature = groupBy(findings, ({ feature }) => feature);
   return features.map((feature) => {
     const found = byFeature.get(feature.name);
-    return found === undefined ? feature : { ...feature, findings: found };
+    return found === undefined
+      ? feature
+      : { ...feature, findings: found.map(({ by, content }) => ({ by, content })) };
   });
 }
 

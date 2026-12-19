@@ -46,6 +46,11 @@ export interface DependencyInput {
   dependencies: readonly Dependency[];
 }
 
+/** What a Feature without any dependency has: nothing is waited for, and nothing waits for it. */
+export function noDependencies(): FeatureDependencies {
+  return { blocked: false, waitsFor: [], dependenciesUnknown: [], waitedForBy: [] };
+}
+
 /** Works out, for every Feature, what it waits for and what waits for it, and the problems of the dependencies. */
 export function dependenciesOf(features: readonly DependencyInput[]): {
   of: Map<string, FeatureDependencies>;
