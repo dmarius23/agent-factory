@@ -87,9 +87,10 @@ export interface InventedFeature {
   source?: string | null;
   /**
    * What the `Area:` line of the Spec says, as it is written after the key, such as
-   * `src/payments/**, db/migrations/*payment*`. Without it, the Spec has no such line.
+   * `src/payments/**, db/migrations/*payment*`. Without it, a Spec that was ever approved owns
+   * `src/<short name>/**` and any other Spec has no such line; `null` leaves the line out.
    */
-  area?: string;
+  area?: string | null;
   /** The User stories of the Spec. Without them, the Spec has one User story, S1. */
   userStories?: InventedUserStory[];
   /** Who approved the Spec, each time it was approved. Without it, Ana Pop did. */
@@ -328,7 +329,14 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     const spec = feature.spec ?? 'none';
     if (spec === 'none') return;
     const edited = spec === 'approved-then-edited' || spec === 'approved-again';
-    const specText = inventedSpecText(title, feature.userStories, feature.source, feature.area);
+    const everApproved = spec !== 'written' && spec !== 'submitted';
+    const area = feature.area === undefined && everApproved ? `src/${name}/**` : feature.area;
+    const specText = inventedSpecText(
+      title,
+      feature.userStories,
+      feature.source,
+      area === null ? undefined : area,
+    );
     sources.specStore.specs.push({
       feature: name,
       text: specText,

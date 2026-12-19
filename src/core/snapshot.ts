@@ -277,6 +277,8 @@ export interface ProjectSnapshot {
    * order the code gives them, so that the exemptions can be checked. Empty while no commit is.
    */
   exemptCommits: ExemptCommit[];
+  /** How many of the Features carry a Drift mark. Dropped Features are not counted. */
+  driftedFeatures: number;
   /** How many of the Features wait on people, on agents and on nothing. Dropped Features and Features with an Unknown status are not counted. */
   waitingOn: { people: number; agents: number; nothing: number };
   /**

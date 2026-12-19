@@ -2,6 +2,7 @@ import { parseArtifact } from '../conventions/index.js';
 import type { Dependency, ProjectConfiguration } from '../conventions/index.js';
 import { checkCoverage, inventoryParser } from './coverage.js';
 import { driftFindings, DRIFT } from './drift.js';
+import { approvedSpecs, specsWithoutArea, withDriftOwner } from './drift-spec.js';
 import { approvalsOf } from './approvals.js';
 import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
@@ -106,6 +107,12 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     ({ feature }) => feature,
   );
 
+  // Drift: only Specs that were approved have an Area to drift from.
+  const approved = approvedSpecs(facts.specStore.specs, facts.approvals.features);
+  const drift = driftFindings(approved, facts.code, new Set(ticketsRead.map(({ id }) => id)));
+  const driftFindingsOf = [...drift.findings, ...specsWithoutArea(approved)];
+  const drifted = new Set(driftFindingsOf.map(({ feature }) => feature));
+
   // Working out the facts of each Feature.
   const context: FeatureContext = {
     input,
@@ -124,6 +131,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     userStoriesOf: links.userStoriesOf,
     specSourceOf: links.specSourceOf,
     problems,
+    drifted,
   };
   const workedOut = records.map((record) => workOutFeature(record, context));
   const dependencyFacts = dependenciesOf(workedOut.map(({ dependencyInput }) => dependencyInput));
@@ -137,15 +145,10 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     problems.push(...parsed.problems.map((problem) => ({ ...problem, link })));
     return parsed;
   });
-  const drift = driftFindings(
-    facts.specStore.specs,
-    facts.code,
-    new Set(ticketsRead.map(({ id }) => id)),
-  );
   const features = withFindings(featuresWorkedOut, [
     ...(input.findings ?? []),
     ...coverage.findings,
-    ...drift.findings,
+    ...driftFindingsOf,
   ]).map((feature) => ({
     ...feature,
     drift: feature.findings?.some(({ by }) => by === DRIFT) ?? false,
@@ -179,6 +182,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     ...(unowned.unownedCode === undefined ? {} : { unownedCode: unowned.unownedCode }),
     commits: links.commits,
     exemptCommits: drift.exempt,
+    driftedFeatures: live.filter((feature) => feature.drift).length,
     waitingOn: waitingCounts(live),
     unknownFeatures: live.filter((feature) => feature.status === 'unknown').length,
     sources: sourceReadings.readings,
@@ -202,6 +206,8 @@ interface FeatureContext {
   specSourceOf: (feature: string) => SpecSource | undefined;
   /** Where the problems of the approvals are added. */
   problems: ProjectProblem[];
+  /** The short names of the Features with a drift finding. */
+  drifted: ReadonlySet<string>;
 }
 
 /** The Feature as far as its own facts tell, and what its dependencies are worked out from. */
@@ -248,7 +254,7 @@ function workOutFeature(
   const status =
     approvalFactsMissing && statusFromFacts !== 'dropped' ? 'unknown' : statusFromFacts;
   const { specApproval, ...approvalsWithoutSpec } = approvals;
-  const actsNext = nextActorOf({
+  const ownActsNext = nextActorOf({
     status,
     ...(facts.owner === undefined ? {} : { owner: facts.owner }),
     openQuestionAssignees: openQuestions.flatMap(({ assignee }) =>
@@ -264,6 +270,10 @@ function workOutFeature(
     configuration: input.configuration,
     statusOfTicket: (id) => context.statusById.get(id),
   });
+  const actsNext =
+    context.drifted.has(name) && status !== 'dropped' && status !== 'unknown'
+      ? withDriftOwner(ownActsNext, facts.owner)
+      : ownActsNext;
   return {
     feature: {
       name,
