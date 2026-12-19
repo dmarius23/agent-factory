@@ -464,3 +464,44 @@ export function featurePageAnswer(): Extract<SnapshotAnswer, { ok: true }> {
     snapshot: buildProjectSnapshot({ ...project, now: NOW }),
   });
 }
+
+/**
+ * An invented shop for the Traceability view: `payments` has a full chain (REQ-1, payments/S1,
+ * payments.T1, a commit and a pull request), a User story without a Ticket (S2), a User story that
+ * names an unknown Requirement (S3), and a Ticket that traces to an unknown User story (T2). One
+ * commit cites a Ticket that does not exist and one cites none.
+ */
+export function traceSnapshot(): ProjectSnapshot {
+  return buildProjectSnapshot({
+    ...inventProject()
+      .requirements('REQ-1', 'REQ-2')
+      .feature('payments', {
+        title: 'Invoices and payments',
+        spec: 'approved',
+        breakdown: 'approved',
+        userStories: [{ tracesTo: 'REQ-1' }, { tracesTo: 'REQ-2' }, { tracesTo: 'REQ-9' }],
+        tickets: [
+          {
+            title: 'Issue invoices',
+            tracesTo: 'payments/S1',
+            work: ['commit-on-default-branch', 'open-pull-request'],
+          },
+          { title: 'Take card payments', tracesTo: 'payments/S7' },
+        ],
+      })
+      .feature('customers', { title: 'Customer accounts', spec: 'approved' })
+      .commit({
+        id: '9f8e7d6c5b4a',
+        message: 'payments.T9 Mystery change',
+        paths: ['src/payments/a.ts'],
+      })
+      .commit({ id: '1111111aaaa', message: 'Tidy imports', paths: ['src/customers/b.ts'] })
+      .build(),
+    now: NOW,
+  });
+}
+
+/** The Snapshot answer for `traceSnapshot`. */
+export function traceAnswer(): Extract<SnapshotAnswer, { ok: true }> {
+  return shopAnswer('1.2.3', { snapshot: traceSnapshot(), mark: 'mark-trace' });
+}
