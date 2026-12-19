@@ -3,13 +3,8 @@ import { parseArtifact } from '../conventions/index.js';
 import type { PersonFacts, QuestionFacts, TicketFacts, TrackerFacts } from '../core/index.js';
 import { noCredentials, refusal } from './failures.js';
 import type { Unavailable } from './failures.js';
-import {
-  API,
-  NO_CREDENTIAL,
-  allOf,
-  githubToken,
-  headers as githubHeaders,
-} from './spec-pull-requests.js';
+import { API, allOf, githubGetter, githubToken } from './github-http.js';
+import { NO_CREDENTIAL } from './spec-pull-requests.js';
 import type { GitHubOptions } from './spec-pull-requests.js';
 
 /** The issue of GitHub as far as the store reads it. */
@@ -55,19 +50,16 @@ export function issuesGet(
   repository: string,
   subject: ReadSubject = { of: 'issues', under: 'tracker' },
 ): IssuesGet {
-  return async <Answer>(path: string): Promise<Answer> => {
-    const answer = await options.fetch(`${API}/repos/${repository}${path}`, {
-      method: 'GET',
-      headers: githubHeaders(token),
-    });
-    if (answer.status !== 200) {
-      throw new IssuesRefused(
-        refusal('GitHub', answer.status, { kind: 'repository', key: repository, ...subject }),
-        answer.status,
-      );
-    }
-    return (await answer.json()) as Answer;
-  };
+  return githubGetter(
+    options.fetch,
+    token,
+    `${API}/repos/${repository}`,
+    (status) =>
+      new IssuesRefused(
+        refusal('GitHub', status, { kind: 'repository', key: repository, ...subject }),
+        status,
+      ),
+  );
 }
 
 /** What a read gives when GitHub cannot be asked or says no. Nothing of what GitHub said, which might hold a secret. */
@@ -138,7 +130,7 @@ export function createGitHubIssuesSource(options: GitHubOptions): AsyncStoreSour
       };
     }
     const token = await githubToken(options);
-    if (token === undefined) return noCredentials('GitHub', NO_CREDENTIAL);
+    if (token === undefined) return noCredentials(NO_CREDENTIAL);
 
     try {
       const get = issuesGet(options, token, tracker.repository);

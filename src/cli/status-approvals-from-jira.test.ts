@@ -65,7 +65,7 @@ describe('agent-factory status <feature> with the approvals read from the histor
   ])('prints who approved $feature, when and in which version', async ({ feature, lines }) => {
     const { exitCode, printed, errors } = await status(feature);
 
-    expect(errors).toEqual([]);
+    expect(errors).toEqual(['Read 5 Tickets...', 'Read 10 Tickets...', 'Read 15 Tickets.']);
     expect(exitCode).toBe(0);
     expect(printed).toEqual(expect.arrayContaining(lines));
   });

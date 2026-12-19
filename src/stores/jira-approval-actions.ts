@@ -1,6 +1,7 @@
 import type { EpicStatusNames } from '../conventions/index.js';
 import { atlassianRequest } from './atlassian-credentials.js';
 import type { AtlassianCredentials } from './atlassian-credentials.js';
+import { refusal } from './failures.js';
 import type { HttpAnswer, HttpFetch } from './recording.js';
 
 /** What every approval action needs. The writes are made with the credentials of the person. */
@@ -117,26 +118,12 @@ async function transitionEpic(
 }
 
 async function refused(answer: HttpAnswer, input: JiraActionInput): Promise<JiraActionResult> {
-  if (answer.status === 401) {
-    return {
-      ok: false,
-      reason:
-        'Jira rejected the Atlassian email and API token. Check ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN: the token may have expired (API tokens last one year at most), so create a new one.',
-    };
-  }
-  if (answer.status === 404) {
-    return {
-      ok: false,
-      reason: `Jira has no issue "${input.epic}" on ${input.site}. Check the key of the Epic and the "site" under "tracker" in docs/agents/issue-tracker.md.`,
-    };
-  }
-  const reasons = await reasonsOf(answer);
+  const reasons = [401, 404, 429].includes(answer.status) ? [] : await reasonsOf(answer);
+  if (reasons.length > 0) return { ok: false, reason: `Jira refused: ${reasons.join(' ')}` };
   return {
     ok: false,
-    reason:
-      reasons.length > 0
-        ? `Jira refused: ${reasons.join(' ')}`
-        : `Jira refused (${answer.status}) and gave no reason. Ask the Jira administrator who may approve.`,
+    reason: refusal('Jira', answer.status, { kind: 'issue', key: input.epic, site: input.site })
+      .unavailable,
   };
 }
 

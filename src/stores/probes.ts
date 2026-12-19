@@ -1,6 +1,6 @@
 import type { ProjectConfiguration } from '../conventions/index.js';
 import { atlassianCredentials, atlassianRequest } from './atlassian-credentials.js';
-import { tokenFromEnvironment } from './code-store.js';
+import { githubHeaders, githubToken } from './github-http.js';
 import type { HttpFetch } from './recording.js';
 
 /**
@@ -183,18 +183,13 @@ function githubProbe(options: ProbeOptions): Probe {
   const ask = async (configuration: ProjectConfiguration, etag?: string) => {
     const { code } = configuration;
     if (code?.gitHost !== 'github') throw new Error('Not a GitHub repository.');
-    const token = (await options.loginToken()) ?? tokenFromEnvironment(options.environment);
+    const token = await githubToken(options);
     if (token === undefined) throw new Error('No GitHub credential.');
     return options.fetch(
       `https://api.github.com/repos/${code.repository}/pulls?state=open&per_page=100&sort=updated&direction=desc`,
       {
         method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github+json',
-          'X-GitHub-Api-Version': '2022-11-28',
-          ...(etag === undefined ? {} : { 'If-None-Match': etag }),
-        },
+        headers: githubHeaders(token, etag === undefined ? {} : { 'If-None-Match': etag }),
       },
     );
   };

@@ -81,7 +81,7 @@ export function createLocalMarkdownSource(options: GitHubOptions): AsyncStoreSou
     }
     if (code?.gitHost !== 'github') return { unavailable: NO_CODE };
     const token = await githubToken(options);
-    if (token === undefined) return noCredentials('GitHub', NO_CREDENTIAL);
+    if (token === undefined) return noCredentials(NO_CREDENTIAL);
 
     const { repository, defaultBranch } = code;
     const folder = folderOf(tracker.folder);

@@ -7,7 +7,9 @@ import type { CacheFile } from './cache.js';
 import { cacheSources, createCachedStores } from './cached-stores.js';
 import { registerCodeSource } from './code-store.js';
 import { registerConfluenceSource } from './confluence-store.js';
+import { registerGitHubIssuesSource } from './github-issues-store.js';
 import { registerJiraSource } from './jira-store.js';
+import { registerLocalMarkdownSource } from './local-markdown-store.js';
 import { defaultProbes } from './probes.js';
 import { replayFetch } from './recording.js';
 import type { HttpFetch, Recording } from './recording.js';
@@ -438,4 +440,56 @@ describe('the sources of the command line', () => {
     expect(requests).toHaveLength(1);
     expect(one).toMatchObject({ lastRead: '2026-12-19T10:00:00Z' });
   });
+});
+
+describe('the refresh budget of the stores without a probe', () => {
+  const tracked = (kind: 'local-markdown' | 'github-issues'): ProjectConfiguration => ({
+    tracker:
+      kind === 'local-markdown' ? { kind, folder: '.scratch' } : { kind, repository: 'acme/shop' },
+    code: { gitHost: 'github', repository: 'acme/shop', defaultBranch: 'main' },
+  });
+
+  it.each([
+    {
+      store: 'the local markdown store',
+      kind: 'local-markdown' as const,
+      recording: 'shop-sample-github-files',
+      register: registerLocalMarkdownSource,
+      budget: 18,
+    },
+    {
+      store: 'the GitHub issues store',
+      kind: 'github-issues' as const,
+      recording: 'shop-sample-github-issues',
+      register: registerGitHubIssuesSource,
+      budget: 13,
+    },
+  ])(
+    'reads $store again on a refresh, with $budget requests to GitHub',
+    async ({ kind, recording, register, budget }) => {
+      const replayed = replayFetch(load(recording));
+      const requests: string[] = [];
+      const fetch: HttpFetch = async (url, init) => (requests.push(url), replayed(url, init));
+      const registry = createSourceRegistry();
+      register(registry, {
+        fetch,
+        environment: { GH_TOKEN: 'ghp-1' },
+        loginToken: async () => undefined,
+      });
+      const stores = createCachedStores({
+        registry,
+        cache: createStoreCache(memoryFile(), '1.0.0'),
+        probes: {},
+      });
+      const config = tracked(kind);
+
+      await stores.loadAll(config);
+      const first = requests.length;
+      const refreshed = await stores.refresh(config);
+
+      expect(first).toBe(budget);
+      expect(requests.length - first).toBe(first);
+      expect(refreshed.changed).toBe(true);
+    },
+  );
 });

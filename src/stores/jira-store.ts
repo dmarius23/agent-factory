@@ -1,7 +1,8 @@
 import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/source-registry.js';
 import type { PersonFacts, TrackerFacts } from '../core/index.js';
-import { atlassianCredentials, atlassianRequest } from './atlassian-credentials.js';
+import { atlassianCredentials } from './atlassian-credentials.js';
 import { noCredentials, refusal, unreachable } from './failures.js';
+import { searchAllOfJira } from './jira-search.js';
 import type { HttpFetch } from './recording.js';
 import { linesOfRichText } from './rich-text.js';
 
@@ -25,7 +26,6 @@ const FIELDS = [
   'labels',
   'issuelinks',
 ];
-const SEARCH_PATH = '/rest/api/3/search/jql';
 const FEATURE_LINE = /^Feature:\s/;
 
 interface JiraUser {
@@ -54,12 +54,6 @@ interface JiraLink {
   outwardIssue?: { key?: string };
 }
 
-interface SearchPage {
-  issues?: JiraIssue[];
-  nextPageToken?: string;
-  isLast?: boolean;
-}
-
 /**
  * The Jira source: reads the Features (Epics whose description opens with a `Feature:` line) and
  * their Tickets (the Stories under them) of the Jira project of the Project configuration, in
@@ -75,39 +69,31 @@ export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
       };
     }
     const credentials = atlassianCredentials(options.environment);
-    if (!credentials.ok) return noCredentials('Jira', credentials.reason);
+    if (!credentials.ok) return noCredentials(credentials.reason);
 
-    const issues: JiraIssue[] = [];
-    let nextPageToken: string | undefined;
+    let issues: JiraIssue[];
     try {
-      do {
-        const { url, headers } = atlassianRequest(credentials, tracker.site, SEARCH_PATH);
-        const answer = await options.fetch(url, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            jql: `project = "${tracker.project}" ORDER BY key ASC`,
-            fields: FIELDS,
-            maxResults: options.pageSize ?? 100,
-            ...(nextPageToken === undefined ? {} : { nextPageToken }),
+      const found = await searchAllOfJira<JiraIssue>({
+        fetch: options.fetch,
+        credentials,
+        site: tracker.site,
+        body: { jql: `project = "${tracker.project}" ORDER BY key ASC`, fields: FIELDS },
+        pageSize: options.pageSize ?? 100,
+        onPage: (loaded, finished) =>
+          context?.onProgress?.({
+            store: 'tracker',
+            loaded,
+            ...(finished ? { finished: true as const } : {}),
           }),
+      });
+      if ('status' in found) {
+        return refusal('Jira', found.status, {
+          kind: 'project',
+          key: tracker.project,
+          site: tracker.site,
         });
-        if (answer.status !== 200) {
-          return refusal('Jira', answer.status, {
-            kind: 'project',
-            key: tracker.project,
-            site: tracker.site,
-          });
-        }
-        const page = (await answer.json()) as SearchPage;
-        issues.push(...(page.issues ?? []));
-        nextPageToken = page.isLast === false ? page.nextPageToken : undefined;
-        context?.onProgress?.({
-          store: 'tracker',
-          loaded: issues.length,
-          ...(nextPageToken === undefined ? { finished: true as const } : {}),
-        });
-      } while (nextPageToken !== undefined);
+      }
+      issues = found.issues;
     } catch {
       return unreachable('Jira', tracker.site, 'tracker');
     }

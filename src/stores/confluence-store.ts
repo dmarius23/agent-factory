@@ -77,7 +77,7 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
       };
     }
     const credentials = atlassianCredentials(options.environment);
-    if (!credentials.ok) return noCredentials('Confluence', credentials.reason);
+    if (!credentials.ok) return noCredentials(credentials.reason);
 
     const { site, space, parentPage, requirementsPage } = specStore;
     /** Whether Confluence says there is no such space: asked only after a page was not found. */
@@ -187,7 +187,7 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
         const token = await githubToken(github);
         read =
           token === undefined
-            ? noCredentials('GitHub', NO_CREDENTIAL)
+            ? noCredentials(NO_CREDENTIAL)
             : await approvalsFromGitHubLabels({
                 get: issuesGet(github, token, tracker.repository),
                 repository: tracker.repository,

@@ -44,7 +44,7 @@ describe('agent-factory status on the Project configuration of this repository, 
   it('prints the Features of this project, read from Jira', async () => {
     const { exitCode, printed, errors } = await status(environment);
 
-    expect(errors).toEqual([]);
+    expect(errors).toEqual(['Read 5 Tickets...', 'Read 10 Tickets...', 'Read 15 Tickets.']);
     expect(exitCode).toBe(0);
     expect(printed).toEqual([
       'conventions  Spec in progress',

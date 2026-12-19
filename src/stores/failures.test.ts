@@ -9,7 +9,7 @@ describe('the failures of a store', () => {
   ] as const)(
     'gives %s without a credential the reason %s, naming the system',
     (system, failure, message) => {
-      expect(noCredentials(system, message)).toEqual({ unavailable: message, failure });
+      expect(noCredentials(message)).toEqual({ unavailable: message, failure });
     },
   );
 

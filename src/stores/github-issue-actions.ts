@@ -8,7 +8,13 @@ import {
 import type { GitHubIssue } from './github-issues-store.js';
 import { BREAKDOWN_APPROVED, SPEC_APPROVED, SPEC_SUBMITTED } from './github-issue-approvals.js';
 import type { HttpAnswer } from './recording.js';
-import { API, NO_CREDENTIAL, githubToken, headers } from './spec-pull-requests.js';
+import {
+  API,
+  githubHeaders,
+  githubToken,
+  whyNotWritten as whyNotWrittenToGitHub,
+} from './github-http.js';
+import { NO_CREDENTIAL } from './spec-pull-requests.js';
 import type { GitHubOptions } from './spec-pull-requests.js';
 
 /** The result of an action: the link to the issue or the comment, or why nothing was done. */
@@ -29,7 +35,7 @@ export function approveOnGitHubIssue(
     const added = await write('POST', `/issues/${issue.number}/labels`, { labels: [label] });
     return added.status === 200
       ? { ok: true, link: linkOf(issue, repository) }
-      : { ok: false, reason: await whyNotWritten(added) };
+      : { ok: false, reason: await whyNotWritten(added, repository) };
   });
 }
 
@@ -52,13 +58,13 @@ export function requestChangesOnGitHubIssue(
   }
   return onIssueOf(options, repository, action.feature, async (issue, write) => {
     const taken = await write('DELETE', `/issues/${issue.number}/labels/${SPEC_SUBMITTED}`);
-    if (taken.status !== 200) return { ok: false, reason: await whyNotWritten(taken) };
+    if (taken.status !== 200) return { ok: false, reason: await whyNotWritten(taken, repository) };
     const commented = await write('POST', `/issues/${issue.number}/comments`, { body: comment });
     if (commented.status === 201) {
       const sent = (await commented.json()) as { html_url?: string };
       return { ok: true, link: sent.html_url ?? linkOf(issue, repository) };
     }
-    const reason = await whyNotWritten(commented);
+    const reason = await whyNotWritten(commented, repository);
     try {
       const restored = await write('POST', `/issues/${issue.number}/labels`, {
         labels: [SPEC_SUBMITTED],
@@ -101,7 +107,7 @@ async function onIssueOf(
       options.fetch(`${API}/repos/${repository}${path}`, {
         method,
         headers: {
-          ...headers(token),
+          ...githubHeaders(token),
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -116,20 +122,10 @@ async function onIssueOf(
   }
 }
 
-async function whyNotWritten(answer: HttpAnswer): Promise<string> {
-  if (answer.status === 401) {
-    return 'GitHub rejected the token, so nothing was changed. Run "gh auth login" again, or create a new personal access token in GH_TOKEN.';
-  }
-  let message = '';
-  try {
-    message = String(((await answer.json()) as { message?: string }).message ?? '');
-  } catch {
-    // The answer has no reason to give.
-  }
-  const reason = message === '' ? `GitHub answered ${answer.status}` : `GitHub said: ${message}`;
-  const advice =
-    answer.status === 403 || answer.status === 404
-      ? ' Your account may not be allowed to change issues in this repository: a personal access token needs write access to issues.'
-      : '';
-  return `${reason}. Nothing was changed.${advice}`;
+function whyNotWritten(answer: HttpAnswer, repository: string): Promise<string> {
+  return whyNotWrittenToGitHub(answer, repository, {
+    outcome: 'Nothing was changed.',
+    ability: 'change issues in this repository',
+    needs: 'issues',
+  });
 }

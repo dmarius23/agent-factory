@@ -17,6 +17,7 @@ export type System = 'Jira' | 'Confluence' | 'GitHub';
 export type Subject =
   | { kind: 'project'; key: string; site: string }
   | { kind: 'space'; key: string; site: string }
+  | { kind: 'issue'; key: string; site: string }
   | { kind: 'page'; id: string; setting: string; space: string; site: string }
   | {
       kind: 'repository';
@@ -32,7 +33,7 @@ const ATLASSIAN_TOKEN =
   'Check ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN: the token may have expired (API tokens last one year at most), so create a new one.';
 
 /** No credential at all: `message` says which one is missing and how to give it. */
-export function noCredentials(_system: System, message: string): Unavailable {
+export function noCredentials(message: string): Unavailable {
   return { unavailable: message, failure: 'no-credentials' };
 }
 
@@ -73,6 +74,13 @@ export function refusal(system: System, status: number, subject: Subject): Unava
   };
 }
 
+/** What to add when a write was refused with 403 or 404: what the account may not be allowed (`ability`) and what the token needs (`needs`). */
+export function writeAdvice(status: number, ability: string, needs: string): string {
+  return status === 403 || status === 404
+    ? ` Your account may not be allowed to ${ability}: a personal access token needs write access to ${needs}.`
+    : '';
+}
+
 function notAllowed(system: System, subject: Subject): string {
   switch (subject.kind) {
     case 'repository':
@@ -81,6 +89,8 @@ function notAllowed(system: System, subject: Subject): string {
       return `${system} does not let this account read the page ${subject.id} of the space "${subject.space}". Ask for read access to the space.`;
     case 'space':
       return `${system} does not let this account read the space "${subject.key}". Ask for read access to it.`;
+    case 'issue':
+      return `${system} does not let this account change the issue "${subject.key}". Ask the ${system} administrator who may approve.`;
     case 'project':
       return `${system} does not let this account read the project "${subject.key}". Ask for read access to it.`;
   }
@@ -94,6 +104,8 @@ function notFound(system: System, subject: Subject): string {
       return `${system} has no page ${subject.id} on ${subject.site}. Correct "${subject.setting}" under "spec-store" in ${CONFIGURATION_FILE}.`;
     case 'space':
       return `${system} has no space "${subject.key}" on ${subject.site}. Correct "space" under "spec-store" in ${CONFIGURATION_FILE}.`;
+    case 'issue':
+      return `${system} has no issue "${subject.key}" on ${subject.site}. Check the key of the Epic and the "site" under "tracker" in ${CONFIGURATION_FILE}.`;
     case 'project':
       return `${system} has no project "${subject.key}" on ${subject.site}. Correct "project" under "tracker" in ${CONFIGURATION_FILE}.`;
   }

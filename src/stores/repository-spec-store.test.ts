@@ -459,3 +459,16 @@ describe('the breakdown approvals, which the Tracker keeps', () => {
     expect('facts' in reading && reading.facts.approvals).toBeUndefined();
   });
 });
+
+describe('the refresh budget of the repository-files store', () => {
+  it('has no probe, so a refresh reads the Specs again with the same 13 requests to GitHub', async () => {
+    const { read, requests } = source();
+
+    await read(configuration);
+    const first = requests.length;
+    await read(configuration);
+
+    expect(first).toBe(13);
+    expect(requests.length - first).toBe(first);
+  });
+});
