@@ -117,6 +117,6 @@ Write the drafts exactly as agreed. Done when all of these hold:
 
 ### 5. Done
 
-Tell the developer which files changed. Name the command that checks the result: `agent-factory check`, the check command of the agent factory command-line tool, reports every missing or wrong value of the Project configuration with its file and its key. To change a store or a person later, they run this skill again.
+Tell the developer which files changed. Name the command that checks the result: `agent-factory check`, the check command of the agent factory command-line tool, reports every missing or wrong value of the Project configuration with its file and its key. Say what its exit code means: 1 means the Project configuration has an error, so run this skill again; 2 after the line "The Project configuration is valid." means the setup is right and this version of agent-factory has no source yet for the stores it lists, which is not a fault of the setup. To change a store or a person later, they run this skill again.
 
 Done when your message names the changed files and the command.

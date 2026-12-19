@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createSourceRegistry, inventProject, sampleProject } from '../index.js';
 import type { InventedProject } from '../index.js';
@@ -231,5 +232,82 @@ describe('agent-factory check when the tool cannot run', () => {
 
     expect(exitCode).toBe(2);
     expect(errors[0]).toBe('"check" lists the problems of the whole project and takes no name.');
+  });
+});
+
+describe('agent-factory check on a valid Project configuration whose stores have no source', () => {
+  /** The files of this repository's own Project configuration. */
+  function ownFile(path: string): string | undefined {
+    try {
+      return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    } catch {
+      return undefined;
+    }
+  }
+
+  it('says the Project configuration is valid, names each store without a source, and exits with 2', () => {
+    const { exitCode, printed, errors } = check([], { readFile: ownFile });
+
+    expect(exitCode).toBe(2);
+    expect(errors).toEqual([]);
+    expect(printed).toEqual([
+      'The Project configuration is valid.',
+      'This version of agent-factory has no source for:',
+      '  the Tracker "jira"',
+      '  the Spec store "confluence"',
+      '  the code "github"',
+    ]);
+  });
+
+  it('lists the warnings of the Project configuration before the stores without a source', () => {
+    const { exitCode, printed } = check([], {
+      readFile: (path) =>
+        path === 'docs/agents/agent-factory.md'
+          ? (ownFile(path) ?? '').replace('---\n', '---\ncolour: red\n')
+          : ownFile(path),
+    });
+
+    expect(exitCode).toBe(2);
+    expect(printed.slice(0, 2)).toEqual([
+      expect.stringMatching(/^warning: docs\/agents\/agent-factory\.md: The key "colour"/),
+      'The Project configuration is valid.',
+    ]);
+  });
+
+  it('holds the problems and the stores without a source in the JSON', () => {
+    const { exitCode, printed } = check(['--json'], { readFile: ownFile });
+
+    expect(exitCode).toBe(2);
+    expect(JSON.parse(printed.join('\n'))).toEqual({
+      errors: 0,
+      warnings: 0,
+      problems: [],
+      missingSources: [
+        { store: 'tracker', kind: 'jira' },
+        { store: 'spec-store', kind: 'confluence' },
+        { store: 'code', kind: 'github' },
+      ],
+    });
+  });
+});
+
+describe('agent-factory check on an invalid Project configuration whose stores have no source', () => {
+  it('lists the error with its file and key and exits with 1', () => {
+    const { exitCode, printed } = check([], {
+      readFile: (path) => {
+        const text = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+        return path === 'docs/agents/issue-tracker.md'
+          ? text.replace(/^ {2}project: .*\n/m, '')
+          : text;
+      },
+    });
+
+    expect(exitCode).toBe(1);
+    expect(printed).toEqual([
+      expect.stringMatching(
+        /^error: docs\/agents\/issue-tracker\.md: The key "tracker\.project" is missing/,
+      ),
+      '1 error, 0 warnings.',
+    ]);
   });
 });

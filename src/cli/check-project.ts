@@ -1,6 +1,6 @@
 import { buildProjectSnapshot } from '../core/index.js';
 import type { ConfigurationProblem } from '../conventions/index.js';
-import type { ProjectRead } from './read-project.js';
+import type { MissingSource, ProjectRead } from './read-project.js';
 
 /** A problem as `check` lists it, wherever it was found. */
 interface ListedProblem {
@@ -24,6 +24,10 @@ export function checkProject(
   let problems: ListedProblem[];
   if (!projectRead.ok) {
     const ofConfiguration = projectRead.configurationProblems ?? [];
+    const { missingSources } = projectRead;
+    if (missingSources !== undefined) {
+      return listWithoutSources(ofConfiguration, missingSources, json, output);
+    }
     if (ofConfiguration.length === 0) {
       projectRead.lines.forEach(output.printError);
       return 2;
@@ -50,6 +54,40 @@ export function checkProject(
       output.print(`${count(errors, 'error')}, ${count(warnings, 'warning')}.`);
   }
   return errors > 0 ? 1 : 0;
+}
+
+/**
+ * The Project configuration is valid but some stores have no source: lists the warnings of the
+ * configuration, says it is valid, then names each store without a source. Exits with 2, because
+ * the project itself could not be checked.
+ */
+function listWithoutSources(
+  ofConfiguration: readonly ConfigurationProblem[],
+  missingSources: readonly MissingSource[],
+  json: boolean,
+  output: { print: (line: string) => void },
+): number {
+  const warnings = errorsFirst(ofConfiguration.map(withFileAsArtifact));
+  if (json) {
+    output.print(
+      JSON.stringify(
+        {
+          errors: 0,
+          warnings: warnings.length,
+          problems: warnings,
+          missingSources: missingSources.map(({ store, kind }) => ({ store, kind })),
+        },
+        null,
+        2,
+      ),
+    );
+  } else {
+    warnings.forEach((problem) => output.print(line(problem)));
+    output.print('The Project configuration is valid.');
+    output.print('This version of agent-factory has no source for:');
+    missingSources.forEach(({ named }) => output.print(`  ${named}`));
+  }
+  return 2;
 }
 
 function line({ severity, artifact, message, link }: ListedProblem): string {
