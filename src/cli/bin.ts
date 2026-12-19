@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { run } from './run.js';
+import { registerJiraSource } from '../stores/index.js';
+import { runAsync } from './run-async.js';
+import { createSourceRegistry } from './source-registry.js';
 
 /** The text of a file of the repository the tool is run in, or nothing when it cannot be read. */
 function readFile(path: string): string | undefined {
@@ -12,8 +14,11 @@ function readFile(path: string): string | undefined {
   }
 }
 
-process.exitCode = run(
+const sources = createSourceRegistry();
+registerJiraSource(sources, { fetch, environment: process.env });
+
+process.exitCode = await runAsync(
   process.argv.slice(2),
   { print: (line) => console.log(line), printError: (line) => console.error(line) },
-  { readFile },
+  { readFile, sources },
 );
