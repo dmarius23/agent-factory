@@ -39,6 +39,10 @@ export function parseProjectConfiguration(
       'ticket-movers',
       'may move a Ticket from one Ticket status to another',
     ),
+    agentFactoryVersion: block.optionalText('agent-factory-version', {
+      what: 'the version of the command-line tool that the project pins',
+      example: '1.4.0',
+    }),
   }));
   return {
     configuration: withoutMissing({

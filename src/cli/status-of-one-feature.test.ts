@@ -9,7 +9,7 @@ function agentFactory(...args: string[]): {
 } {
   const printed: string[] = [];
   const errors: string[] = [];
-  const exitCode = run(args, {
+  const exitCode = run([...args, '--sample'], {
     print: (line) => printed.push(line),
     printError: (line) => errors.push(line),
   });
@@ -34,6 +34,7 @@ describe('agent-factory status <feature>', () => {
       '  User stories:',
       '    customers/S1  As a customer, I want customer accounts, so that the shop works for me.',
       '      Tickets: customers.T1, customers.T2',
+      '  Questions: none',
     ]);
   });
 
@@ -49,6 +50,7 @@ describe('agent-factory status <feature>', () => {
       '  User stories:',
       '    payments/S1  As a customer, I want invoices and payments, so that the shop works for me.',
       '      Tickets: none',
+      '  Questions: none',
     ]);
   });
 
@@ -63,6 +65,7 @@ describe('agent-factory status <feature>', () => {
       '  User stories:',
       '    loyalty/S1  As a customer, I want loyalty points, so that the shop works for me.',
       '      Tickets: none',
+      '  Questions: none',
     ]);
   });
 

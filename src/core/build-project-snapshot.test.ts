@@ -168,6 +168,7 @@ describe('building the project snapshot only computes', () => {
             ],
           },
           tickets: [],
+          questions: [],
           ticketsDone: 0,
           ticketsTotal: 0,
           userStories: [],

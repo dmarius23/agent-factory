@@ -108,6 +108,11 @@ export interface ProjectConfiguration {
   breakdownApprovers?: Person[];
   /** Who may move a Ticket from one Ticket status to another. */
   ticketMovers?: Person[];
+  /**
+   * The version of the command-line tool that the Project pins, such as `1.4.0`. Only a Project
+   * without a Node.js package file records it here; the others pin it in their package file.
+   */
+  agentFactoryVersion?: string;
 }
 
 /** Something that is wrong in the Project configuration. Its place is the place in its file. */

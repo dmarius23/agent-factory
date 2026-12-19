@@ -47,6 +47,17 @@ export interface Ticket extends TicketLinks {
   link: string;
 }
 
+/** One Question of a Feature in the project snapshot. */
+export interface Question {
+  /** The Question ID, such as `payments.Q2`. */
+  id: string;
+  /** Whether the Question has no answer yet. */
+  open: boolean;
+  /** The name of the person it is assigned to. Left out when it is assigned to nobody. */
+  assignee?: string;
+  link: string;
+}
+
 /** One Feature in the project snapshot. */
 export interface Feature extends FeatureDependencies {
   /** The short name of the Feature, such as `payments`. */
@@ -62,6 +73,8 @@ export interface Feature extends FeatureDependencies {
   waitsFor: (UnmetDependency & { actsNext: NextActor })[];
   /** The Tickets of the Feature, in the order the Tracker gives them. Empty while none exist yet. */
   tickets: Ticket[];
+  /** The Questions of the Feature, in the order the Tracker gives them. */
+  questions: Question[];
   /** How many of its Tickets are done. */
   ticketsDone: number;
   /** How many Tickets it has, not counting those closed as wontfix. */

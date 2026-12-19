@@ -6,6 +6,8 @@ import {
 } from '../core/index.js';
 import type { Actor, Feature, InventedProject, ProjectSnapshot } from '../core/index.js';
 import { approvalLines } from './approval-lines.js';
+import { readProject } from './read-project.js';
+import type { Environment } from './read-project.js';
 import { unreadableSourceLines } from './unreadable-source-lines.js';
 import { userStoryLines } from './user-story-lines.js';
 
@@ -16,28 +18,61 @@ export interface Output {
 }
 
 const USAGE = [
-  'Usage: agent-factory status [feature]',
+  'Usage: agent-factory status [feature] [--json] [--sample]',
   '  status            Print every Feature with its Feature status.',
-  '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets.',
+  '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets and its Questions.',
+  '  --json            Print JSON, with the content of the project snapshot, instead of text.',
+  '  --sample          Run on the sample project, invented data that ships with agent-factory.',
 ];
+
+/** What the tool can use besides its arguments. */
+export interface RunEnvironment extends Environment {
+  /** The project that `--sample` runs on. Without it, the sample project that ships with the package. */
+  sample?: InventedProject;
+  /** The current time. Without it, the clock. */
+  now?: Date;
+}
 
 /**
  * Runs `agent-factory <args>` and returns its exit code: 0 when all is well, 2 when the tool could
- * not run, which includes a name that no Feature has. Until real stores can be read, it runs on
- * the sample project.
+ * not run: no Project configuration, a problem in it, no source for a store, a source that cannot
+ * be read, or a name that no Feature has. It never prints a stack trace.
  */
 export function run(
   args: readonly string[],
   output: Output,
-  project: InventedProject = sampleProject(),
+  environment: RunEnvironment = {},
 ): number {
-  const [command, featureName] = args;
-  if (command !== 'status') {
-    output.printError(command === undefined ? 'Name a command.' : `"${command}" is not a command.`);
+  const flags = args.filter((arg) => arg.startsWith('--'));
+  const [command, featureName] = args.filter((arg) => !arg.startsWith('--'));
+  const unknownFlag = flags.find((flag) => flag !== '--json' && flag !== '--sample');
+  if (unknownFlag !== undefined || command !== 'status') {
+    output.printError(
+      unknownFlag !== undefined
+        ? `"${unknownFlag}" is not an option.`
+        : command === undefined
+          ? 'Name a command.'
+          : `"${command}" is not a command.`,
+    );
     USAGE.forEach(output.printError);
     return 2;
   }
-  const snapshot = buildProjectSnapshot({ ...project, now: new Date() });
+  const sample = flags.includes('--sample');
+  const json = flags.includes('--json');
+  const now = environment.now ?? new Date();
+  const read = sample
+    ? ({ ok: true, ...(environment.sample ?? sampleProject()), warnings: [] } as const)
+    : readProject(environment);
+  if (!read.ok) {
+    read.lines.forEach(output.printError);
+    return 2;
+  }
+  read.warnings.forEach(output.printError);
+  const snapshot = buildProjectSnapshot({
+    configuration: read.configuration,
+    sources: read.sources,
+    now,
+  });
   const everyFeature = [...snapshot.features, ...snapshot.droppedFeatures];
   const feature = everyFeature.find((candidate) => candidate.name === featureName);
   if (featureName !== undefined && feature === undefined) {
@@ -47,17 +82,34 @@ export function run(
     );
     return 2;
   }
-  output.print('Sample project: invented data that ships with agent-factory.');
+  if (json) {
+    output.print(JSON.stringify(feature ?? snapshot, null, 2));
+    return 0;
+  }
+  if (sample) output.print('Sample project: invented data that ships with agent-factory.');
   unreadableSourceLines(snapshot).forEach(output.print);
-  output.print('');
+  if (sample || snapshot.sources.some(({ read: wasRead }) => !wasRead)) output.print('');
   if (feature !== undefined) {
     statusLines([feature], feature.name.length).forEach(output.print);
     approvalLines(feature).forEach(output.print);
     userStoryLines(feature).forEach(output.print);
+    questionLines(feature).forEach(output.print);
     return 0;
   }
   projectLines(snapshot).forEach(output.print);
   return 0;
+}
+
+/** The Questions of one Feature, open or answered, and whom each is assigned to. */
+function questionLines(feature: Feature): string[] {
+  if (feature.questions.length === 0) return ['  Questions: none'];
+  return [
+    '  Questions:',
+    ...feature.questions.map(
+      ({ id, open, assignee }) =>
+        `    ${id}  ${open ? 'open' : 'answered'}${assignee === undefined ? '' : `, assigned to ${assignee}`}`,
+    ),
+  ];
 }
 
 /** The Features of the project, and apart from them, under a line of their own, the Dropped Features. */

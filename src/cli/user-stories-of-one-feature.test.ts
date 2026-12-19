@@ -4,8 +4,14 @@ import { run } from './run.js';
 /** What `agent-factory status <feature>` prints about the User stories of the Feature. */
 function userStoriesPrintedFor(feature: string): string[] {
   const printed: string[] = [];
-  run(['status', feature], { print: (line) => printed.push(line), printError: () => {} });
-  return printed.slice(printed.findIndex((line) => line.startsWith('  User stories')));
+  run(['status', feature, '--sample'], {
+    print: (line) => printed.push(line),
+    printError: () => {},
+  });
+  return printed.slice(
+    printed.findIndex((line) => line.startsWith('  User stories')),
+    printed.findIndex((line) => line.startsWith('  Questions')),
+  );
 }
 
 describe('the User stories that agent-factory status <feature> lists', () => {

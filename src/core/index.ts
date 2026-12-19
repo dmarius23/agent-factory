@@ -46,6 +46,7 @@ export type {
   Finding,
   ProjectProblem,
   ProjectSnapshot,
+  Question,
   RuleProblem,
   SnapshotProblem,
   SourceReading,
