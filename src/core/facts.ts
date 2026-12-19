@@ -46,6 +46,8 @@ export interface QuestionFacts {
   text: string;
   /** Whether the Question is open: it has no answer yet. */
   open: boolean;
+  /** The answer, as the Tracker shows it. Left out while the Question is open or the Tracker shows none. */
+  answer?: string;
   assignee?: PersonFacts;
   link: string;
 }

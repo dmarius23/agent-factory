@@ -61,6 +61,8 @@ export interface InventedTicket {
 /** A Question of an invented Feature. Its Question ID is the next free one of the Feature. */
 export interface InventedQuestion {
   open: boolean;
+  /** The answer of an answered Question. Without it, the Tracker shows none. */
+  answer?: string;
   /** Who the Question is assigned to. Without it, Ana Pop; `'nobody'` leaves it unassigned. */
   assignee?: PersonFacts | 'nobody';
   /** The whole text of the Question, for a Question that is not written by the conventions. */
@@ -361,6 +363,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
           question.text ??
           `${name}.Q${questionIndex + 1}\n\nWhat is still open about ${title.toLowerCase()}?`,
         open: question.open,
+        ...(question.answer === undefined ? {} : { answer: question.answer }),
         ...optional('assignee', personOrAna(question.assignee)),
         link: nextIssue(),
       });

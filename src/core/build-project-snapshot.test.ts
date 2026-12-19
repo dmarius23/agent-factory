@@ -160,6 +160,7 @@ describe('building the project snapshot only computes', () => {
         {
           name: 'customers',
           title: 'Customers',
+          owner: 'Ana Pop',
           status: 'spec-in-progress',
           actsNext: {
             waitingOn: 'people',
