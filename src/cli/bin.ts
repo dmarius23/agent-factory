@@ -8,6 +8,7 @@ import {
   defaultProbes,
   registerCodeSource,
   registerConfluenceSource,
+  registerGitHubIssuesSource,
   registerJiraSource,
   registerRepositorySpecSource,
 } from '../stores/index.js';
@@ -33,7 +34,8 @@ notes.forEach((note) => console.error(note));
 
 const sources = createSourceRegistry();
 registerJiraSource(sources, { fetch, environment });
-registerConfluenceSource(sources, { fetch, environment });
+registerConfluenceSource(sources, { fetch, environment, loginToken: githubLoginToken });
+registerGitHubIssuesSource(sources, { fetch, environment, loginToken: githubLoginToken });
 registerRepositorySpecSource(sources, {
   fetch,
   environment,

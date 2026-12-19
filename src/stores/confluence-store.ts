@@ -9,10 +9,13 @@ import type {
 import { atlassianCredentials, atlassianRequest } from './atlassian-credentials.js';
 import { noCredentials, refusal, unreachable } from './failures.js';
 import type { Unavailable } from './failures.js';
+import { approvalsFromGitHubLabels } from './github-issue-approvals.js';
+import { issuesGet } from './github-issues-store.js';
 import { approvalsFromJira } from './jira-approvals.js';
 import type { PageVersion } from './jira-approvals.js';
 import type { HttpFetch } from './recording.js';
 import { linesOfRichText } from './rich-text.js';
+import { NO_CREDENTIAL, githubToken } from './spec-pull-requests.js';
 
 /** What the Confluence store needs from the machine it runs on. Tests give it a replay of a recording. */
 export interface ConfluenceStoreOptions {
@@ -22,6 +25,8 @@ export interface ConfluenceStoreOptions {
   environment: Record<string, string | undefined>;
   /** How many pages one answer of the list of child pages holds. Without it, 100. */
   pageSize?: number;
+  /** The token of the GitHub command-line login, to read the approvals from the labels of GitHub Issues. Without it, GH_TOKEN. */
+  loginToken?: () => Promise<string | undefined>;
 }
 
 interface Child {
@@ -53,6 +58,7 @@ class Refused extends Error {
   }
 }
 
+const GITHUB_PAGE_SIZE = 100;
 const FEATURE_ROW = /^Feature:[^\S\n]*([a-z][a-z0-9-]{0,39})[^\S\n]*$/m;
 
 /**
@@ -156,27 +162,49 @@ export function createConfluenceSource(options: ConfluenceStoreOptions): AsyncSt
       const { tracker } = configuration;
       let approvals: ApprovalFacts | undefined;
       let approvalsUnreadable: UnreadableSource | undefined;
+      const pageSize = options.pageSize ?? 100;
+      const versionsOfPage = (pageId: string): Promise<PageVersion[]> =>
+        versionsOf(get, pageId, pageSize);
+      let read: { approvals: ApprovalFacts } | Unavailable | undefined;
       if (tracker?.kind === 'jira' && tracker.epicStatuses !== undefined) {
-        const read = await approvalsFromJira({
+        read = await approvalsFromJira({
           fetch: options.fetch,
           credentials,
           site: tracker.site,
           project: tracker.project,
           statuses: tracker.epicStatuses,
-          pageSize: options.pageSize ?? 100,
+          pageSize,
           specPages,
-          versionsOf: (pageId) => versionsOf(get, pageId, options.pageSize ?? 100),
+          versionsOf: versionsOfPage,
         });
-        if ('unavailable' in read) {
-          // The Specs were read: only the approvals, which Jira keeps, are missing.
-          approvalsUnreadable = {
-            source: 'approvals',
-            reason: read.unavailable,
-            failure: read.failure,
-          };
-        } else {
-          approvals = read.approvals;
-        }
+      } else if (tracker?.kind === 'github-issues') {
+        const github = {
+          fetch: options.fetch,
+          environment: options.environment,
+          loginToken: options.loginToken ?? (async () => undefined),
+        };
+        const token = await githubToken(github);
+        read =
+          token === undefined
+            ? noCredentials('GitHub', NO_CREDENTIAL)
+            : await approvalsFromGitHubLabels({
+                get: issuesGet(github, token, tracker.repository),
+                repository: tracker.repository,
+                // GitHub gives 100 items a page at most, whatever page size Confluence is asked for.
+                pageSize: GITHUB_PAGE_SIZE,
+                specPages,
+                versionsOf: versionsOfPage,
+              });
+      }
+      if (read !== undefined && 'unavailable' in read) {
+        // The Specs were read: only the approvals, which the Tracker keeps, are missing.
+        approvalsUnreadable = {
+          source: 'approvals',
+          reason: read.unavailable,
+          failure: read.failure,
+        };
+      } else if (read !== undefined) {
+        approvals = read.approvals;
       }
       return {
         facts: {

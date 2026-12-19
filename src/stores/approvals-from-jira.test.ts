@@ -215,7 +215,7 @@ describe('the approvals when Jira or the configuration cannot give them', () => 
   it('leaves the approvals to another store when the Tracker is not Jira', async () => {
     const elsewhere: ProjectConfiguration = {
       ...configuration,
-      tracker: { kind: 'github-issues', repository: 'acme/shop' },
+      tracker: { kind: 'local-markdown', folder: '.scratch' },
     };
 
     expect((await factsOf({ configuration: elsewhere })).approvals).toBeUndefined();
