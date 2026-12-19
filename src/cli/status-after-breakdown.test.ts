@@ -33,6 +33,9 @@ describe('agent-factory status <feature>, once the breakdown of the Feature is a
       '  reviews.T3  wontfix  Import reviews from the old shop',
       '  Spec: version 1 approved by Ana Pop on 2026-12-03 at 09:00 UTC',
       '  Breakdown: approved by Ana Pop on 2026-12-04 at 09:00 UTC',
+      '  User stories:',
+      '    reviews/S1  As a customer, I want product reviews, so that the shop works for me.',
+      '      Tickets: reviews.T1, reviews.T2, reviews.T3',
     ]);
   });
 });
@@ -47,6 +50,7 @@ describe('agent-factory status <feature> for a Dropped Feature', () => {
       'vouchers  Dropped',
       '  Spec: not approved',
       '  Breakdown: not approved',
+      '  User stories: none',
     ]);
   });
 });

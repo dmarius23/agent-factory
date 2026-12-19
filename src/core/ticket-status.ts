@@ -2,6 +2,7 @@ import { parseArtifact } from '../conventions/index.js';
 import type { ArtifactKind, ProjectConfiguration, TicketStatus } from '../conventions/index.js';
 import type { CodeFacts, TicketFacts } from './facts.js';
 import type { RuleProblem, SnapshotProblem, Ticket } from './snapshot.js';
+import type { CitedCommit } from './trace-links.js';
 
 /** The name of each Ticket status as people read it, in the words of the glossary. */
 export const TICKET_STATUS_NAMES: Readonly<Record<Ticket['status'], string>> = {
@@ -38,6 +39,8 @@ export interface TicketStatusRules {
   statusOf: TicketStatusOf;
   /** The problems the parser of `conventions` found in the text of the work, each with the link of the work. */
   problemsOfTheWork: SnapshotProblem[];
+  /** Every commit of the code with the Ticket IDs its message cites, in the order the code gives them. */
+  commits: CitedCommit[];
 }
 
 /** What git shows about a Ticket: the Ticket statuses that are worked out from the code. */
@@ -58,14 +61,24 @@ export function ticketStatusRules(
 ): TicketStatusRules {
   const problemsOfTheWork: SnapshotProblem[] = [];
   const shownByGit = new Map<string, Set<ShownByGit>>();
-  const readWork = (text: string, kind: ArtifactKind, link: string, shows: ShownByGit): void => {
+  const commits: CitedCommit[] = [];
+  /** Notes what the work shows about the Tickets it cites, and returns their Ticket IDs. */
+  const readWork = (
+    text: string,
+    kind: ArtifactKind,
+    link: string,
+    shows: ShownByGit,
+  ): string[] => {
     const parsed = parseArtifact(text, kind);
     problemsOfTheWork.push(...parsed.problems.map((problem) => ({ ...problem, link })));
+    const cites: string[] = [];
     for (const cited of parsed.ids) {
       if (cited.kind !== 'ticket') continue;
       const shown = shownByGit.get(cited.id) ?? new Set();
       shownByGit.set(cited.id, shown.add(shows));
+      cites.push(cited.id);
     }
+    return cites;
   };
   for (const branch of code.unmergedBranches) {
     readWork(branch.name, 'branch-name', branch.link, 'in-build');
@@ -75,11 +88,13 @@ export function ticketStatusRules(
   }
   for (const commit of code.commits) {
     const shows = commit.onDefaultBranch ? 'done' : 'in-build';
-    readWork(commit.message, 'commit-message', commit.link, shows);
+    const cites = readWork(commit.message, 'commit-message', commit.link, shows);
+    commits.push({ facts: commit, cites });
   }
   return {
     statusOf: ticketStatusOf(configuration, (id) => shownByGit.get(id) ?? new Set()),
     problemsOfTheWork,
+    commits,
   };
 }
 

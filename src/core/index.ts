@@ -13,7 +13,9 @@ export type {
   InventedTicket,
   ProjectBuilder,
 } from './invent-project.js';
+export type { InventedUserStory } from './invent-spec.js';
 export type { InventedWork } from './invent-work.js';
+export type { SameIdProblem } from './same-id.js';
 export { sampleProject } from './sample-project.js';
 export type {
   ApprovalFacts,
@@ -26,6 +28,7 @@ export type {
   PersonFacts,
   PullRequestFacts,
   QuestionFacts,
+  RequirementsListFacts,
   Sources,
   SpecApprovalFacts,
   SpecFacts,
@@ -43,3 +46,11 @@ export type {
 } from './snapshot.js';
 export { TICKET_STATUS_NAMES } from './ticket-status.js';
 export type { TicketStatusProblem } from './ticket-status.js';
+export type {
+  Commit,
+  Requirement,
+  SnapshotLegacyEntryPoint,
+  SnapshotUserStory,
+  TicketLinks,
+  TraceProblem,
+} from './trace-links.js';

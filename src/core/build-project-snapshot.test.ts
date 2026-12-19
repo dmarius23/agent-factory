@@ -164,11 +164,15 @@ describe('building the project snapshot only computes', () => {
           tickets: [],
           ticketsDone: 0,
           ticketsTotal: 0,
+          userStories: [],
           link: 'https://example.atlassian.net/browse/SHOP-1',
         },
       ],
       droppedFeatures: [],
       problems: [],
+      requirements: [],
+      legacyEntryPoints: [],
+      commits: [],
       builtAt: '2026-12-18T09:30:00.000Z',
     });
   });

@@ -70,9 +70,18 @@ export interface SpecFacts {
   link: string;
 }
 
+/** The requirements list of the Project: the one place that declares its Requirements. */
+export interface RequirementsListFacts {
+  /** The text of the requirements list, which declares each Requirement by its ID, such as `REQ-12`. */
+  text: string;
+  link: string;
+}
+
 /** What `core` asks of a Spec store. */
 export interface SpecStoreFacts {
   specs: SpecFacts[];
+  /** Left out when the Project has no requirements list. */
+  requirements?: RequirementsListFacts;
 }
 
 /** A branch that is not merged into the default branch. */

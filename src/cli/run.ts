@@ -6,6 +6,7 @@ import {
 } from '../core/index.js';
 import type { Feature, ProjectSnapshot } from '../core/index.js';
 import { approvalLines } from './approval-lines.js';
+import { userStoryLines } from './user-story-lines.js';
 
 /** Where the command-line tool prints: the standard output and the standard error of its process, line by line. */
 export interface Output {
@@ -16,7 +17,7 @@ export interface Output {
 const USAGE = [
   'Usage: agent-factory status [feature]',
   '  status            Print every Feature with its Feature status.',
-  '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when.',
+  '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets.',
 ];
 
 /**
@@ -46,6 +47,7 @@ export function run(args: readonly string[], output: Output): number {
   if (feature !== undefined) {
     statusLines([feature], feature.name.length).forEach(output.print);
     approvalLines(feature).forEach(output.print);
+    userStoryLines(feature).forEach(output.print);
     return 0;
   }
   projectLines(snapshot).forEach(output.print);

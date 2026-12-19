@@ -67,7 +67,7 @@ describe('agent-factory with a command it does not know', () => {
       firstLine,
       'Usage: agent-factory status [feature]',
       '  status            Print every Feature with its Feature status.',
-      '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when.',
+      '  status <feature>  Print one Feature with who approved its Spec and its breakdown, and when, and its User stories with their Tickets.',
     ]);
   });
 });

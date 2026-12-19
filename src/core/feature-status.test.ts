@@ -114,18 +114,18 @@ describe('the Tickets of a Feature that waits for the approval of its breakdown'
       expect.objectContaining({
         status: 'breakdown-awaiting-approval',
         tickets: [
-          {
+          expect.objectContaining({
             id: 'payments.T1',
             title: 'Send an invoice',
             status: 'ready-for-agent',
             link: 'https://example.atlassian.net/browse/SHOP-2',
-          },
-          {
+          }),
+          expect.objectContaining({
             id: 'payments.T2',
             title: 'Refund an invoice',
             status: 'ready-for-agent',
             link: 'https://example.atlassian.net/browse/SHOP-3',
-          },
+          }),
         ],
       }),
     ]);

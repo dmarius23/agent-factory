@@ -1,11 +1,12 @@
 import { parseArtifact } from '../conventions/index.js';
-import type { ArtifactKind, ParsedArtifact, ProjectConfiguration } from '../conventions/index.js';
+import type { ProjectConfiguration } from '../conventions/index.js';
 import { approvalsOf } from './approvals.js';
 import type { Sources, TrackerFacts } from './facts.js';
 import { approvedBreakdownProblems, featureStatusOf, ticketsDoneOf } from './feature-status.js';
 import type { Feature, ProjectSnapshot, Ticket } from './snapshot.js';
 import { ticketStatusRules } from './ticket-status.js';
-import type { TicketStatusOf } from './ticket-status.js';
+import { traceLinks, userStoriesWithoutTicket } from './trace-links.js';
+import type { ReadArtifact, ReadTicket, TicketLinks } from './trace-links.js';
 
 /** What the project snapshot is built from. */
 export interface ProjectSnapshotInput {
@@ -14,9 +15,6 @@ export interface ProjectSnapshotInput {
   /** The current time. `core` reads no clock. */
   now: Date;
 }
-
-/** Reads the text of one artifact through the parser of `conventions` and keeps its problems. */
-type ReadArtifact = (text: string, kind: ArtifactKind, link: string) => ParsedArtifact;
 
 /**
  * Builds the project snapshot from the facts of the sources. It only computes: it keeps nothing
@@ -31,19 +29,37 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     return parsed;
   };
 
-  const { statusOf, problemsOfTheWork } = ticketStatusRules(input.configuration, code);
+  const { statusOf, problemsOfTheWork, commits } = ticketStatusRules(input.configuration, code);
   const records = tracker.features.flatMap((facts) => {
     const id = read(facts.record, 'feature-record', facts.link).ids.find(
       (found) => found.kind === 'feature',
     );
     return id === undefined ? [] : [{ name: id.id, facts }];
   });
-  const tickets = ticketsByFeature(tracker, read, (id, facts) => {
-    const standing = statusOf(id, facts);
-    problems.push(...standing.problems);
-    return standing;
+  const ticketsRead = readTickets(tracker, read);
+  const questions = readQuestions(tracker, read);
+  const withOpenQuestion = new Set(
+    questions.filter(({ open }) => open).map(({ feature }) => feature),
+  );
+  const links = traceLinks({
+    featuresAndQuestions: [
+      ...records.map(({ name, facts }) => ({
+        kind: 'Feature' as const,
+        id: name,
+        link: facts.link,
+      })),
+      ...questions.map(({ id, link }) => ({ kind: 'Question' as const, id, link })),
+    ],
+    tickets: ticketsRead,
+    specStore,
+    commits,
+    read,
   });
-  const withOpenQuestion = featuresWithAnOpenQuestion(tracker, read);
+  const tickets = ticketsByFeature(ticketsRead, (ticket) => {
+    const standing = statusOf(ticket.id, ticket.facts);
+    problems.push(...standing.problems);
+    return { status: standing.status, ...links.linksOf(ticket) };
+  });
 
   const features = records.map(({ name, facts }): Feature => {
     const ticketsOfFeature = tickets.get(name) ?? [];
@@ -79,45 +95,54 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
       }),
       tickets: ticketsOfFeature,
       ...ticketsDoneOf(ticketStatuses),
+      userStories: links.userStoriesOf(name),
       ...featureApprovals,
       link: facts.link,
     };
   });
-  problems.push(...problemsOfTheWork);
+  problems.push(...problemsOfTheWork, ...links.problems, ...userStoriesWithoutTicket(features));
   return {
     features: features.filter((feature) => feature.status !== 'dropped'),
     droppedFeatures: features.filter((feature) => feature.status === 'dropped'),
     problems,
+    requirements: links.requirements,
+    legacyEntryPoints: links.legacyEntryPoints,
+    commits: links.commits,
     builtAt: input.now.toISOString(),
   };
 }
 
+/** The Tickets of the Tracker whose text opens with a Ticket ID, in the order the Tracker gives them. */
+function readTickets(tracker: TrackerFacts, read: ReadArtifact): ReadTicket[] {
+  return tracker.tickets.flatMap((facts) => {
+    const parsed = read(facts.text, 'ticket', facts.link);
+    const id = parsed.ids.find((found) => found.kind === 'ticket');
+    return id === undefined ? [] : [{ id: id.id, feature: id.feature, lines: parsed.lines, facts }];
+  });
+}
+
 /** The Tickets of each Feature, by the short name that the Ticket ID names. */
 function ticketsByFeature(
-  tracker: TrackerFacts,
-  read: ReadArtifact,
-  statusOf: TicketStatusOf,
+  ticketsRead: readonly ReadTicket[],
+  standingOf: (ticket: ReadTicket) => Pick<Ticket, 'status' | keyof TicketLinks>,
 ): Map<string, Ticket[]> {
   const tickets = new Map<string, Ticket[]>();
-  for (const facts of tracker.tickets) {
-    const id = read(facts.text, 'ticket', facts.link).ids.find((found) => found.kind === 'ticket');
-    if (id === undefined) continue;
-    const ofFeature = tickets.get(id.feature) ?? [];
-    const { status } = statusOf(id.id, facts);
-    ofFeature.push({ id: id.id, title: facts.title, status, link: facts.link });
-    tickets.set(id.feature, ofFeature);
+  for (const ticket of ticketsRead) {
+    const ofFeature = tickets.get(ticket.feature) ?? [];
+    const { facts } = ticket;
+    ofFeature.push({ id: ticket.id, title: facts.title, ...standingOf(ticket), link: facts.link });
+    tickets.set(ticket.feature, ofFeature);
   }
   return tickets;
 }
 
-/** The short names of the Features that a Question which is still open belongs to. */
-function featuresWithAnOpenQuestion(tracker: TrackerFacts, read: ReadArtifact): Set<string> {
-  const features = new Set<string>();
-  for (const facts of tracker.questions) {
-    const id = read(facts.text, 'question', facts.link).ids.find(
-      (found) => found.kind === 'question',
-    );
-    if (id !== undefined && facts.open) features.add(id.feature);
-  }
-  return features;
+/** The Questions of the Tracker whose text opens with a Question ID, each with the short name of its Feature. */
+function readQuestions(
+  tracker: TrackerFacts,
+  read: ReadArtifact,
+): { id: string; feature: string; open: boolean; link: string }[] {
+  return tracker.questions.flatMap(({ text, open, link }) => {
+    const id = read(text, 'question', link).ids.find((found) => found.kind === 'question');
+    return id === undefined ? [] : [{ id: id.id, feature: id.feature, open, link }];
+  });
 }
