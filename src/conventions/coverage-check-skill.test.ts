@@ -76,10 +76,17 @@ describe('the skill /coverage-check', () => {
     ).toEqual(['GET /invoices']);
   });
 
-  it.each(['Later runs', 'later run', 'part by part', 'Question'])(
-    'leaves out %s, which later Tickets add',
+  it.each(['Question', 'command-line tool', 'check command'])(
+    'leaves out %s, which a later Ticket adds',
     (phrase) => {
       expect(skill).not.toContain(phrase);
+    },
+  );
+
+  it.each(['first run', 'later run', 'part', 'Scanned:', 'Vanished', 'unseen', 'partial'])(
+    'holds the later-run and large-codebase wording %s',
+    (phrase) => {
+      expect(skill).toContain(phrase);
     },
   );
 });
