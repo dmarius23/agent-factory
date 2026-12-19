@@ -133,6 +133,8 @@ export interface ProjectBuilder {
   commit: (commit: InventedCommit) => ProjectBuilder;
   /** Sets the baseline of drift to the commit with the given ID, in full or by its first seven characters. */
   driftSince: (commit: string) => ProjectBuilder;
+  /** Gives the code the text of the accepted-commits file, as it stands on the default branch. */
+  acceptedCommits: (text: string) => ProjectBuilder;
   /** Gives the code a list of the files on the default branch, after those of earlier calls. */
   files: (...paths: string[]) => ProjectBuilder;
   /** Gives the project a requirements list that declares the given Requirements, such as `REQ-1`. */
@@ -163,6 +165,7 @@ export function inventProject(): ProjectBuilder {
   const commits: InventedCommit[] = [];
   let driftSince: string | undefined;
   let files: string[] | undefined;
+  let acceptedCommits: string | undefined;
   const builder: ProjectBuilder = {
     feature: (name, feature = {}) => {
       features.push({ name, feature });
@@ -174,6 +177,10 @@ export function inventProject(): ProjectBuilder {
     },
     driftSince: (commit) => {
       driftSince = commit;
+      return builder;
+    },
+    acceptedCommits: (text) => {
+      acceptedCommits = text;
       return builder;
     },
     files: (...paths) => {
@@ -198,6 +205,12 @@ export function inventProject(): ProjectBuilder {
       sources.code.commits.push(...commits.map(inventedCommit).reverse());
       if (driftSince !== undefined) sources.code.driftSince = driftSince;
       if (files !== undefined) sources.code.files = [...files];
+      if (acceptedCommits !== undefined) {
+        sources.code.acceptedCommits = {
+          text: acceptedCommits,
+          link: 'https://github.com/acme/shop/blob/main/docs/agents/accepted-commits.md',
+        };
+      }
       if (inventory !== undefined)
         sources.specStore.inventory = inventedInventory(SITE, inventory, confirmed);
       if (requirements !== undefined) {

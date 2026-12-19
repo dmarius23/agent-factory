@@ -277,6 +277,7 @@ function readFrom(text: string, kind: ArtifactKind): { ids: number; targets: num
       (line.kind === 'source' ||
       line.kind === 'area' ||
       line.kind === 'inventory-row' ||
+      line.kind === 'accepted-commit' ||
       line.kind === 'evidence'
         ? 0
         : line.targets.length),

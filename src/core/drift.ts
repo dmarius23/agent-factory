@@ -1,6 +1,8 @@
 import { parseArtifact } from '../conventions/index.js';
 import type { ArtifactKind } from '../conventions/index.js';
 import type { CodeFacts, CommitFacts, SpecFacts } from './facts.js';
+import { acceptanceFor, commitIdOf } from './accepted-commits.js';
+import type { Acceptance, AcceptedCommit } from './accepted-commits.js';
 import type { ExemptCommit, Finding } from './snapshot.js';
 
 /** The `by` of the findings of drift: the feature of the extension that finds them. */
@@ -33,6 +35,8 @@ const EXEMPT_TYPES: readonly string[] = ['chore', 'ci', 'build', 'style'];
 export interface DriftResult {
   findings: ({ feature: string } & Finding)[];
   exempt: ExemptCommit[];
+  /** The commits that the accepted-commits file cleared, on the Feature they were cleared for. */
+  accepted: ({ feature: string } & AcceptedCommit)[];
 }
 
 /**
@@ -48,9 +52,10 @@ export function driftFindings(
   specs: readonly SpecFacts[],
   code: Pick<CodeFacts, 'commits' | 'driftSince'>,
   ticketIds: ReadonlySet<string>,
+  accepted: ReadonlyMap<string, Acceptance> = new Map(),
 ): DriftResult {
   const areas = areasOf(specs);
-  const result: DriftResult = { findings: [], exempt: [] };
+  const result: DriftResult = { findings: [], exempt: [], accepted: [] };
   for (const commit of judged(code)) {
     const { paths } = commit;
     if (!commit.onDefaultBranch || paths === undefined) continue;
@@ -84,6 +89,19 @@ export function driftFindings(
     const cited = citedFeatures(commit, ticketIds);
     for (const { feature, files } of touched) {
       if (cited.has(feature)) continue;
+      const acceptance = acceptanceFor(accepted.get(id), feature);
+      if (acceptance !== undefined) {
+        result.accepted.push({
+          feature,
+          commit: id,
+          message: commit.message,
+          ...(commit.author === undefined ? {} : { author: commit.author.name }),
+          ...(commit.date === undefined ? {} : { date: commit.date }),
+          ...acceptance,
+          link: commit.link,
+        });
+        continue;
+      }
       const content: DriftFinding = {
         commit: id,
         message: commit.message,
@@ -99,8 +117,7 @@ export function driftFindings(
   return result;
 }
 
-const idOf = (commit: CommitFacts): string =>
-  commit.id ?? commit.link.split('/').pop() ?? commit.link;
+const idOf = commitIdOf;
 
 /** The commits after the baseline: those listed before it, as the newest come first. Every commit without a baseline, or when the code does not list it. */
 function judged({ commits, driftSince }: Pick<CodeFacts, 'commits' | 'driftSince'>): CommitFacts[] {

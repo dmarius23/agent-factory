@@ -50,6 +50,7 @@ export type {
   RegisteredTarget,
   RequirementId,
   AreaLine,
+  AcceptedCommitLine,
   SourceLine,
   SourceRepository,
   TicketId,

@@ -1,4 +1,5 @@
 import type { Problem, SourceRepository, TicketStatus } from '../conventions/index.js';
+import type { AcceptedCommit, AcceptedCommitProblem } from './accepted-commits.js';
 import type { ApprovalProblem, BreakdownApproval, SpecApproval } from './approvals.js';
 import type { CoverageProblem, ProjectCoverage } from './coverage-types.js';
 import type { DependencyProblem, FeatureDependencies, UnmetDependency } from './dependencies.js';
@@ -121,6 +122,11 @@ export interface Feature extends FeatureDependencies {
    * it. A mark beside the Feature status, which it does not change, like Blocked.
    */
   drift: boolean;
+  /**
+   * The commits touching its Area that the accepted-commits file cleared for it, with their
+   * Ticket or reason, in the order the code gives them. Left out while there are none.
+   */
+  acceptedCommits?: AcceptedCommit[];
   link: string;
 }
 
@@ -174,7 +180,8 @@ export type ProjectProblem =
   | SpecSourceProblem
   | ExtractionProblem
   | CoverageProblem
-  | UnownedCodeProblem;
+  | UnownedCodeProblem
+  | AcceptedCommitProblem;
 
 /**
  * The Spec of a Feature has no `Source:` line, so nobody can tell whether it was extracted or

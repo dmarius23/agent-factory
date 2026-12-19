@@ -4,6 +4,7 @@ import { readCitedTicketIds } from './cited-ticket-ids.js';
 import { DEPENDS_ON } from './depends-on.js';
 import { DECIDED_BY, EVIDENCE, OPEN } from './extraction-lines.js';
 import { FEATURE_KEY, readFeatureRecord } from './feature-record.js';
+import { readAcceptedCommits } from './accepted-commits.js';
 import { readInventory } from './inventory.js';
 import { readLinkingLines } from './linking-lines.js';
 import type { LineForm } from './linking-lines.js';
@@ -33,6 +34,7 @@ const READERS: Record<ArtifactKind, readonly Reader[]> = {
   question: [readQuestion, readUserStoryReferences],
   'requirements-list': [readRequirements, readUserStoryReferences],
   inventory: [readInventory],
+  'accepted-commits': [readAcceptedCommits],
   'commit-message': [readCitedTicketIds],
   'branch-name': [readCitedTicketIds],
   'pull-request-title': [readCitedTicketIds],
