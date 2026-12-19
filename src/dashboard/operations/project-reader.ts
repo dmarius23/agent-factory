@@ -4,6 +4,7 @@ import { configurationOf, readProject } from '../../cli/read-project.js';
 import type { ProjectRead } from '../../cli/read-project.js';
 import { resolveSources } from '../../cli/run-async.js';
 import type { RunEnvironment } from '../../cli/run.js';
+import type { ReadContext } from '../../cli/source-registry.js';
 
 /** Reads the project: the sample project that ships with the package, or the stores of the Project configuration. */
 export function projectReader(options: {
@@ -11,9 +12,9 @@ export function projectReader(options: {
   environment: RunEnvironment;
   /** The project that the sample option shows. Without it, the sample project that ships with the package. */
   sampleProject?: InventedProject;
-}): () => Promise<ProjectRead> {
+}): (context?: ReadContext) => Promise<ProjectRead> {
   const { sample, environment } = options;
-  return async () => {
+  return async (context) => {
     if (sample) {
       return {
         ok: true,
@@ -22,7 +23,7 @@ export function projectReader(options: {
         configurationProblems: [],
       };
     }
-    const sources = await resolveSources(configurationOf(environment), environment);
+    const sources = await resolveSources(configurationOf(environment), environment, context);
     return readProject({ ...environment, sources });
   };
 }

@@ -7,6 +7,10 @@ import type { FeatureStatus } from '../../../core/index.js';
 import type { ViewProps } from '../address.js';
 import { dependencyMap } from '../dependency-map.js';
 import type { MapEdge, MapNode } from '../dependency-map.js';
+import { Windowed } from '../Windowed.js';
+
+/** The room of one line of a list under the map. */
+const ROW_HEIGHT = 32;
 
 const STATUS_COLOURS: Record<FeatureStatus, string> = {
   'needs-info': '#ff9c38',
@@ -172,26 +176,41 @@ export function DependencyMapView({ answer, addressOf, query }: ViewProps) {
           nodesDraggable={false}
           nodesConnectable={false}
           fitView
+          onlyRenderVisibleElements
           proOptions={{ hideAttribution: true }}
         >
           <Background />
         </ReactFlow>
       </div>
-      <ul aria-label="Dependencies" className="map-list">
-        {map.edges.map((edge) => (
-          <li key={edge.id}>{sentence(edge)}</li>
-        ))}
-      </ul>
-      {map.edges.length === 0 && <p>No dependency here.</p>}
-      <ul aria-label="Pick a Feature" className="map-pick">
-        {map.nodes
-          .filter((node) => node.kind === 'feature')
-          .map((node) => (
-            <li key={node.id}>
-              <a href={addressOf('map', {}, { pick: node.id })}>Pick {node.id}</a>
+      {
+        <Windowed
+          as="ul"
+          label="Dependencies"
+          items={map.edges}
+          rowHeight={ROW_HEIGHT}
+          maxHeight={ROW_HEIGHT * 10}
+          keyOf={(edge) => edge.id}
+          renderItem={(edge, style) => (
+            <li style={style} className="map-row">
+              {sentence(edge)}
             </li>
-          ))}
-      </ul>
+          )}
+        />
+      }
+      {map.edges.length === 0 && <p>No dependency here.</p>}
+      <Windowed
+        as="ul"
+        label="Pick a Feature"
+        items={map.nodes.filter((node) => node.kind === 'feature')}
+        rowHeight={ROW_HEIGHT}
+        maxHeight={ROW_HEIGHT * 10}
+        keyOf={(node) => node.id}
+        renderItem={(node, style) => (
+          <li style={style} className="map-row">
+            <a href={addressOf('map', {}, { pick: node.id })}>Pick {node.id}</a>
+          </li>
+        )}
+      />
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import type { Reading } from './reading.js';
+import type { LoadProgress, Reading } from './reading.js';
 import type { SignIn } from './sign-ins.js';
 import type { SourceStatus } from './snapshot.js';
 
@@ -12,6 +12,8 @@ export interface SessionAnswer {
   refreshIntervalSeconds: number;
   /** Whether the tab is shown: the local program refreshes only while it is. */
   visible: boolean;
+  /** How far the first load of the project is, for the page that waits for it. */
+  load: LoadProgress;
 }
 
 /** The Session operation. */
@@ -20,8 +22,7 @@ export async function sessionOperation(options: {
   version: string;
   signIns: () => Promise<SignIn[]>;
 }): Promise<SessionAnswer> {
-  // The first call waits for the first reading, so that the sources are known.
-  await options.reading.snapshot();
+  // It never waits for the reading: the page asks it while the first load is going on.
   const { visible, intervalSeconds } = options.reading.state();
   return {
     version: options.version,
@@ -29,5 +30,6 @@ export async function sessionOperation(options: {
     sources: options.reading.sources(),
     refreshIntervalSeconds: intervalSeconds,
     visible,
+    load: options.reading.loadProgress(),
   };
 }

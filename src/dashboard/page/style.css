@@ -15,7 +15,9 @@ body {
   margin: 0;
 }
 main {
-  max-width: 56rem;
+  /* From the width of a laptop screen upwards: the boards use the room they get. */
+  max-width: 96rem;
+  min-width: 0;
   margin: 0 auto;
   padding: 1.5rem;
 }
@@ -75,7 +77,10 @@ a {
 }
 a:focus-visible,
 button:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+select:focus-visible,
+input:focus-visible,
+.windowed:focus-visible {
   outline: 3px solid var(--teal);
   outline-offset: 2px;
 }
@@ -186,3 +191,55 @@ summary:focus-visible {
 .spec-text th, .spec-text td { border: 1px solid #c8d0da; padding: 0.25rem 0.5rem; }
 .spec-text pre { background: #f3f5f8; padding: 0.5rem; overflow-x: auto; }
 .spec-text .diagram svg { max-width: 100%; height: auto; }
+
+/* Keyboard: the first stop of the Tab key jumps over the header and the summary to the view. */
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  position: static;
+  margin-bottom: 0.5rem;
+}
+.view:focus {
+  outline: none;
+}
+
+/* Long lists draw only what is visible, in a box that scrolls. */
+.windowed {
+  overflow-x: hidden;
+}
+.map-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #dde3ea;
+}
+
+/* A laptop screen: nothing makes the page wider than the window; a board scrolls inside itself. */
+.board-layout > * {
+  min-width: 0;
+}
+.ticket-columns {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+.ticket-column {
+  min-width: 14rem;
+  flex: 1 0 14rem;
+}
+.ticket-card {
+  list-style: none;
+  background: #fff;
+  border: 1px solid #dde3ea;
+  padding: 0.4rem;
+  font-size: 0.85rem;
+}
+.map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.session {
+  min-width: 0;
+}

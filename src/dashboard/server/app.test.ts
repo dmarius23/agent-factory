@@ -159,7 +159,10 @@ describe('the Refresh now operation', () => {
 
 describe('the Session operation', () => {
   it('gives who the person is signed in as, the state and last reading of each source, and the version', async () => {
-    const response = await get(dashboard(), '/api/session', allowed);
+    const app = dashboard();
+    // The page asks for the snapshot first; the Session operation does not wait for it.
+    await get(app, '/api/snapshot', allowed);
+    const response = await get(app, '/api/session', allowed);
 
     expect(response.status).toBe(200);
     const body = await response.json();
@@ -177,6 +180,14 @@ describe('the Session operation', () => {
       ],
     );
     expect(body.refreshIntervalSeconds).toBe(20);
+    expect(body.load).toEqual({ state: 'read' });
+  });
+
+  it('answers while the first load is going on, without waiting for it', async () => {
+    const body = await (await get(dashboard(), '/api/session', allowed)).json();
+
+    expect(body.load).toEqual({ state: 'reading', stores: [] });
+    expect(body.sources).toEqual([]);
   });
 
   it('never sends a sign-in to the page', async () => {

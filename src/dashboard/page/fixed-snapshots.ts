@@ -328,6 +328,7 @@ export function sessionAnswer(more: Partial<SessionAnswer> = {}): SessionAnswer 
     sources: sourcesRead(),
     refreshIntervalSeconds: 20,
     visible: true,
+    load: { state: 'read' },
     ...more,
   };
 }
