@@ -18,7 +18,8 @@
             "issuetype",
             "assignee",
             "parent",
-            "labels"
+            "labels",
+            "issuelinks"
           ],
           "maxResults": 5
         }
@@ -54,10 +55,61 @@
                   ]
                 },
                 "status": {
-                  "name": "In progress"
+                  "name": "In progress",
+                  "statusCategory": {
+                    "key": "indeterminate"
+                  }
                 },
                 "assignee": null,
-                "labels": ["wayfinder:map"]
+                "labels": ["wayfinder:map"],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10008",
+              "key": "AF-8",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10008",
+              "fields": {
+                "summary": "Research the Atlassian APIs",
+                "issuetype": {
+                  "name": "Task",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "What do the APIs return?"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Done",
+                  "statusCategory": {
+                    "key": "done"
+                  }
+                },
+                "assignee": null,
+                "labels": [],
+                "parent": {
+                  "key": "AF-4",
+                  "id": "0",
+                  "fields": {
+                    "summary": "",
+                    "issuetype": {
+                      "name": "Epic"
+                    }
+                  }
+                },
+                "issuelinks": []
               }
             },
             {
@@ -96,7 +148,10 @@
                   ]
                 },
                 "status": {
-                  "name": "Shipped"
+                  "name": "Shipped",
+                  "statusCategory": {
+                    "key": "done"
+                  }
                 },
                 "assignee": {
                   "accountId": "account-1",
@@ -104,7 +159,8 @@
                   "active": true,
                   "accountType": "atlassian"
                 },
-                "labels": []
+                "labels": [],
+                "issuelinks": []
               }
             },
             {
@@ -152,7 +208,10 @@
                   ]
                 },
                 "status": {
-                  "name": "Shipped"
+                  "name": "Shipped",
+                  "statusCategory": {
+                    "key": "done"
+                  }
                 },
                 "assignee": {
                   "accountId": "account-1",
@@ -160,7 +219,8 @@
                   "active": true,
                   "accountType": "atlassian"
                 },
-                "labels": []
+                "labels": [],
+                "issuelinks": []
               }
             },
             {
@@ -208,7 +268,10 @@
                   ]
                 },
                 "status": {
-                  "name": "Ready"
+                  "name": "Ready",
+                  "statusCategory": {
+                    "key": "new"
+                  }
                 },
                 "assignee": {
                   "accountId": "account-2",
@@ -216,50 +279,8 @@
                   "active": true,
                   "accountType": "atlassian"
                 },
-                "labels": []
-              }
-            },
-            {
-              "id": "10008",
-              "key": "AF-8",
-              "self": "https://example.atlassian.net/rest/api/3/issue/10008",
-              "fields": {
-                "summary": "Research the Atlassian APIs",
-                "issuetype": {
-                  "name": "Task",
-                  "subtask": false,
-                  "hierarchyLevel": 0
-                },
-                "description": {
-                  "type": "doc",
-                  "version": 1,
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "content": [
-                        {
-                          "type": "text",
-                          "text": "What do the APIs return?"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                "status": {
-                  "name": "Done"
-                },
-                "assignee": null,
                 "labels": [],
-                "parent": {
-                  "key": "AF-4",
-                  "id": "0",
-                  "fields": {
-                    "summary": "",
-                    "issuetype": {
-                      "name": "Epic"
-                    }
-                  }
-                }
+                "issuelinks": []
               }
             }
           ],
@@ -281,7 +302,8 @@
             "issuetype",
             "assignee",
             "parent",
-            "labels"
+            "labels",
+            "issuelinks"
           ],
           "maxResults": 5,
           "nextPageToken": "page-2-token"
@@ -291,6 +313,94 @@
         "status": 200,
         "body": {
           "issues": [
+            {
+              "id": "10023",
+              "key": "AF-23",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10023",
+              "fields": {
+                "summary": "Payments",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Feature: payments"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Dropped before it started."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Dropped",
+                  "statusCategory": {
+                    "key": "done"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-2",
+                  "displayName": "Ion Radu",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10024",
+              "key": "AF-24",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10024",
+              "fields": {
+                "summary": "Loose notes",
+                "issuetype": {
+                  "name": "Epic",
+                  "subtask": false,
+                  "hierarchyLevel": 1
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Some notes that name no Feature."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "To Do",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": null,
+                "labels": [],
+                "issuelinks": []
+              }
+            },
             {
               "id": "10030",
               "key": "AF-30",
@@ -336,7 +446,10 @@
                   ]
                 },
                 "status": {
-                  "name": "Done"
+                  "name": "Done",
+                  "statusCategory": {
+                    "key": "done"
+                  }
                 },
                 "assignee": {
                   "accountId": "account-1",
@@ -354,7 +467,8 @@
                       "name": "Epic"
                     }
                   }
-                }
+                },
+                "issuelinks": []
               }
             },
             {
@@ -402,7 +516,10 @@
                   ]
                 },
                 "status": {
-                  "name": "In build"
+                  "name": "In build",
+                  "statusCategory": {
+                    "key": "indeterminate"
+                  }
                 },
                 "assignee": {
                   "accountId": "account-2",
@@ -420,7 +537,8 @@
                       "name": "Epic"
                     }
                   }
-                }
+                },
+                "issuelinks": []
               }
             },
             {
@@ -468,7 +586,10 @@
                   ]
                 },
                 "status": {
-                  "name": "Ready for agent"
+                  "name": "Ready for agent",
+                  "statusCategory": {
+                    "key": "new"
+                  }
                 },
                 "assignee": {
                   "accountId": "account-1",
@@ -486,9 +607,40 @@
                       "name": "Epic"
                     }
                   }
-                }
+                },
+                "issuelinks": []
               }
-            },
+            }
+          ],
+          "nextPageToken": "page-3-token",
+          "isLast": false
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/rest/api/3/search/jql",
+        "body": {
+          "jql": "project = \"AF\" ORDER BY key ASC",
+          "fields": [
+            "summary",
+            "description",
+            "status",
+            "issuetype",
+            "assignee",
+            "parent",
+            "labels",
+            "issuelinks"
+          ],
+          "maxResults": 5,
+          "nextPageToken": "page-3-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "issues": [
             {
               "id": "10046",
               "key": "AF-46",
@@ -534,7 +686,10 @@
                   ]
                 },
                 "status": {
-                  "name": "Draft"
+                  "name": "Draft",
+                  "statusCategory": {
+                    "key": "new"
+                  }
                 },
                 "assignee": null,
                 "labels": [],
@@ -547,7 +702,343 @@
                       "name": "Epic"
                     }
                   }
-                }
+                },
+                "issuelinks": [
+                  {
+                    "id": "1",
+                    "type": {
+                      "name": "Blocks",
+                      "inward": "is blocked by",
+                      "outward": "blocks"
+                    },
+                    "inwardIssue": {
+                      "key": "AF-45",
+                      "fields": {
+                        "summary": "Read Features and Tickets from Jira",
+                        "issuetype": {
+                          "name": "Story"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "2",
+                    "type": {
+                      "name": "Blocks",
+                      "inward": "is blocked by",
+                      "outward": "blocks"
+                    },
+                    "outwardIssue": {
+                      "key": "AF-47",
+                      "fields": {
+                        "summary": "Read Specs from Confluence",
+                        "issuetype": {
+                          "name": "Story"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10047",
+              "key": "AF-47",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10047",
+              "fields": {
+                "summary": "Read Specs from Confluence",
+                "issuetype": {
+                  "name": "Story",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "stores.T3"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Traces to: stores/S21"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Read Specs from Confluence."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Draft",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-2",
+                  "displayName": "Ion Radu",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "parent": {
+                  "key": "AF-22",
+                  "id": "0",
+                  "fields": {
+                    "summary": "",
+                    "issuetype": {
+                      "name": "Epic"
+                    }
+                  }
+                },
+                "issuelinks": [
+                  {
+                    "id": "3",
+                    "type": {
+                      "name": "Blocks",
+                      "inward": "is blocked by",
+                      "outward": "blocks"
+                    },
+                    "inwardIssue": {
+                      "key": "AF-46",
+                      "fields": {
+                        "summary": "Read Questions and blockers",
+                        "issuetype": {
+                          "name": "Story"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "4",
+                    "type": {
+                      "name": "Blocks",
+                      "inward": "is blocked by",
+                      "outward": "blocks"
+                    },
+                    "inwardIssue": {
+                      "key": "AF-45",
+                      "fields": {
+                        "summary": "Read Features and Tickets from Jira",
+                        "issuetype": {
+                          "name": "Story"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "id": "5",
+                    "type": {
+                      "name": "Relates",
+                      "inward": "relates to",
+                      "outward": "relates to"
+                    },
+                    "outwardIssue": {
+                      "key": "AF-31",
+                      "fields": {
+                        "summary": "Work out the Feature status",
+                        "issuetype": {
+                          "name": "Story"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10060",
+              "key": "AF-60",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10060",
+              "fields": {
+                "summary": "Which systems come first",
+                "issuetype": {
+                  "name": "Question",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "stores.Q1"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Jira and Confluence first?"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Open",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-2",
+                  "displayName": "Ion Radu",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "parent": {
+                  "key": "AF-22",
+                  "id": "0",
+                  "fields": {
+                    "summary": "",
+                    "issuetype": {
+                      "name": "Epic"
+                    }
+                  }
+                },
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10061",
+              "key": "AF-61",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10061",
+              "fields": {
+                "summary": "Which token kind",
+                "issuetype": {
+                  "name": "Question",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "stores.Q2"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Classic or scoped tokens?"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Answered",
+                  "statusCategory": {
+                    "key": "done"
+                  }
+                },
+                "assignee": {
+                  "accountId": "account-1",
+                  "displayName": "Ana Pop",
+                  "active": true,
+                  "accountType": "atlassian"
+                },
+                "labels": [],
+                "parent": {
+                  "key": "AF-22",
+                  "id": "0",
+                  "fields": {
+                    "summary": "",
+                    "issuetype": {
+                      "name": "Epic"
+                    }
+                  }
+                },
+                "issuelinks": []
+              }
+            },
+            {
+              "id": "10062",
+              "key": "AF-62",
+              "self": "https://example.atlassian.net/rest/api/3/issue/10062",
+              "fields": {
+                "summary": "Who may approve",
+                "issuetype": {
+                  "name": "Task",
+                  "subtask": false,
+                  "hierarchyLevel": 0
+                },
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "stores.Q3"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Who approves from the dashboard?"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "To Do",
+                  "statusCategory": {
+                    "key": "new"
+                  }
+                },
+                "assignee": null,
+                "labels": ["question"],
+                "parent": {
+                  "key": "AF-22",
+                  "id": "0",
+                  "fields": {
+                    "summary": "",
+                    "issuetype": {
+                      "name": "Epic"
+                    }
+                  }
+                },
+                "issuelinks": []
               }
             }
           ],

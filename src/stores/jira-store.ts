@@ -1,5 +1,5 @@
 import type { AsyncStoreSource, SourceRegistry, StoreReading } from '../cli/source-registry.js';
-import type { FeatureFacts, PersonFacts, TicketFacts } from '../core/index.js';
+import type { PersonFacts, TrackerFacts } from '../core/index.js';
 import { atlassianCredentials, atlassianRequest } from './atlassian-credentials.js';
 import type { HttpFetch } from './recording.js';
 import { linesOfRichText } from './rich-text.js';
@@ -12,9 +12,23 @@ export interface JiraStoreOptions {
   environment: Record<string, string | undefined>;
   /** How many issues one page of the search holds. Without it, 100. */
   pageSize?: number;
+  /**
+   * The name of the Epic status that the Project configuration gives to a dropped Feature. An Epic
+   * in it is returned as a dropped Feature. Without it, no Feature is dropped.
+   */
+  droppedEpicStatus?: string;
 }
 
-const FIELDS = ['summary', 'description', 'status', 'issuetype', 'assignee', 'parent', 'labels'];
+const FIELDS = [
+  'summary',
+  'description',
+  'status',
+  'issuetype',
+  'assignee',
+  'parent',
+  'labels',
+  'issuelinks',
+];
 const SEARCH_PATH = '/rest/api/3/search/jql';
 const FEATURE_LINE = /^Feature:\s/;
 
@@ -28,11 +42,20 @@ interface JiraIssue {
   fields: {
     summary?: string;
     description?: unknown;
-    status?: { name?: string };
+    status?: { name?: string; statusCategory?: { key?: string } };
     issuetype?: { name?: string };
     assignee?: JiraUser | null;
     parent?: { key?: string };
+    labels?: string[];
+    issuelinks?: JiraLink[];
   };
+}
+
+/** A link of an issue, as that issue sees it: `inwardIssue` is set when the Blocks link reads "is blocked by". */
+interface JiraLink {
+  type?: { name?: string };
+  inwardIssue?: { key?: string };
+  outwardIssue?: { key?: string };
 }
 
 interface SearchPage {
@@ -85,7 +108,7 @@ export function createJiraSource(options: JiraStoreOptions): AsyncStoreSource {
         unavailable: `Jira could not be reached at ${tracker.site}. Check the network and the "site" under "tracker" in docs/agents/issue-tracker.md.`,
       };
     }
-    return { facts: { tracker: trackerFacts(issues, tracker.site) } };
+    return { facts: { tracker: trackerFacts(issues, tracker.site, options.droppedEpicStatus) } };
   };
 }
 
@@ -110,42 +133,69 @@ function whyRefused(status: number, site: string, project: string): string {
 function trackerFacts(
   issues: readonly JiraIssue[],
   site: string,
-): {
-  features: FeatureFacts[];
-  tickets: TicketFacts[];
-  questions: [];
-} {
-  const linkOf = (issue: JiraIssue): string => `https://${site}/browse/${issue.key}`;
-  const features = issues
-    .filter(({ fields }) => fields.issuetype?.name === 'Epic')
-    .map((issue) => ({ issue, record: linesOfRichText(issue.fields.description) }))
-    .filter(({ record }) => FEATURE_LINE.test(record));
-  const epics = new Set(features.map(({ issue }) => issue.key));
+  droppedEpicStatus: string | undefined,
+): TrackerFacts {
+  const linkOfKey = (key: string): string => `https://${site}/browse/${key}`;
+  const linkOf = (issue: JiraIssue): string => linkOfKey(issue.key);
+  // Every Epic is handed on as a Feature record: `core` reports the ones without a valid Feature line.
+  const epics = issues.filter(({ fields }) => fields.issuetype?.name === 'Epic');
+  const featureEpics = new Set(
+    epics
+      .filter((issue) => FEATURE_LINE.test(linesOfRichText(issue.fields.description)))
+      .map(({ key }) => key),
+  );
+  const underFeature = (issue: JiraIssue): boolean =>
+    issue.fields.parent?.key !== undefined && featureEpics.has(issue.fields.parent.key);
   return {
-    features: features.map(({ issue, record }) => ({
-      record,
+    features: epics.map((issue) => ({
+      record: linesOfRichText(issue.fields.description),
       title: issue.fields.summary ?? '',
       ...personOf('owner', issue.fields.assignee),
-      dropped: false,
+      dropped: droppedEpicStatus !== undefined && issue.fields.status?.name === droppedEpicStatus,
       link: linkOf(issue),
     })),
     tickets: issues
-      .filter(
-        ({ fields }) =>
-          fields.issuetype?.name === 'Story' &&
-          fields.parent?.key !== undefined &&
-          epics.has(fields.parent.key),
-      )
+      .filter(({ fields }) => fields.issuetype?.name === 'Story')
+      .filter(underFeature)
       .map((issue) => ({
         text: linesOfRichText(issue.fields.description),
         title: issue.fields.summary ?? '',
         status: issue.fields.status?.name ?? '',
         ...personOf('assignee', issue.fields.assignee),
-        blockedBy: [],
+        blockedBy: blockersOf(issue).map(linkOfKey),
         link: linkOf(issue),
       })),
-    questions: [],
+    questions: issues
+      .filter(isQuestion)
+      .filter(underFeature)
+      .map((issue) => ({
+        text: linesOfRichText(issue.fields.description),
+        open: issue.fields.status?.statusCategory?.key !== 'done',
+        ...personOf('assignee', issue.fields.assignee),
+        link: linkOf(issue),
+      })),
   };
+}
+
+/** A Question issue, or a Task labelled `question`. */
+function isQuestion({ fields }: JiraIssue): boolean {
+  return (
+    fields.issuetype?.name === 'Question' ||
+    (fields.issuetype?.name === 'Task' && (fields.labels ?? []).includes('question'))
+  );
+}
+
+/**
+ * The keys of the issues that block this one. Seen from this issue, a Blocks link whose other end
+ * is the `inwardIssue` reads "is blocked by"; one whose other end is the `outwardIssue` means this
+ * issue blocks that one, which is not a blocker.
+ */
+function blockersOf(issue: JiraIssue): string[] {
+  return (issue.fields.issuelinks ?? []).flatMap((link) =>
+    link.type?.name === 'Blocks' && link.inwardIssue?.key !== undefined
+      ? [link.inwardIssue.key]
+      : [],
+  );
 }
 
 function personOf<Key extends string>(

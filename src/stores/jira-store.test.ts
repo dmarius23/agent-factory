@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ProjectConfiguration } from '../conventions/index.js';
+import { buildProjectSnapshot } from '../core/index.js';
 import { createSourceRegistry } from '../cli/source-registry.js';
 import type { StoreReading } from '../cli/source-registry.js';
 import { createJiraSource, registerJiraSource } from './jira-store.js';
@@ -33,6 +34,7 @@ async function readRecorded(
     fetch,
     environment: options.environment ?? environment,
     pageSize: 5,
+    droppedEpicStatus: 'Dropped',
   });
   return { reading: await source(configuration), requests };
 }
@@ -49,7 +51,7 @@ describe('the Jira store reads Features', () => {
   it('returns every Epic whose description opens with a Feature line, with its title, owner and Depends on lines', async () => {
     const { features } = await trackerOf();
 
-    expect(features).toEqual([
+    expect(features.filter(({ record }) => record.startsWith('Feature:'))).toEqual([
       {
         record: 'Feature: conventions\n\nThe conventions of the project.',
         title: 'Conventions',
@@ -72,15 +74,81 @@ describe('the Jira store reads Features', () => {
         dropped: false,
         link: 'https://example.atlassian.net/browse/AF-22',
       },
+      {
+        record: 'Feature: payments\n\nDropped before it started.',
+        title: 'Payments',
+        owner: { name: 'Ion Radu', account: 'account-2' },
+        dropped: true,
+        link: 'https://example.atlassian.net/browse/AF-23',
+      },
     ]);
   });
 
-  it('leaves out an Epic without a Feature line, such as the wayfinder map', async () => {
-    const { features } = await trackerOf();
+  it.each([
+    ['AF-20', false],
+    ['AF-21', false],
+    ['AF-22', false],
+    ['AF-23', true],
+    ['AF-24', false],
+  ])(
+    'says that the Epic %s is dropped: %s, by the Epic status that the configuration names as dropped',
+    async (key, dropped) => {
+      const { features } = await trackerOf();
 
-    expect(features.map(({ link }) => link)).not.toContain(
+      expect(features.find(({ link }) => link.endsWith(`/${key}`))?.dropped).toBe(dropped);
+    },
+  );
+
+  it('drops no Feature when the configuration names no dropped Epic status', async () => {
+    const replay = replayFetch(recording);
+    const source = createJiraSource({ fetch: replay, environment, pageSize: 5 });
+
+    const reading = await source(configuration);
+
+    expect(
+      'facts' in reading && reading.facts.tracker?.features.map(({ dropped }) => dropped),
+    ).toEqual([false, false, false, false, false, false]);
+  });
+
+  it.each([
+    ['AF-4', 'Destination: a map of the extension.', 'Wayfinder map of the extension'],
+    ['AF-24', 'Some notes that name no Feature.', 'Loose notes'],
+  ])(
+    'hands on the Epic %s, which has no Feature line, with its text and link, so that it is reported and not skipped',
+    async (key, record, title) => {
+      const { features } = await trackerOf();
+
+      expect(features.find(({ link }) => link.endsWith(`/${key}`))).toEqual({
+        record,
+        title,
+        dropped: false,
+        link: `https://example.atlassian.net/browse/${key}`,
+      });
+    },
+  );
+
+  it('lets core report each Epic without a Feature line, with the link that opens it', async () => {
+    const tracker = await trackerOf();
+
+    const snapshot = buildProjectSnapshot({
+      configuration,
+      sources: {
+        tracker,
+        specStore: { specs: [] },
+        code: { unmergedBranches: [], commits: [], openPullRequests: [] },
+        approvals: { features: [] },
+      },
+      now: new Date('2026-12-19T10:00:00Z'),
+    });
+
+    expect(
+      snapshot.problems
+        .filter(({ code }) => code === 'feature-line-missing')
+        .map(({ link }) => link),
+    ).toEqual([
       'https://example.atlassian.net/browse/AF-4',
-    );
+      'https://example.atlassian.net/browse/AF-24',
+    ]);
   });
 });
 
@@ -117,10 +185,74 @@ describe('the Jira store reads Tickets', () => {
         text: 'stores.T2\n\nTraces to: stores/S16\n\nRead Questions and blockers.',
         title: 'Read Questions and blockers',
         status: 'Draft',
-        blockedBy: [],
+        blockedBy: ['https://example.atlassian.net/browse/AF-45'],
         link: 'https://example.atlassian.net/browse/AF-46',
       },
+      {
+        text: 'stores.T3\n\nTraces to: stores/S21\n\nRead Specs from Confluence.',
+        title: 'Read Specs from Confluence',
+        status: 'Draft',
+        assignee: { name: 'Ion Radu', account: 'account-2' },
+        blockedBy: [
+          'https://example.atlassian.net/browse/AF-46',
+          'https://example.atlassian.net/browse/AF-45',
+        ],
+        link: 'https://example.atlassian.net/browse/AF-47',
+      },
     ]);
+  });
+});
+
+describe('the Jira store reads the blockers of a Ticket from the Blocks links', () => {
+  it.each([
+    ['AF-45', []],
+    ['AF-46', ['AF-45']],
+    ['AF-47', ['AF-46', 'AF-45']],
+  ])(
+    'gives the Tickets that block %s: the ones its links say it "is blocked by", and not the ones it blocks or merely relates to',
+    async (key, blockers) => {
+      const { tickets } = await trackerOf();
+
+      expect(
+        tickets
+          .find(({ link }) => link.endsWith(`/${key}`))
+          ?.blockedBy.map((link) => link.slice(-5)),
+      ).toEqual(blockers);
+    },
+  );
+});
+
+describe('the Jira store reads Questions', () => {
+  it('returns the Question issues and the Tasks labelled question under an Epic, with text, open or answered, assignee and link', async () => {
+    const { questions } = await trackerOf();
+
+    expect(questions).toEqual([
+      {
+        text: 'stores.Q1\n\nJira and Confluence first?',
+        open: true,
+        assignee: { name: 'Ion Radu', account: 'account-2' },
+        link: 'https://example.atlassian.net/browse/AF-60',
+      },
+      {
+        text: 'stores.Q2\n\nClassic or scoped tokens?',
+        open: false,
+        assignee: { name: 'Ana Pop', account: 'account-1' },
+        link: 'https://example.atlassian.net/browse/AF-61',
+      },
+      {
+        text: 'stores.Q3\n\nWho approves from the dashboard?',
+        open: true,
+        link: 'https://example.atlassian.net/browse/AF-62',
+      },
+    ]);
+  });
+
+  it('leaves out a Task that is not labelled question', async () => {
+    const { questions } = await trackerOf();
+
+    expect(questions.map(({ link }) => link)).not.toContain(
+      'https://example.atlassian.net/browse/AF-8',
+    );
   });
 });
 
@@ -209,6 +341,7 @@ describe('the Jira store reads with one paged search', () => {
     const { requests } = await readRecorded();
 
     expect(requests.map(({ url }) => url)).toEqual([
+      'https://example.atlassian.net/rest/api/3/search/jql',
       'https://example.atlassian.net/rest/api/3/search/jql',
       'https://example.atlassian.net/rest/api/3/search/jql',
     ]);
