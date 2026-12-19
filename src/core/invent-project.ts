@@ -65,6 +65,11 @@ export interface InventedFeature {
   record?: string;
   /** Whether the Feature was dropped in the Tracker. Without it, it was not. */
   dropped?: boolean;
+  /**
+   * What each `Depends on:` line of the Feature record names, as it is written, such as
+   * `payments@spec-approved, customers@shipped`. Without it, the Feature depends on nothing.
+   */
+  dependsOn?: string[];
   /** Without it, the Feature has no Spec. */
   spec?: InventedSpec;
   /** The User stories of the Spec. Without them, the Spec has one User story, S1. */
@@ -167,7 +172,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
     const title = feature.title ?? titleFrom(name);
     const link = nextIssue();
     sources.tracker.features.push({
-      record: feature.record ?? `Feature: ${name}\n\n${title}.`,
+      record: feature.record ?? featureRecord(name, title, feature.dependsOn ?? []),
       title,
       owner: ana(),
       dropped: feature.dropped ?? false,
@@ -251,6 +256,12 @@ function inventedSpecApprovals(
     approvals.push({ by: { ...approver }, at: '2026-12-06T09:00:00Z', version: '2', link });
   }
   return approvals;
+}
+
+/** The text of a Feature record: its `Feature:` line, its `Depends on:` lines and its title. */
+function featureRecord(name: string, title: string, dependsOn: readonly string[]): string {
+  const lines = [`Feature: ${name}`, ...dependsOn.map((written) => `Depends on: ${written}`)];
+  return `${lines.join('\n')}\n\n${title}.`;
 }
 
 /** A title for a short name: `extract-spec` gives `Extract spec`. */
