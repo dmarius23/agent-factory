@@ -1,5 +1,6 @@
 import { readCoverage } from '../../core/index.js';
 import type { Feature, ProjectSnapshot } from '../../core/index.js';
+import { isDriftFinding, shortId } from './helpers.js';
 
 /** What an entry of the list is: a problem of the snapshot or one of the findings beside it. */
 export const PROBLEM_KINDS = [
@@ -43,25 +44,11 @@ function featureOfArtifact(artifact: string, names: ReadonlySet<string>): string
   return names.has(name) ? name : undefined;
 }
 
-const shortId = (commit: string): string => commit.slice(0, 7);
-
-function isDriftContent(content: unknown): content is {
-  commit: string;
-  message: string;
-  link: string;
-  clear: string;
-} {
-  if (typeof content !== 'object' || content === null) return false;
-  return ['commit', 'message', 'link', 'clear'].every(
-    (key) => key in content && typeof (content as Record<string, unknown>)[key] === 'string',
-  );
-}
-
 function driftEntries(feature: Feature): ProblemEntry[] {
   return (feature.findings ?? [])
     .filter(({ by }) => by === 'drift')
     .flatMap(({ content }) =>
-      isDriftContent(content)
+      isDriftFinding(content)
         ? [
             {
               kind: 'drift' as const,
@@ -111,7 +98,7 @@ export function problemEntries(snapshot: ProjectSnapshot): ProblemEntry[] {
         severity: problem.severity,
         artifact,
         ...(feature === undefined ? {} : { feature }),
-        reason: problem.code,
+        reason: readableReason(problem),
         fix: problem.message,
         ...(problem.link === '' ? {} : { link: problem.link }),
       };
@@ -169,4 +156,58 @@ export function filterEntries(
       (filter.feature === undefined || entry.feature === filter.feature) &&
       (filter.kind === undefined || entry.kind === filter.kind),
   );
+}
+
+/** A short sentence for each problem code the page knows. The fix stays in the message of the problem. */
+const PROBLEM_REASONS: Record<string, string> = {
+  'accepted-commit-ambiguous-commit': 'An accepted commit names more than one commit.',
+  'accepted-commit-unknown-commit': 'An accepted commit is not in the repository.',
+  'accepted-commit-unknown-ticket': 'An accepted commit cites a Ticket that does not exist.',
+  'accepted-commit-unreadable': 'The accepted-commits file cannot be read.',
+  'approved-breakdown-has-no-tickets': 'An approved breakdown has no Tickets.',
+  'commit-cites-unknown-ticket': 'A commit cites a Ticket that does not exist.',
+  'configuration-block-missing': 'The Project configuration block is missing.',
+  'configuration-block-not-closed': 'The Project configuration block is not closed.',
+  'configuration-block-unreadable': 'The Project configuration block cannot be read.',
+  'configuration-key-secret': 'The Project configuration holds something that looks like a secret.',
+  'configuration-key-unknown': 'The Project configuration has a key that is not known.',
+  'dependency-circle': 'Features depend on each other in a circle.',
+  'dependency-on-dropped-feature': 'A Feature depends on a Feature that was dropped.',
+  'dependency-on-unknown-feature': 'A Feature depends on a Feature that is not in the project.',
+  'depends-on-self': 'A Feature depends on itself.',
+  'depends-on-stage-unknown': 'A "Depends on:" line names a stage that does not exist.',
+  'depends-on-target-invalid': 'A "Depends on:" line has a target that is not valid.',
+  'drift-baseline-not-found': 'The drift baseline is not in the repository.',
+  'feature-line-missing': 'A Feature record has no "Feature:" line.',
+  'feature-short-name-invalid': 'The short name of a Feature is not valid.',
+  'id-on-two-artifacts': 'Two artifacts have the same ID.',
+  'line-colon-missing': 'A link line has no colon.',
+  'line-key-capitals': 'A link line is written with the wrong capitals.',
+  'line-key-emphasis': 'A link line is written in bold or italics.',
+  'line-key-misspelled': 'A link line is misspelled.',
+  'line-on-wrong-artifact': 'A link line stands on the wrong kind of artifact.',
+  'line-space-before-colon': 'A link line has a space before the colon.',
+  'line-space-missing': 'A link line has no space after the colon.',
+  'line-target-invalid': 'A link line has a target that is not valid.',
+  'line-target-missing': 'A link line has no target.',
+  'question-line-target-invalid': 'A line of a Question has a target that is not valid.',
+  'source-extracted-without-origin': 'An extracted Spec says nothing about where it came from.',
+  'source-line-unreadable': 'The "Source:" line of a Spec cannot be read.',
+  'spec-without-source-line': 'A Spec has no "Source:" line.',
+  'ticket-id-capital-in-feature': 'A Ticket ID has a capital letter in its Feature name.',
+  'ticket-id-feature-too-long': 'A Ticket ID has a Feature name that is too long.',
+  'ticket-id-lower-case-t': 'A Ticket ID has a lower-case t.',
+  'ticket-id-number-zero': 'A Ticket ID has the number 0.',
+  'traces-to-target-invalid': 'A "Traces to:" line has a target that is not valid.',
+  'traces-to-without-user-story': 'A "Traces to:" line stands outside a User story.',
+  'unowned-code': 'Code on the default branch lies in no Area.',
+  'user-story-line-without-user-story': 'A line of a User story stands outside a User story.',
+  'user-story-traces-to-unknown-requirement':
+    'A User story traces to a Requirement that does not exist.',
+  'user-story-without-ticket': 'A User story has no Ticket.',
+};
+
+/** What a problem is, in a sentence: the one of its code, or its message when the code is not known. */
+export function readableReason(problem: { code: string; message: string }): string {
+  return PROBLEM_REASONS[problem.code] ?? problem.message;
 }

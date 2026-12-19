@@ -1,9 +1,10 @@
 import { TICKET_STATUS_NAMES } from '../../../../core/index.js';
+import { indexBy } from '../../helpers.js';
 import type { Feature, SnapshotUserStory } from '../../../../core/index.js';
 
 /** Each User story with its Tickets and their status. A User story without a Ticket is marked. */
 export function UserStoriesSection({ feature }: { feature: Feature }) {
-  const ticketOf = new Map(feature.tickets.map((ticket) => [ticket.id, ticket]));
+  const ticketOf = indexBy(feature.tickets);
   return (
     <ul aria-label="User stories" className="user-stories">
       {feature.userStories.map((story) => (
@@ -49,7 +50,7 @@ function traceOf(story: SnapshotUserStory): string {
 
 /** The Questions an extracted User story names: the one it waits for, and the one that settled it. */
 function questionLines(story: SnapshotUserStory, feature: Feature) {
-  const known = new Map(feature.questions.map((question) => [question.id, question]));
+  const known = indexBy(feature.questions);
   const lines = [
     ...(story.openQuestions ?? []).map((id) => ({ verb: 'Waits for', id })),
     ...(story.decidedBy ?? []).map((id) => ({ verb: 'Decided by', id })),

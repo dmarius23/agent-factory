@@ -118,7 +118,10 @@ describe('search, status filter and hiding shipped Features', () => {
     const map = mapOf({ hideShipped: true });
     expect(map.nodes.some((n) => n.id === 'customers')).toBe(false);
     expect(edgeOf(map, 'invoices', 'customers')).toBeUndefined();
-    expect(edgeOf(map, 'invoices', 'payments')).toBeDefined();
+    expect(edgeOf(map, 'invoices', 'payments')).toMatchObject({
+      source: 'invoices',
+      target: 'payments',
+    });
   });
 
   it('keeps the unknown target of a visible Feature', () => {

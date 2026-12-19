@@ -22,14 +22,26 @@ export interface PageApi {
 }
 
 /**
- * The operations over HTTP. The secret comes from the address the command printed and goes with
- * every request.
+ * The operations over HTTP. The secret comes from the address the command printed, is removed from
+ * the address at once, and goes with every request.
  */
 export function pageApi(
-  location: Pick<Location, 'search'>,
+  location: Pick<Location, 'pathname' | 'search' | 'hash'>,
   fetchFrom: typeof fetch = (...args) => fetch(...args),
+  history: Pick<History, 'replaceState'> = window.history,
 ): PageApi {
-  const secret = new URLSearchParams(location.search).get('secret') ?? '';
+  const params = new URLSearchParams(location.search);
+  // The secret is kept in memory and leaves the address, so that a copied link never carries it.
+  const secret = params.get('secret') ?? '';
+  if (params.has('secret')) {
+    params.delete('secret');
+    const rest = params.toString();
+    history.replaceState(
+      null,
+      '',
+      `${location.pathname}${rest === '' ? '' : `?${rest}`}${location.hash}`,
+    );
+  }
   const call = async (
     path: string,
     init: RequestInit = {},

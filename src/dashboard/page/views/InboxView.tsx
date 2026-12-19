@@ -5,6 +5,8 @@ import { FeatureLink } from '../FeatureLink.js';
 import { inboxOf } from '../inbox.js';
 import type { InboxItem } from '../inbox.js';
 import { ApprovalActions } from './feature/ApprovalActions.js';
+import { BreakdownDetails } from './feature/BreakdownApproval.js';
+import { SpecDetails } from './feature/SpecApproval.js';
 
 const plural = (count: number, noun: string): string =>
   `${count} ${count === 1 ? noun : `${noun}s`}`;
@@ -48,6 +50,13 @@ export function InboxView({ answer, api, addressOf, refreshNow }: ViewProps) {
             subject={item.approval}
             configuration={configuration}
             api={api}
+            details={
+              item.approval === 'spec' ? (
+                <SpecDetails feature={found} />
+              ) : (
+                <BreakdownDetails feature={found} />
+              )
+            }
             refreshNow={refreshNow ?? (() => undefined)}
           />
         )}

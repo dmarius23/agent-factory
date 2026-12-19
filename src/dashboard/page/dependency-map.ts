@@ -1,5 +1,6 @@
 import { FEATURE_STATUS_NAMES } from '../../core/feature-status.js';
 import type { Feature, FeatureStatus } from '../../core/index.js';
+import { indexBy } from './helpers.js';
 
 /** The columns, from left to right: the Feature statuses in the order of the pipeline. */
 const COLUMNS = Object.keys(FEATURE_STATUS_NAMES) as FeatureStatus[];
@@ -55,7 +56,7 @@ export interface DependencyMap {
 
 /** Works out the boxes and arrows of the map from the Features of the snapshot. It holds no rule of its own. */
 export function dependencyMap(features: readonly Feature[], options: MapOptions): DependencyMap {
-  const byName = new Map(features.map((feature) => [feature.name, feature]));
+  const byName = indexBy(features, (feature) => feature.name);
   const circles = circleMembers(features);
   const allEdges: MapEdge[] = features.flatMap((feature) =>
     feature.dependsOn.map((link) => ({

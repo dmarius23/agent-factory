@@ -13,7 +13,6 @@ export function SpecApproval({
   feature: Feature;
   refreshNow?: (() => void) | undefined;
 }) {
-  const { spec, specApproval } = feature;
   return (
     <ApprovalActions
       feature={feature}
@@ -21,25 +20,30 @@ export function SpecApproval({
       configuration={answer.configuration}
       api={api}
       refreshNow={refreshNow ?? (() => undefined)}
-      details={
-        spec === undefined ? undefined : (
-          <p>
-            Version {spec.version} of the Spec awaits approval.{' '}
-            {specApproval === undefined ? (
-              'It was never approved: there is nothing to compare.'
-            ) : (
-              <>
-                {specApproval.ofCurrentVersion
-                  ? `It has not changed since the last approval, of version ${specApproval.version}.`
-                  : `It changed since the last approval, of version ${specApproval.version}.`}{' '}
-                <a href={comparisonLink(spec.link, specApproval.version, spec.version)}>
-                  Compare the versions in the store
-                </a>
-              </>
-            )}
-          </p>
-        )
-      }
+      details={<SpecDetails feature={feature} />}
     />
+  );
+}
+
+/** What the person sees before approving a Spec: its version, and what changed since the last approval. */
+export function SpecDetails({ feature }: { feature: Feature }) {
+  const { spec, specApproval } = feature;
+  if (spec === undefined) return null;
+  return (
+    <p>
+      Version {spec.version} of the Spec awaits approval.{' '}
+      {specApproval === undefined ? (
+        'It was never approved: there is nothing to compare.'
+      ) : (
+        <>
+          {specApproval.ofCurrentVersion
+            ? `It has not changed since the last approval, of version ${specApproval.version}.`
+            : `It changed since the last approval, of version ${specApproval.version}.`}{' '}
+          <a href={comparisonLink(spec.link, specApproval.version, spec.version)}>
+            Compare the versions in the store
+          </a>
+        </>
+      )}
+    </p>
   );
 }

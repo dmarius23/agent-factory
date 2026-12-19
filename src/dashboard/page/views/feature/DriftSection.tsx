@@ -1,17 +1,6 @@
 import type { AcceptedCommit, DriftFinding, Feature } from '../../../../core/index.js';
 
-const shortId = (commit: string): string => commit.slice(0, 7);
-const dayOf = (date: string | undefined): string =>
-  date === undefined ? 'Unknown' : date.slice(0, 10);
-
-function isDriftFinding(content: unknown): content is DriftFinding {
-  if (typeof content !== 'object' || content === null) return false;
-  const found = content as Record<string, unknown>;
-  return (
-    ['commit', 'message', 'link', 'clear'].every((key) => typeof found[key] === 'string') &&
-    Array.isArray(found.files)
-  );
-}
+import { dayOf, isDriftFinding, shortId } from '../../helpers.js';
 
 function Finding({ finding }: { finding: DriftFinding }) {
   return (

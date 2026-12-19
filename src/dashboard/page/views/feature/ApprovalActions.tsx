@@ -6,6 +6,7 @@ import { approvalPlan } from '../../../operations/approval-plan.js';
 import type { ApprovalSubject } from '../../../operations/approval-plan.js';
 import type { SignIn } from '../../../operations/sign-ins.js';
 import type { PageApi } from '../../client.js';
+import { messageOf } from '../../helpers.js';
 
 const NAMES: Record<ApprovalSubject, string> = { spec: 'Spec', breakdown: 'breakdown' };
 
@@ -16,9 +17,6 @@ type Step =
   | { step: 'sending'; verdict: 'approve' | 'request-changes'; comment: string }
   | { step: 'recorded'; message: string }
   | { step: 'refused'; reason: string; comment: string };
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * Approve and Request changes for something that awaits approval, with the confirmation that says

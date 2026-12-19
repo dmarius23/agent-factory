@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App.js';
 import { fakeApi, shopAnswer, ticketBoardAnswer } from '../fixed-snapshots.js';
@@ -17,6 +17,30 @@ const column = (region: HTMLElement, name: string) =>
   within(region).getByRole('list', { name: `Tickets ${name}` });
 
 describe('the Ticket board', () => {
+  it('has a Feature picker with All and each Feature, set to the Feature of the address', async () => {
+    const region = await board(ticketBoardAnswer(), '#/tickets?feature=customers');
+
+    const picker = within(region).getByRole('combobox', { name: 'Feature' });
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['All', 'payments', 'customers']);
+    expect(picker).toHaveValue('customers');
+  });
+
+  it('sets ?feature= to the Feature chosen and clears it for All', async () => {
+    const region = await board();
+    const picker = within(region).getByRole('combobox', { name: 'Feature' });
+    expect(picker).toHaveValue('');
+
+    fireEvent.change(picker, { target: { value: 'payments' } });
+    expect(window.location.hash).toBe('#/tickets?feature=payments');
+
+    fireEvent.change(picker, { target: { value: '' } });
+    expect(window.location.hash).toBe('#/tickets');
+  });
+
   it('has one column for each Ticket status, in the order of the work', async () => {
     const region = await board();
 

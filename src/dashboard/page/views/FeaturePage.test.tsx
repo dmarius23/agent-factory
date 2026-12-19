@@ -50,7 +50,7 @@ describe('the Feature page: the Spec', () => {
   it('says that an approved Spec was edited since, with who approved it, when and which version', async () => {
     const page = await openPayments();
     const spec = within(page).getByRole('group', { name: 'Spec' });
-    expect(spec).toHaveTextContent('Spec state: Draft');
+    expect(spec).toHaveTextContent('Spec status: Draft');
     expect(spec).toHaveTextContent('Approved version 1 by Ana Pop on 2026-12-03');
     expect(spec).toHaveTextContent(
       'Edited since: yes. Current version 2 edited 2026-12-05 by Ana Pop.',

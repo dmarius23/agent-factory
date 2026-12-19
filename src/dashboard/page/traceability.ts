@@ -1,5 +1,6 @@
 import { readCoverage } from '../../core/index.js';
 import type { Commit, Feature, ProjectSnapshot, Ticket } from '../../core/index.js';
+import { indexBy } from './helpers.js';
 
 /** What a node of a trace is. */
 export type TraceKind =
@@ -88,8 +89,8 @@ const TICKET_PROBLEMS = [
 function rowsOfFeature(snapshot: ProjectSnapshot, feature: Feature): TraceRow[] {
   const problemOf = (code: string, artifact: string) =>
     snapshot.problems.find((p) => p.code === code && 'artifact' in p && p.artifact === artifact);
-  const ticketsById = new Map(feature.tickets.map((ticket) => [ticket.id, ticket]));
-  const requirementsById = new Map(snapshot.requirements.map((r) => [r.id, r]));
+  const ticketsById = indexBy(feature.tickets);
+  const requirementsById = indexBy(snapshot.requirements);
   const rows: TraceRow[] = [];
 
   for (const story of feature.userStories) {

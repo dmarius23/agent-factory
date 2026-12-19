@@ -47,6 +47,26 @@ export function TicketBoard({ answer, query, addressOf }: ViewProps) {
   return (
     <section aria-label="Ticket board">
       <h2>Tickets{only === undefined ? '' : ` of ${only}`}</h2>
+      <label>
+        Feature
+        <select
+          value={only ?? ''}
+          onChange={(event) => {
+            window.location.hash = addressOf(
+              'tickets',
+              {},
+              event.target.value === '' ? {} : { feature: event.target.value },
+            );
+          }}
+        >
+          <option value="">All</option>
+          {features.map(({ name }) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
       {only !== undefined && <a href={addressOf('tickets')}>All Features</a>}
       <div className="ticket-columns">
         {columns.map((status) => {

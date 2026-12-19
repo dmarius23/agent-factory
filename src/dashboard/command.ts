@@ -3,9 +3,11 @@ import { spawn } from 'node:child_process';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { serve } from '@hono/node-server';
+import { configurationOf } from '../cli/read-project.js';
 import type { RunEnvironment } from '../cli/run.js';
 import { projectReader } from './operations/project-reader.js';
 import { createReading } from './operations/reading.js';
+import { signInReader } from './operations/sign-ins.js';
 import type { SignIn } from './operations/sign-ins.js';
 import type { StoreAccess } from './operations/approval.js';
 import { createApp } from './server/app.js';
@@ -133,6 +135,51 @@ export async function startDashboard(
   throw new Error(
     `No port from ${options.port} to ${options.port + attempts - 1} is free. Give another with --port=<number>.`,
   );
+}
+
+/** What `agent-factory dashboard` needs from the machine, as the CLI entry point has it. */
+export interface DashboardCommandMachine {
+  /** What the project is read from: the files and the sources. */
+  environment: RunEnvironment;
+  /** The credentials of the person, from the environment and the git-ignored file. */
+  credentials: Record<string, string | undefined>;
+  /** The token of the git host login of the person, or nothing. */
+  loginToken: () => Promise<string | undefined>;
+  version: string;
+  pageDirectory: string;
+  print: (line: string) => void;
+  printError: (line: string) => void;
+  open: (address: string) => void;
+}
+
+/**
+ * `agent-factory dashboard <options>`: reads the options, wires the sign-ins and the stores, and
+ * starts the local program. A wrong option gives the exit code to leave with.
+ */
+export async function runDashboardCommand(
+  args: readonly string[],
+  machine: DashboardCommandMachine,
+): Promise<RunningDashboard | { exitCode: number }> {
+  const options = dashboardOptions(args);
+  if ('error' in options) {
+    machine.printError(options.error);
+    return { exitCode: 2 };
+  }
+  const { environment: run, credentials, loginToken } = machine;
+  return startDashboard(options, {
+    environment: run,
+    version: machine.version,
+    pageDirectory: machine.pageDirectory,
+    print: machine.print,
+    open: machine.open,
+    access: { fetch: globalThis.fetch, environment: credentials, loginToken },
+    signIns: signInReader({
+      configuration: () => configurationOf(run),
+      environment: credentials,
+      fetch: globalThis.fetch,
+      loginToken,
+    }),
+  });
 }
 
 function listen(

@@ -4,10 +4,14 @@ import { pageApi } from './client.js';
 /** Records each request the page makes and answers with `answer`. */
 function recorded(answer: () => Response = () => Response.json({ ok: true })) {
   const seen: [string, RequestInit | undefined][] = [];
-  const api = pageApi({ search: '?secret=abc' }, (url, init) => {
-    seen.push([String(url), init]);
-    return Promise.resolve(answer());
-  });
+  const api = pageApi(
+    { pathname: '/', search: '?secret=abc', hash: '' },
+    (url, init) => {
+      seen.push([String(url), init]);
+      return Promise.resolve(answer());
+    },
+    { replaceState: () => undefined },
+  );
   return { api, seen };
 }
 
@@ -63,8 +67,47 @@ describe('the operations as the page calls them', () => {
     ]);
   });
 
+  it.each([
+    ['/', '?secret=abc', '#/board', '/#/board'],
+    ['/', '?secret=abc', '', '/'],
+    ['/', '?secret=abc&x=1', '#/feature/payments', '/?x=1#/feature/payments'],
+  ])(
+    'takes the secret out of the address %s%s%s, so a copied link never carries it',
+    async (pathname, search, hash, replaced) => {
+      const replacements: unknown[][] = [];
+      const seen: (HeadersInit | undefined)[] = [];
+      const api = pageApi(
+        { pathname, search, hash },
+        (_url, init) => {
+          seen.push(init?.headers);
+          return Promise.resolve(Response.json({ ok: true }));
+        },
+        { replaceState: (...args: unknown[]) => void replacements.push(args) },
+      );
+
+      await api.snapshot();
+
+      expect(replacements).toEqual([[null, '', replaced]]);
+      expect(seen).toEqual([BEARER]);
+    },
+  );
+
+  it('leaves the address alone when it carries no secret', () => {
+    const replacements: unknown[][] = [];
+
+    pageApi(
+      { pathname: '/', search: '', hash: '#/board' },
+      () => Promise.resolve(Response.json({})),
+      { replaceState: (...args: unknown[]) => void replacements.push(args) },
+    );
+
+    expect(replacements).toEqual([]);
+  });
+
   it('says how to fix a refused secret', async () => {
-    const api = pageApi({ search: '' }, () => Promise.resolve(Response.json({}, { status: 401 })));
+    const api = pageApi({ pathname: '/', search: '', hash: '' }, () =>
+      Promise.resolve(Response.json({}, { status: 401 })),
+    );
 
     await expect(api.snapshot()).rejects.toThrow(
       'The secret is missing or wrong. Open the address that the command printed.',
@@ -72,7 +115,7 @@ describe('the operations as the page calls them', () => {
   });
 
   it('still reads the lines of an answer that says the project cannot be read', async () => {
-    const api = pageApi({ search: '' }, () =>
+    const api = pageApi({ pathname: '/', search: '', hash: '' }, () =>
       Promise.resolve(Response.json({ ok: false, lines: ['x'] }, { status: 503 })),
     );
 

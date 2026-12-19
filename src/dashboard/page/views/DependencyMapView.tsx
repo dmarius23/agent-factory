@@ -52,8 +52,8 @@ const NODE_TYPES = { feature: FeatureBox };
 const MET_WORDS = { met: 'met', unmet: 'not met', unknown: 'not known' } as const;
 
 function sentence(edge: MapEdge): string {
-  const state = edge.unknownTarget ? 'unknown Feature' : MET_WORDS[edge.met];
-  return `${edge.source} waits for ${edge.target} at ${edge.label}: ${state}`;
+  const met = edge.unknownTarget ? 'unknown Feature' : MET_WORDS[edge.met];
+  return `${edge.source} waits for ${edge.target} at ${edge.label}: ${met}`;
 }
 
 /** The map of the Features and their dependencies. Everything shown comes from the snapshot. */

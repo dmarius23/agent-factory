@@ -41,7 +41,8 @@ describe('the Inbox view', () => {
     const mine = within(region).getByRole('list', { name: 'Waiting for you' });
     const asks = within(mine)
       .getAllByRole('listitem')
-      .map((item) => item.getAttribute('data-ask'));
+      .map((item) => item.getAttribute('data-ask'))
+      .filter((ask) => ask !== null);
     expect(asks).toEqual([
       'Approve version 2 of the Spec of payments, or request changes.',
       'Approve version 1 of the Spec of customers, or request changes.',
@@ -60,6 +61,40 @@ describe('the Inbox view', () => {
     });
     expect(within(group).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
     expect(within(group).getByRole('button', { name: 'Request changes' })).toBeInTheDocument();
+  });
+
+  it('shows the version and the comparison link of a Spec before approving it', async () => {
+    const { region } = await open();
+    const item = within(region)
+      .getAllByRole('listitem')
+      .find((li) => li.getAttribute('data-ask')?.includes('Spec of payments'));
+    const group = await within(item as HTMLElement).findByRole('group', {
+      name: 'Approve the Spec',
+    });
+    expect(group).toHaveTextContent('Version 2 of the Spec awaits approval.');
+    expect(group).toHaveTextContent('It changed since the last approval, of version 1.');
+    expect(
+      within(group).getByRole('link', { name: 'Compare the versions in the store' }),
+    ).toHaveAttribute(
+      'href',
+      'https://example.atlassian.net/wiki/pages/diffpagesbyversion.action?pageId=2001&selectedPageVersions=2&selectedPageVersions=1',
+    );
+  });
+
+  it('shows the Tickets against the User stories, the uncovered one marked, before approving a breakdown', async () => {
+    const { region } = await open();
+    const item = within(region)
+      .getAllByRole('listitem')
+      .find((li) => li.getAttribute('data-ask') === 'Approve the breakdown of basket.');
+    const group = await within(item as HTMLElement).findByRole('group', {
+      name: 'Approve the breakdown',
+    });
+    expect(within(group).getByRole('listitem', { name: 'basket/S1' })).toHaveTextContent(
+      'basket.T1 ready-for-agent',
+    );
+    expect(within(group).getByRole('note', { name: 'Uncovered User stories' })).toHaveTextContent(
+      '1 User story has no Ticket: basket/S2.',
+    );
   });
 
   it('offers a link to the place where an item without an approval can be done', async () => {

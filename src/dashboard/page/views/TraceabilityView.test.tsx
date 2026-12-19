@@ -93,8 +93,9 @@ describe('the search of the Traceability view', () => {
 
     const rows = rowsOf(region);
     expect(rows).toHaveLength(1);
-    expect(within(rows[0] as HTMLElement).getByText('REQ-1')).toBeTruthy();
-    expect(within(rows[0] as HTMLElement).getByText('payments/S1')).toBeTruthy();
+    const cells = within(rows[0] as HTMLElement).getAllByRole('cell');
+    expect(cells[0]).toHaveTextContent('REQ-1');
+    expect(cells[1]).toHaveTextContent('payments/S1');
   });
 
   it('flags a commit that cites an unknown Ticket in the Ticket cell', async () => {
@@ -107,7 +108,7 @@ describe('the search of the Traceability view', () => {
   it('says so when nothing carries the ID', async () => {
     const region = await view('#/trace?q=payments.T77');
 
-    expect(within(region).getByText('Nothing in the project carries payments.T77.')).toBeTruthy();
+    expect(region).toHaveTextContent('Nothing in the project carries payments.T77.');
   });
 
   it('moves to the address of the search when it is submitted', async () => {

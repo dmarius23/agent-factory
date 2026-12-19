@@ -47,7 +47,10 @@ describe('the Problems view: what it lists', () => {
     const item = within(screen.getByRole('list', { name: 'Problems' })).getByRole('listitem');
     expect(within(item).getByText('Error')).toBeInTheDocument();
     expect(within(item).getByText('payments')).toBeInTheDocument();
-    expect(within(item).getByText('dependency-on-unknown-feature')).toBeInTheDocument();
+    expect(
+      within(item).getByText('A Feature depends on a Feature that is not in the project.'),
+    ).toBeInTheDocument();
+    expect(within(item).queryByText('dependency-on-unknown-feature')).toBeNull();
     expect(
       within(item).getByText(/Correct the short name in the "Depends on:" line/),
     ).toBeInTheDocument();

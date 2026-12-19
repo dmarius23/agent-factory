@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SnapshotAnswer, SourceStatus } from '../operations/snapshot.js';
 import type { PageApi } from './client.js';
+import { messageOf } from './helpers.js';
 
 /** What the frame needs to draw. `answer` keeps the same identity until the snapshot changed. */
 export type Project =
@@ -16,9 +17,6 @@ export type Project =
       stale?: string;
       refreshing: boolean;
     };
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * Asks the local program for the snapshot on the interval the answer gives, draws again only when

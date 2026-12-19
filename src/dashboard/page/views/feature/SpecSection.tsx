@@ -1,12 +1,13 @@
 import type { Feature } from '../../../../core/index.js';
-import { SPEC_STATE_NAMES, dayOf, specStateOf } from './spec-state.js';
+import { dayOf } from '../../helpers.js';
+import { SPEC_STATUS_NAMES, specStatusOf } from './spec-status.js';
 
-/** The state of the Spec, its approval, and the links to the Spec and the record of the Feature. */
+/** The status of the Spec, its approval, and the links to the Spec and the record of the Feature. */
 export function SpecSection({ feature }: { feature: Feature }) {
   const { spec, specApproval } = feature;
   return (
     <div role="group" aria-label="Spec" className="feature-spec">
-      <p>Spec state: {SPEC_STATE_NAMES[specStateOf(feature)]}</p>
+      <p>Spec status: {SPEC_STATUS_NAMES[specStatusOf(feature)]}</p>
       {specApproval !== undefined && (
         <p>
           Approved version {specApproval.version} by {specApproval.by.name} on{' '}

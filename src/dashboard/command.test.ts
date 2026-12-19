@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { dashboardOptions, startDashboard } from './command.js';
+import { dashboardOptions, runDashboardCommand, startDashboard } from './command.js';
 import type { RunningDashboard } from './command.js';
 
 describe('the options of agent-factory dashboard', () => {
@@ -130,5 +130,45 @@ describe('agent-factory dashboard', () => {
     await dashboard.close();
 
     await expect(fetch(dashboard.address)).rejects.toThrow();
+  });
+});
+
+describe('the dashboard command as bin dispatches it', () => {
+  const machine = (printed: string[]) => ({
+    environment: {},
+    credentials: {},
+    loginToken: () => Promise.resolve(undefined),
+    version: '1.2.3',
+    pageDirectory: new URL('./server/fixtures/page/', import.meta.url).pathname,
+    print: (line: string) => printed.push(line),
+    printError: (line: string) => printed.push(`error: ${line}`),
+    open: () => undefined,
+  });
+
+  it('refuses a wrong option with the line that says how to fix it and the exit code 2', async () => {
+    const printed: string[] = [];
+
+    const result = await runDashboardCommand(['--json'], machine(printed));
+
+    expect(result).toEqual({ exitCode: 2 });
+    expect(printed).toEqual([
+      'error: "--json" is not an option of dashboard. Its options are --no-open, --port=<number> and --sample.',
+    ]);
+  });
+
+  it('starts the dashboard with the options it was given', async () => {
+    const printed: string[] = [];
+
+    const result = await runDashboardCommand(
+      ['--sample', '--port=0', '--no-open'],
+      machine(printed),
+    );
+
+    if ('exitCode' in result) throw new Error('The dashboard did not start.');
+    running.push(result);
+    expect(printed).toEqual([
+      `Dashboard on the sample project: ${result.address}`,
+      'Press Ctrl+C to stop it.',
+    ]);
   });
 });

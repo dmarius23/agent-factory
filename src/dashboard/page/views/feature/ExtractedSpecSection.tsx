@@ -1,10 +1,11 @@
 import type { Feature } from '../../../../core/index.js';
+import { indexBy } from '../../helpers.js';
 
 /** For an extracted Spec: what it was extracted from, and the User stories that wait for a Question. */
 export function ExtractedSpecSection({ feature }: { feature: Feature }) {
   const source = feature.specSource;
   if (source?.origin !== 'extracted') return null;
-  const questionOf = new Map(feature.questions.map((question) => [question.id, question]));
+  const questionOf = indexBy(feature.questions);
   const waiting = feature.userStories.flatMap((story) => {
     const open = (story.openQuestions ?? []).filter((id) => questionOf.get(id)?.open === true);
     return open.length === 0 ? [] : [{ story, open }];
