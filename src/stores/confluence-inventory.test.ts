@@ -91,14 +91,11 @@ describe('the inventory of legacy entry points in Confluence', () => {
     expect(paths.filter((path) => path.includes('title='))).toEqual([]);
   });
 
-  it('is unavailable, naming the setting to correct, when the space has no page of that title', async () => {
+  it('is left out, and the Specs are still read, when the space has no page of that title yet', async () => {
     const { reading } = await read('Old system');
 
-    expect(reading).toEqual({
-      failure: 'not-found',
-      unavailable:
-        'Confluence has no page "Old system" in the space "AgentFacto" on example.atlassian.net. Correct "inventory-page" under "spec-store" in docs/agents/issue-tracker.md, or leave it out when the Project replaces no legacy system.',
-    });
+    expect(reading).toMatchObject({ facts: { specStore: { specs: expect.any(Array) } } });
+    expect('facts' in reading && reading.facts.specStore?.inventory).toBeUndefined();
   });
 });
 

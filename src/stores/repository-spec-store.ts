@@ -150,14 +150,13 @@ export function createRepositorySpecSource(options: RepositorySpecStoreOptions):
       let inventory: InventoryFacts | undefined;
       if (specStore.inventoryFile !== undefined) {
         const path = specStore.inventoryFile;
-        try {
+        // A file that does not exist yet is not a failure: /coverage-check writes it on its first run.
+        // A failure of git itself is, and rejects as it does for the Specs.
+        const listed = await options.git(['ls-tree', '--name-only', ref, '--', path]);
+        if (listed.trim() !== '') {
           const inventoryText = await options.git(['show', `${ref}:${path}`]);
           const last = await options.git(['log', '-1', '--format=%H', ref, '--', path]);
           inventory = { text: inventoryText, version: last.trim(), link: `${base}/${path}` };
-        } catch {
-          return {
-            unavailable: `The branch "${defaultBranch}" has no file "${path}". Correct "inventory-file" under "spec-store" in docs/agents/issue-tracker.md, or leave it out when the Project replaces no legacy system.`,
-          };
         }
       }
       const specStoreFacts = {

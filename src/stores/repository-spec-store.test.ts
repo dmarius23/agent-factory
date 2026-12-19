@@ -287,15 +287,24 @@ describe('the inventory of legacy entry points', () => {
     expect(specStore.specs.map(({ feature }) => feature)).not.toContain('entry-points');
   });
 
-  it('names the setting to correct when the branch has no such file', async () => {
+  it('is left out, and the Specs are still read, when the file does not exist yet', async () => {
     const reading = await source().read({
       ...withInventory,
       specStore: { ...withInventory.specStore, inventoryFile: 'legacy/missing.md' },
     } as ProjectConfiguration);
-    expect(reading).toEqual({
-      unavailable:
-        'The branch "main" has no file "legacy/missing.md". Correct "inventory-file" under "spec-store" in docs/agents/issue-tracker.md, or leave it out when the Project replaces no legacy system.',
-    });
+    expect(reading).toMatchObject({ facts: { specStore: { specs: expect.any(Array) } } });
+    expect('facts' in reading && reading.facts.specStore?.inventory).toBeUndefined();
+  });
+
+  it('is unavailable when git fails, as it is for the Specs', async () => {
+    const real = gitIn(clone);
+    const reading = await source({
+      git: async (args) => {
+        if (args[0] === 'ls-tree') throw new Error('fatal: not a git repository');
+        return real(args);
+      },
+    }).read(withInventory as ProjectConfiguration);
+    expect(reading).toMatchObject({ unavailable: expect.stringContaining('git failed') });
   });
 
   it('passes the shared checks together with the Specs', async () => {
