@@ -7,6 +7,12 @@ import { cardCoverageText } from '../coverage.js';
 import { Windowed } from '../Windowed.js';
 import { SUMMARY_LABELS, featuresBehind, isSummaryKey } from '../summary.js';
 
+/** The title of each column: the Feature status, and for Ready what it means for the agents. */
+const COLUMN_TITLES: Readonly<Record<FeatureStatus, string>> = {
+  ...FEATURE_STATUS_NAMES,
+  ready: 'Ready for agents',
+};
+
 /** The columns of the board, in the order of the pipeline. Dropped and Unknown come only when needed. */
 const PIPELINE: readonly FeatureStatus[] = [
   'needs-info',
@@ -163,15 +169,11 @@ export function BoardView({ answer, query, addressOf }: ViewProps) {
       <div className="board-layout">
         <section aria-label="Pipeline board" className="board">
           {columns.map((status) => (
-            <section
-              key={status}
-              aria-label={`Column ${FEATURE_STATUS_NAMES[status]}`}
-              className="column"
-            >
-              <h3>{FEATURE_STATUS_NAMES[status]}</h3>
+            <section key={status} aria-label={`Column ${COLUMN_TITLES[status]}`} className="column">
+              <h3>{COLUMN_TITLES[status]}</h3>
               {/* Only the cards that can be seen are drawn: a column may hold hundreds. */}
               <Windowed
-                label={`Features ${FEATURE_STATUS_NAMES[status]}`}
+                label={`Features ${COLUMN_TITLES[status]}`}
                 items={features.filter((feature) => feature.status === status)}
                 rowHeight={CARD_HEIGHT}
                 keyOf={(feature) => feature.name}

@@ -145,7 +145,13 @@ input:focus-visible,
 .column h3 {
   margin: 0 0 0.5rem;
   font-size: 0.9rem;
+  line-height: 1.2;
   border-bottom: 2px solid var(--teal);
+}
+/* Every column title has the room of two lines, so that all the columns line up. */
+.column h3,
+.ticket-column h3 {
+  min-height: 2.4em;
 }
 .card {
   background: #fff;
