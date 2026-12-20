@@ -26,6 +26,11 @@ export interface ProjectConfigurationFiles {
 /** The commit types that are exempt from the commit rule unless the drift file lists others. */
 export const DEFAULT_EXEMPT_COMMIT_TYPES: readonly string[] = ['chore', 'ci', 'build', 'style'];
 
+/** How often the dashboard refreshes from the stores unless the Project configuration says another interval. */
+export const DEFAULT_REFRESH_INTERVAL_SECONDS = 20;
+export const MIN_REFRESH_INTERVAL_SECONDS = 5;
+export const MAX_REFRESH_INTERVAL_SECONDS = 86_400;
+
 /** The file of the accepted commits unless the drift file names another path. */
 export const DEFAULT_ACCEPTED_COMMITS_FILE = 'docs/agents/accepted-commits.md';
 
@@ -183,6 +188,8 @@ export interface ProjectConfiguration {
    * without a Node.js package file records it here; the others pin it in their package file.
    */
   agentFactoryVersion?: string;
+  /** How often the dashboard refreshes from the stores, in seconds. Left out when the Project configuration does not say: the dashboard then uses its default. */
+  refreshIntervalSeconds?: number;
   /** The drift checks of the Project. Left out when the Project has no drift file: drift is not set up. */
   drift?: DriftConfiguration;
 }

@@ -122,6 +122,19 @@ export function reviewersByTicket(code: CodeFacts): Map<string, PersonFacts[]> {
   return reviewers;
 }
 
+/** The open pull request that cites each Ticket, by Ticket ID. The first one that cites it counts. */
+export function pullRequestsByTicket(
+  code: CodeFacts,
+): Map<string, { title: string; link: string }> {
+  const found = new Map<string, { title: string; link: string }>();
+  for (const { title, link } of code.openPullRequests) {
+    for (const cited of parseArtifact(title, 'pull-request-title').ids) {
+      if (cited.kind === 'ticket' && !found.has(cited.id)) found.set(cited.id, { title, link });
+    }
+  }
+  return found;
+}
+
 /** Whether somebody, given by name or by account, is among the actors. */
 function isAmong(actors: readonly Actor[], who: string): boolean {
   return actors.some(

@@ -65,6 +65,17 @@ agent-factory check --sample   # on the sample project
 
 `check` lists the problems of the Project configuration as well, so run it after `/setup-agent-factory` and in CI. A problem without an artifact or a link is printed without them. Exit codes: 0 when there is no error (warnings alone do not fail it), 1 when at least one error was found, 2 when the tool could not run (see below). An error in the Project configuration is listed and gives 1; a missing configuration, a missing source, or no source at all that can be read gives 2. When only some sources cannot be read, the tool builds the project from the others, names the ones that failed, and shows Unknown where a fact is missing.
 
+### Opening the dashboard
+
+```sh
+agent-factory dashboard             # starts the local program, prints its address and opens it in the browser
+agent-factory dashboard --no-open   # print the address only
+agent-factory dashboard --port=5000 # first port to try; the default is 4777, and the next free one is used
+agent-factory dashboard --sample    # on the sample project, which needs no sign-in
+```
+
+The dashboard listens on 127.0.0.1 only. Each start makes a secret, which is part of the printed address: open that address, not a bare one. The page ships built inside the package, loads nothing from outside and sends nothing anywhere. Stop it with Ctrl+C.
+
 ### Exit codes of the other commands
 
 Exit codes of `status`: 0 when all is well, 2 when the tool could not run (no Project configuration, a problem in it, no source for a configured store, a credential that is missing, no source at all that can be read, or a name that no Feature has). The tool never prints a password or a token. A person may keep credentials as `NAME=value` lines in `.agent-factory/credentials`; the file is read only when git ignores it, and the environment wins over it.

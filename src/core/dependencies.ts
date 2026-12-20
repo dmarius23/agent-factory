@@ -11,8 +11,18 @@ export interface UnmetDependency {
   status: FeatureStatus;
 }
 
+/** One `Depends on:` target of a Feature, as the dependency map draws it. */
+export interface DependencyLink {
+  feature: string;
+  stage: DependencyStage;
+  /** Met: the stage is reached. Unmet: it is not, or the Feature is unknown or Dropped. Unknown: nobody can tell. */
+  met: 'met' | 'unmet' | 'unknown';
+}
+
 /** What a Feature waits for and what waits for it. */
 export interface FeatureDependencies {
+  /** Every dependency the record names, met or not, once for each Feature and stage, in the order the record writes them. */
+  dependsOn: DependencyLink[];
   /**
    * Whether the Feature is Blocked: a dependency is not met, names an unknown or a Dropped Feature,
    * or lies in a circle. A mark beside the Feature status, which it does not replace.
@@ -48,7 +58,7 @@ export interface DependencyInput {
 
 /** What a Feature without any dependency has: nothing is waited for, and nothing waits for it. */
 export function noDependencies(): FeatureDependencies {
-  return { blocked: false, waitsFor: [], dependenciesUnknown: [], waitedForBy: [] };
+  return { blocked: false, dependsOn: [], waitsFor: [], dependenciesUnknown: [], waitedForBy: [] };
 }
 
 /** Works out, for every Feature, what it waits for and what waits for it, and the problems of the dependencies. */
@@ -66,6 +76,7 @@ export function dependenciesOf(features: readonly DependencyInput[]): {
     const waitsFor: UnmetDependency[] = [];
     const dependenciesUnknown: FeatureDependencies['dependenciesUnknown'] = [];
     const known: string[] = [];
+    const dependsOn: DependencyLink[] = [];
     if (feature.status !== 'dropped') {
       for (const { feature: name, stage } of feature.dependencies) {
         const waited = byName.get(name);
@@ -76,6 +87,15 @@ export function dependenciesOf(features: readonly DependencyInput[]): {
           known.push(name);
         }
         const status = waited?.status ?? 'unknown';
+        if (!dependsOn.some((link) => link.feature === name && link.stage === stage)) {
+          const met =
+            waited !== undefined && waited.status === 'unknown'
+              ? 'unknown'
+              : waited !== undefined && reached(waited, stage)
+                ? 'met'
+                : 'unmet';
+          dependsOn.push({ feature: name, stage, met });
+        }
         if (waited !== undefined && waited.status === 'unknown') {
           if (!dependenciesUnknown.some((u) => u.feature === name && u.stage === stage)) {
             dependenciesUnknown.push({ feature: name, stage });
@@ -88,7 +108,13 @@ export function dependenciesOf(features: readonly DependencyInput[]): {
       }
     }
     edges.set(feature.name, known);
-    of.set(feature.name, { blocked: false, waitsFor, dependenciesUnknown, waitedForBy: [] });
+    of.set(feature.name, {
+      blocked: false,
+      dependsOn,
+      waitsFor,
+      dependenciesUnknown,
+      waitedForBy: [],
+    });
   }
 
   for (const circle of circlesOf(

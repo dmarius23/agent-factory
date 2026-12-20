@@ -39,6 +39,10 @@ function block(node: Node, indent: string): string {
         .join('\n');
     case 'table':
       return table(children);
+    case 'extension':
+    case 'bodiedExtension':
+    case 'multiBodiedExtension':
+      return `${indent}${macro(node)}`;
     case 'blockquote':
     case 'panel':
     case 'expand':
@@ -79,6 +83,8 @@ function inline(nodes: readonly Node[]): string {
         case 'blockCard':
         case 'embedCard':
           return typeof node.attrs?.url === 'string' ? node.attrs.url : '';
+        case 'inlineExtension':
+          return macro(node);
         case 'mention':
           return typeof node.attrs?.text === 'string' ? node.attrs.text : '';
         default:
@@ -86,4 +92,13 @@ function inline(nodes: readonly Node[]): string {
       }
     })
     .join('');
+}
+
+/**
+ * A macro of Confluence cannot be written as text. It stays as a marker that names it, which the
+ * dashboard turns into a link that opens the Spec in the store.
+ */
+function macro(node: Node): string {
+  const key = node.attrs?.extensionKey;
+  return `[[macro:${typeof key === 'string' ? key : ''}]]`;
 }

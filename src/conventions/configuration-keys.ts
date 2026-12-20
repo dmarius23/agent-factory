@@ -25,6 +25,11 @@ export interface KeyReader {
     of: string,
     choices: readonly Choice[],
   ) => Choice | undefined;
+  /** A whole number from `min` to `max` under a key that may be left out. */
+  optionalWholeNumber: (
+    key: string,
+    holds: { what: string; example: string; min: number; max: number },
+  ) => number | undefined;
   /** The texts of a list under a key that may be left out. */
   optionalListOfTexts: (key: string, holds: Holds) => string[] | undefined;
   /** The keys under a key that has to be there. `holds` says what they are, for the messages. */
@@ -157,6 +162,19 @@ export function keyReader(
   return {
     text: (key, holds) => read(key, 'text', textThat(holds))?.text ?? '',
     optionalText: (key, holds) => read(key, 'text', textThat(holds), { needed: false })?.text,
+    optionalWholeNumber: (key, { what, example, min, max }) => {
+      const written = read(key, 'text', textThat({ what, example }), { needed: false });
+      if (written === undefined) return undefined;
+      const number = /^\d+$/.test(written.text) ? Number(written.text) : Number.NaN;
+      if (number >= min && number <= max) return number;
+      const entry = group.entries.find((candidate) => candidate.key === key);
+      return error(
+        'configuration-value-wrong-kind',
+        pathOf(key),
+        `The key "${pathOf(key)}" in ${file} is "${written.text}", and it has to be a whole number of seconds from ${min} to ${max}. Write it as ${what}, such as "${example}".`,
+        entry?.place ?? group.place,
+      );
+    },
     optionalListOfTexts: (key, holds) => {
       const errorsBefore = errors;
       const list = read(key, 'list', `a list of texts, each ${textThat(holds)}`, {

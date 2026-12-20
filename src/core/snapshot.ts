@@ -48,6 +48,15 @@ export interface Ticket extends TicketLinks {
    * Unknown when it cannot be worked out from the facts: it is never a guess.
    */
   status: TicketStatus | 'unknown';
+  /** The name of the person the Ticket is assigned to. Left out when it is assigned to nobody. */
+  assignee?: string;
+  /** The open pull request whose title cites the Ticket. Left out while there is none. */
+  pullRequest?: { title: string; link: string };
+  /**
+   * Whether the Ticket can start now: it is ready for an agent or for a person and every Ticket
+   * that blocks it is done.
+   */
+  canStart: boolean;
   link: string;
 }
 
@@ -57,6 +66,8 @@ export interface Question {
   id: string;
   /** Whether the Question has no answer yet. */
   open: boolean;
+  /** The answer, as the Tracker shows it. Left out while the Question is open or the Tracker shows none. */
+  answer?: string;
   /** The name of the person it is assigned to. Left out when it is assigned to nobody. */
   assignee?: string;
   link: string;
@@ -77,6 +88,10 @@ export interface Feature extends FeatureDependencies {
   name: string;
   title: string;
   status: FeatureStatus;
+  /** The owner of the Feature, as the Tracker names them. Left out while it names nobody. */
+  owner?: { name: string; account?: string };
+  /** The Spec of the Feature in its store, as it stands now. Left out while the Feature has no Spec. */
+  spec?: { link: string; version: string; editedAt: string; editedBy: string };
   /**
    * Who has to act next, and whether the Feature waits on people, on agents or on nothing. For a
    * Blocked Feature that waits for other Features it is whoever acts next on those Features.

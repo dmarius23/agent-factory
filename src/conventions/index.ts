@@ -8,6 +8,7 @@ export {
   DEFAULT_EXEMPT_COMMIT_TYPES,
   DEFAULT_INVENTORY_FILE,
   DEFAULT_INVENTORY_PAGE,
+  DEFAULT_REFRESH_INTERVAL_SECONDS,
 } from './configuration-types.js';
 export type {
   CodeStore,

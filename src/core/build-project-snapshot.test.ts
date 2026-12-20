@@ -161,6 +161,7 @@ describe('building the project snapshot only computes', () => {
           name: 'customers',
           title: 'Customers',
           status: 'spec-in-progress',
+          owner: { name: 'Ana Pop', account: '712020:0a1b2c3d' },
           actsNext: {
             waitingOn: 'people',
             actors: [
@@ -175,6 +176,7 @@ describe('building the project snapshot only computes', () => {
           blocked: false,
           drift: false,
           dependenciesUnknown: [],
+          dependsOn: [],
           openQuestions: 0,
           waitsFor: [],
           waitedForBy: [],

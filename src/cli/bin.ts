@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openInBrowser, runDashboardCommand } from '../dashboard/command.js';
 import {
   environmentWithCredentialsFile,
   cacheSources,
@@ -75,8 +77,26 @@ cacheSources(sources, {
   }),
 });
 
-process.exitCode = await runAsync(
-  process.argv.slice(2),
-  { print: (line) => console.log(line), printError: (line) => console.error(line) },
-  { readFile, sources },
-);
+if (process.argv[2] === 'dashboard') {
+  const started = await runDashboardCommand(process.argv.slice(3), {
+    environment: { readFile, sources },
+    credentials: environment,
+    loginToken: githubLoginToken,
+    version,
+    pageDirectory: fileURLToPath(new URL('../dashboard/page/', import.meta.url)),
+    print: (line) => console.log(line),
+    printError: (line) => console.error(line),
+    open: openInBrowser,
+  });
+  if ('exitCode' in started) process.exit(started.exitCode);
+  // It runs until the person stops it.
+  const stop = () => void started.close().then(() => process.exit(0));
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+} else {
+  process.exitCode = await runAsync(
+    process.argv.slice(2),
+    { print: (line) => console.log(line), printError: (line) => console.error(line) },
+    { readFile, sources },
+  );
+}

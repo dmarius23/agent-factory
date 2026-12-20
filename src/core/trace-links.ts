@@ -33,6 +33,12 @@ export interface SnapshotUserStory {
   legacyEntryPoints: string[];
   /** The Ticket IDs of the Tickets that trace to the User story, in the order the Tracker gives them. */
   tickets: string[];
+  /** The files or sections its `Evidence:` line names, as written. Left out when it has no such line. */
+  evidence?: string[];
+  /** The Questions its `Open:` line names: those it waits for. Left out when it has no such line. */
+  openQuestions?: string[];
+  /** The Questions its `Decided by:` line names. Left out when it has no such line. */
+  decidedBy?: string[];
   /** The link of the Spec. */
   link: string;
 }
@@ -353,6 +359,16 @@ function readSpecStore(
         }
       }
     }
+    for (const line of parsed.lines) {
+      const userStory = 'userStory' in line ? ofSpec.get(line.userStory ?? -1) : undefined;
+      if (userStory === undefined) continue;
+      if (line.kind === 'evidence') {
+        for (const piece of line.pieces) addTo(userStory, 'evidence', piece.value);
+      } else if (line.kind === 'open' || line.kind === 'decided-by') {
+        const key = line.kind === 'open' ? 'openQuestions' : 'decidedBy';
+        for (const target of line.targets) addTo(userStory, key, target.id);
+      }
+    }
     const source = parsed.lines.find((line) => line.kind === 'source');
     if (source !== undefined) {
       const { origin, repositories, documents } = source;
@@ -389,6 +405,15 @@ function readSpecStore(
     identified,
     problems,
   };
+}
+
+/** Adds the value to an optional list of the User story, which exists once it holds a value. */
+function addTo(
+  userStory: SnapshotUserStory,
+  key: 'evidence' | 'openQuestions' | 'decidedBy',
+  value: string,
+): void {
+  add((userStory[key] ??= []), value);
 }
 
 /** Adds the ID to the list unless the list holds it already. */

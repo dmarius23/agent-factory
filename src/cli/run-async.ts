@@ -3,7 +3,8 @@ import { run } from './run.js';
 import type { RunEnvironment } from './run.js';
 import { progressLine } from './freshness-lines.js';
 import { createSourceRegistry } from './source-registry.js';
-import type { ReadContext, StoreName } from './source-registry.js';
+import type { ReadContext, SourceRegistry, StoreName } from './source-registry.js';
+import type { ProjectConfiguration } from '../conventions/index.js';
 
 type Output = Parameters<typeof run>[1];
 
@@ -27,6 +28,19 @@ export async function runAsync(
       output.printError(progressLine(progress));
     },
   };
+  const registry = await resolveSources(configuration, environment, context);
+  return run(args, output, { ...environment, sources: registry });
+}
+
+/**
+ * The registry of the sources that read the stores the Project configuration names, with the ones
+ * that have to wait for their system (such as Jira) already waited for.
+ */
+export async function resolveSources(
+  configuration: ProjectConfiguration | undefined,
+  environment: RunEnvironment,
+  context: ReadContext = {},
+): Promise<SourceRegistry> {
   const registry = createSourceRegistry();
   const kinds: [StoreName, string | undefined][] = [
     ['tracker', configuration?.tracker?.kind],
@@ -47,5 +61,5 @@ export async function runAsync(
     const ready = environment.sources?.find(store, kind);
     if (ready !== undefined) registry.register(store, kind, ready);
   }
-  return run(args, output, { ...environment, sources: registry });
+  return registry;
 }

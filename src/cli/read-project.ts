@@ -39,6 +39,8 @@ export type ProjectRead =
       lines: string[];
       /** Set when the Project configuration has errors: what `check` lists instead of the lines. */
       configurationProblems?: ConfigurationProblem[];
+      /** Set when a file of the Project configuration is missing: the project was not set up. */
+      notSetUp?: true;
       /** Set when the Project configuration is valid but this version has no source for some of its stores. */
       missingSources?: MissingSource[];
     };
@@ -93,7 +95,7 @@ export const STORE_NAMES: Record<StoreName, string> = {
 };
 
 /** The sources of `core` that one store provides the facts of. */
-const SOURCES_OF_STORE: Record<StoreName, readonly SourceName[]> = {
+export const SOURCES_OF_STORE: Record<StoreName, readonly SourceName[]> = {
   tracker: ['tracker'],
   'spec-store': ['spec-store', 'approvals'],
   code: ['code'],
@@ -113,6 +115,7 @@ export function readProject(environment: Environment): ProjectRead {
         `There is no Project configuration here: ${listed(missing)} ${missing.length === 1 ? 'is' : 'are'} missing.`,
         `Run /setup-agent-factory in the repository to write it, or try the tool on the sample project: agent-factory status --sample`,
       ],
+      notSetUp: true,
     };
   }
   const files = filesOf(texts, environment);

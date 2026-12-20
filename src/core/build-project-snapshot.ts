@@ -31,7 +31,12 @@ import {
 } from './sources-read.js';
 import type { SourcesRead } from './sources-read.js';
 import { ticketStatusRules } from './ticket-status.js';
-import { nextActorOf, nextActorOfWaited, reviewersByTicket } from './who-acts-next.js';
+import {
+  nextActorOf,
+  nextActorOfWaited,
+  pullRequestsByTicket,
+  reviewersByTicket,
+} from './who-acts-next.js';
 import type { NextActor } from './who-acts-next.js';
 import { unownedCodeOf } from './unowned-code.js';
 import { traceLinks, userStoriesWithoutTicket } from './trace-links.js';
@@ -97,6 +102,7 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     })),
     parse,
   });
+  const pullRequestOf = pullRequestsByTicket(facts.code);
   const ticketsOf = groupBy(
     ticketsRead.map((ticket) => {
       const ticketStatus = statusOf(ticket.id, ticket.facts);
@@ -109,10 +115,14 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
           : ticketStatus.problems),
       );
       const { facts: ticketFacts } = ticket;
+      const pullRequest = pullRequestOf.get(ticket.id);
       const entry: Ticket = {
         id: ticket.id,
         title: ticketFacts.title,
         status: unknownWithoutCode ? 'unknown' : ticketStatus.status,
+        ...(ticketFacts.assignee === undefined ? {} : { assignee: ticketFacts.assignee.name }),
+        ...(pullRequest === undefined ? {} : { pullRequest }),
+        canStart: false,
         ...links.linksOf(ticket),
         link: ticketFacts.link,
       };
@@ -120,6 +130,15 @@ export function buildProjectSnapshot(input: ProjectSnapshotInput): ProjectSnapsh
     }),
     ({ feature }) => feature,
   );
+
+  // A Ticket can start now when it is ready and every Ticket that blocks it is done.
+  const entries = [...ticketsOf.values()].flat().map(({ entry }) => entry);
+  const statusOfEntry = new Map(entries.map((entry) => [entry.id, entry.status]));
+  for (const entry of entries) {
+    entry.canStart =
+      (entry.status === 'ready-for-agent' || entry.status === 'ready-for-human') &&
+      entry.blockedBy.every((id) => statusOfEntry.get(id) === 'done');
+  }
 
   // Drift: only Specs that were approved have an Area to drift from.
   const approved = approvedSpecs(facts.specStore.specs, facts.approvals.features);
@@ -309,11 +328,30 @@ function workOutFeature(
       name,
       title: facts.title,
       status,
+      ...(facts.owner === undefined
+        ? {}
+        : {
+            owner: {
+              name: facts.owner.name,
+              ...(facts.owner.account === undefined ? {} : { account: facts.owner.account }),
+            },
+          }),
       actsNext,
       tickets,
-      questions: questions.map(({ id, open, assignee, link }) => ({
+      ...(spec === undefined
+        ? {}
+        : {
+            spec: {
+              link: spec.link,
+              version: spec.version,
+              editedAt: spec.editedAt,
+              editedBy: spec.editedBy.name,
+            },
+          }),
+      questions: questions.map(({ id, open, answer, assignee, link }) => ({
         id,
         open,
+        ...(answer === undefined ? {} : { answer }),
         ...(assignee === undefined ? {} : { assignee: assignee.name }),
         link,
       })),
@@ -409,9 +447,11 @@ function readTickets(tracker: TrackerFacts, parse: ReadArtifact): ReadTicket[] {
 
 /** The Questions of the Tracker whose text opens with a Question ID, each with the short name of its Feature. */
 function readQuestions(tracker: TrackerFacts, parse: ReadArtifact): ReadQuestion[] {
-  return tracker.questions.flatMap(({ text, open, assignee, link }) => {
+  return tracker.questions.flatMap(({ text, open, answer, assignee, link }) => {
     const id = parse(text, 'question', link).ids.find((found) => found.kind === 'question');
-    return id === undefined ? [] : [{ id: id.id, feature: id.feature, open, assignee, link }];
+    return id === undefined
+      ? []
+      : [{ id: id.id, feature: id.feature, open, answer, assignee, link }];
   });
 }
 
@@ -444,6 +484,7 @@ interface ReadQuestion {
   id: string;
   feature: string;
   open: boolean;
+  answer?: string | undefined;
   assignee?: PersonFacts | undefined;
   link: string;
 }
