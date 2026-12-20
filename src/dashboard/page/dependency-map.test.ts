@@ -11,13 +11,41 @@ const edgeOf = (map: ReturnType<typeof mapOf>, from: string, to: string) =>
   map.edges.find((edge) => edge.source === from && edge.target === to);
 
 describe('the nodes of the map', () => {
-  it('has a box for every Feature, in the column of its Feature status, left to right', () => {
+  it('puts every Feature to the right of the Features it waits for', () => {
     const columns = Object.fromEntries(mapOf().nodes.map((n) => [n.id, n.column]));
 
-    // The columns follow the order of the Feature statuses: spec in progress, ..., in build, shipped.
-    expect(columns.customers).toBeGreaterThan(columns.payments!);
-    expect(columns.payments).toBeGreaterThan(columns.invoices!);
-    expect(columns.invoices).toBeGreaterThan(columns.shipping!);
+    // invoices waits for payments and customers; shipping and reports wait for payments.
+    expect(columns.payments).toBe(0);
+    expect(columns.customers).toBe(0);
+    expect(columns.invoices).toBe(1);
+    expect(columns.shipping).toBe(1);
+    expect(columns.ghost).toBe(0);
+    expect(columns.orphan).toBe(1);
+  });
+
+  it('places a box in the column after the furthest of what it waits for', () => {
+    const map = dependencyMap(
+      [
+        ...features().filter((f) => ['payments', 'invoices'].includes(f.name)),
+        {
+          ...features().find((f) => f.name === 'reports')!,
+          name: 'late',
+          dependsOn: [
+            { feature: 'payments', stage: 'shipped', met: 'met' },
+            { feature: 'invoices', stage: 'shipped', met: 'met' },
+          ],
+        },
+      ],
+      NONE,
+    );
+
+    expect(map.nodes.find((n) => n.id === 'late')?.column).toBe(2);
+  });
+
+  it('still lays out a circle of dependencies', () => {
+    const [alpha, beta] = ['alpha', 'beta'].map((id) => mapOf().nodes.find((n) => n.id === id));
+    expect(alpha?.position).toBeDefined();
+    expect(alpha?.position).not.toEqual(beta?.position);
   });
 
   it.each([

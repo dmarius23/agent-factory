@@ -180,6 +180,7 @@ input:focus-visible,
   min-width: 13rem;
   border-left: 3px solid var(--orange);
   padding-left: 0.75rem;
+}
 .with-feature-list {
   display: grid;
   grid-template-columns: 14rem 1fr;
@@ -246,6 +247,41 @@ input:focus-visible,
   border: 1px solid #dde3ea;
   padding: 0.4rem;
   font-size: 0.85rem;
+}
+/* The boxes of the dependency map: one width, so the columns line up and the arrows have room. */
+.map-box {
+  box-sizing: border-box;
+  width: 180px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #0a2f5a;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+}
+.map-box a {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-box small {
+  font-size: 0.75rem;
+}
+.map-box.map-circle {
+  border: 2px solid #d1242f;
+}
+.map-box.map-unknown {
+  border: 2px dashed #d1242f;
+}
+.map-box.map-picked {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+.map-key {
+  font-size: 0.85rem;
+  color: #4a5a6a;
 }
 .map-controls {
   display: flex;
