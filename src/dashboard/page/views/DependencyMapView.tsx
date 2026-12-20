@@ -11,6 +11,8 @@ import { Windowed } from '../Windowed.js';
 
 /** The room of one line of a list under the map. */
 const ROW_HEIGHT = 32;
+/** Up to this many arrows, each is labelled with its stage on the map itself. */
+const LABELLED_ARROWS = 8;
 
 const STATUS_COLOURS: Record<FeatureStatus, string> = {
   'needs-info': '#ff9c38',
@@ -34,22 +36,30 @@ function FeatureBox({ data }: NodeProps<Node<BoxData>>) {
   return (
     <div
       className={`map-box${box.circle ? ' map-circle' : ''}${box.kind === 'unknown-target' ? ' map-unknown' : ''}${box.picked ? ' map-picked' : ''}`}
-      style={{ background: STATUS_COLOURS[box.status], color: dark ? '#fff' : undefined }}
+      style={{
+        background: STATUS_COLOURS[box.status],
+        color: dark ? '#fff' : undefined,
+      }}
     >
-      <Handle type="target" position={Position.Left} />
+      {/* What waits stands to the right of what it waits for: arrows leave a box on its left side. */}
+      <Handle type="source" position={Position.Left} />
       <a href={href} style={{ color: 'inherit' }}>
         {box.id}
       </a>
       <small>
         {box.kind === 'unknown-target' ? 'Unknown Feature' : FEATURE_STATUS_NAMES[box.status]}
       </small>
-      <Handle type="source" position={Position.Right} />
+      <Handle type="target" position={Position.Right} />
     </div>
   );
 }
 const NODE_TYPES = { feature: FeatureBox };
 
-const MET_WORDS = { met: 'met', unmet: 'not met', unknown: 'not known' } as const;
+const MET_WORDS = {
+  met: 'met',
+  unmet: 'not met',
+  unknown: 'not known',
+} as const;
 
 function sentence(edge: MapEdge): string {
   const met = edge.unknownTarget ? 'unknown Feature' : MET_WORDS[edge.met];
@@ -65,7 +75,13 @@ export function DependencyMapView({ answer, addressOf, query }: ViewProps) {
   const pick = query.pick;
 
   const map = useMemo(
-    () => dependencyMap(features, { search, statuses, hideShipped, ...(pick && { pick }) }),
+    () =>
+      dependencyMap(features, {
+        search,
+        statuses,
+        hideShipped,
+        ...(pick && { pick }),
+      }),
     [features, search, statuses, hideShipped, pick],
   );
   const present = [...new Set(features.map((feature) => feature.status))];
@@ -85,6 +101,7 @@ export function DependencyMapView({ answer, addressOf, query }: ViewProps) {
           : addressOf('feature', { name: box.id }),
     },
   }));
+  const showLabels = pick !== undefined || map.edges.length <= LABELLED_ARROWS;
   const edges: Edge[] = map.edges.map((edge) => {
     const unmet = edge.met !== 'met';
     const colour = edge.circle || edge.unknownTarget ? '#d1242f' : unmet ? '#ff9c38' : '#0a2f5a';
@@ -92,7 +109,12 @@ export function DependencyMapView({ answer, addressOf, query }: ViewProps) {
       id: edge.id,
       source: edge.source,
       target: edge.target,
-      label: edge.label,
+      // Many arrows share one gap: their stages are named only when few are drawn, and always below.
+      ...(showLabels && {
+        label: edge.label,
+        labelBgPadding: [4, 2] as [number, number],
+        labelBgStyle: { fill: '#fff' },
+      }),
       animated: unmet,
       style: {
         stroke: colour,
@@ -168,6 +190,11 @@ export function DependencyMapView({ answer, addressOf, query }: ViewProps) {
           , is not a Feature of the project.
         </p>
       ))}
+      <p className="map-key">
+        Each Feature stands to the right of the Features it waits for; an arrow points to what is
+        waited for. A dashed arrow is a dependency that is not met yet.
+        {!showLabels && ' Pick a Feature to see the stage on each of its arrows.'}
+      </p>
       <div aria-label="Map of the Features" className="map-canvas" style={{ height: 480 }}>
         <ReactFlow
           nodes={nodes}
@@ -176,6 +203,7 @@ export function DependencyMapView({ answer, addressOf, query }: ViewProps) {
           nodesDraggable={false}
           nodesConnectable={false}
           fitView
+          fitViewOptions={{ padding: 0.15, maxZoom: 1.2 }}
           onlyRenderVisibleElements
           proOptions={{ hideAttribution: true }}
         >

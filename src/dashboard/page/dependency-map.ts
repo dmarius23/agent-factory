@@ -2,12 +2,10 @@ import { FEATURE_STATUS_NAMES } from '../../core/feature-status.js';
 import type { Feature, FeatureStatus } from '../../core/index.js';
 import { indexBy } from './helpers.js';
 
-/** The columns, from left to right: the Feature statuses in the order of the pipeline. */
-const COLUMNS = Object.keys(FEATURE_STATUS_NAMES) as FeatureStatus[];
-/** The column after the last status holds the Features that a dependency names and the project does not have. */
-const UNKNOWN_COLUMN = COLUMNS.length;
-const COLUMN_WIDTH = 260;
-const ROW_HEIGHT = 90;
+/** The Feature statuses in the order of the pipeline: the order of the boxes that nothing else sets apart. */
+const PIPELINE = Object.keys(FEATURE_STATUS_NAMES) as FeatureStatus[];
+const COLUMN_WIDTH = 280;
+const ROW_HEIGHT = 130;
 
 export interface MapOptions {
   /** Keeps the Features whose short name or title has this text, in any case. */
@@ -25,6 +23,10 @@ export interface MapNode {
   /** The Feature status. Unknown for a box that stands for a Feature the project does not have. */
   status: FeatureStatus;
   kind: 'feature' | 'unknown-target';
+  /**
+   * The column, from the left: 0 for a box that waits for no box of the map, else one more than
+   * the furthest column of what it waits for. So every arrow points to the left.
+   */
   column: number;
   position: { x: number; y: number };
   /** Lies in a circle of dependencies. */
@@ -108,7 +110,7 @@ export function dependencyMap(features: readonly Feature[], options: MapOptions)
         title: feature.title,
         status: feature.status,
         kind: 'feature' as const,
-        column: COLUMNS.indexOf(feature.status),
+        column: 0,
         circle: circles.has(feature.name),
         picked: feature.name === options.pick,
         holdsUp: holdsUp.get(feature.name) ?? 0,
@@ -118,24 +120,97 @@ export function dependencyMap(features: readonly Feature[], options: MapOptions)
       title: 'Not a Feature of the project',
       status: 'unknown' as const,
       kind: 'unknown-target' as const,
-      column: UNKNOWN_COLUMN,
+      column: 0,
       circle: false,
       picked: false,
       holdsUp: 0,
     })),
   ];
-  const rows = new Map<number, number>();
-  const nodes = boxes.map((box) => {
-    const row = rows.get(box.column) ?? 0;
-    rows.set(box.column, row + 1);
-    return { ...box, position: { x: box.column * COLUMN_WIDTH, y: row * ROW_HEIGHT } };
-  });
+  const nodes = layOut(boxes, edges);
 
   return {
     nodes,
     edges,
-    ...(most !== undefined && { holdsUpMost: { feature: most[0], holdsUp: most[1] } }),
+    ...(most !== undefined && {
+      holdsUpMost: { feature: most[0], holdsUp: most[1] },
+    }),
   };
+}
+
+/**
+ * Places the boxes in layers, so that the arrows run one way and cross as little as can be had
+ * cheaply: each box stands right of everything it waits for, and within a column the boxes are
+ * ordered by where their neighbours stand (the barycentre rule), the columns centred on each other.
+ */
+function layOut(boxes: Omit<MapNode, 'position'>[], edges: readonly MapEdge[]): MapNode[] {
+  const ids = new Set(boxes.map((box) => box.id));
+  const shown = edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target));
+  const waitsFor = new Map<string, string[]>();
+  const waitedBy = new Map<string, string[]>();
+  for (const edge of shown) {
+    waitsFor.set(edge.source, [...(waitsFor.get(edge.source) ?? []), edge.target]);
+    waitedBy.set(edge.target, [...(waitedBy.get(edge.target) ?? []), edge.source]);
+  }
+
+  // The column: the longest chain of waiting under the box. An arrow back into a circle is not followed.
+  const column = new Map<string, number>();
+  const onPath = new Set<string>();
+  const columnOf = (id: string): number => {
+    const known = column.get(id);
+    if (known !== undefined) return known;
+    if (onPath.has(id)) return -1;
+    onPath.add(id);
+    const deepest = Math.max(-1, ...(waitsFor.get(id) ?? []).map(columnOf));
+    onPath.delete(id);
+    column.set(id, deepest + 1);
+    return deepest + 1;
+  };
+  boxes.forEach((box) => columnOf(box.id));
+
+  const byId = new Map(boxes.map((box) => [box.id, box]));
+  const last = Math.max(0, ...column.values());
+  const columns: string[][] = Array.from({ length: last + 1 }, () => []);
+  for (const box of boxes) columns[column.get(box.id) ?? 0]!.push(box.id);
+  const rank = (id: string) => {
+    const box = byId.get(id)!;
+    return box.kind === 'unknown-target' ? PIPELINE.length : PIPELINE.indexOf(box.status);
+  };
+  for (const ids of columns) {
+    ids.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  }
+
+  const row = new Map<string, number>();
+  const remember = (ids: string[]) => ids.forEach((id, index) => row.set(id, index));
+  columns.forEach(remember);
+  const orderBy = (ids: string[], neighbours: Map<string, string[]>) => {
+    const centre = (id: string): number | undefined => {
+      const rows = (neighbours.get(id) ?? []).map((other) => row.get(other)!);
+      return rows.length === 0 ? undefined : rows.reduce((a, b) => a + b, 0) / rows.length;
+    };
+    const centres = new Map(ids.map((id) => [id, centre(id) ?? row.get(id)!]));
+    ids.sort(
+      (a, b) => centres.get(a)! - centres.get(b)! || rank(a) - rank(b) || a.localeCompare(b),
+    );
+    remember(ids);
+  };
+  // Left to right by what each box waits for, back by what waits for it, and left to right again.
+  for (let index = 1; index <= last; index += 1) orderBy(columns[index]!, waitsFor);
+  for (let index = last - 1; index >= 0; index -= 1) orderBy(columns[index]!, waitedBy);
+  for (let index = 1; index <= last; index += 1) orderBy(columns[index]!, waitsFor);
+
+  const tallest = Math.max(...columns.map((ids) => ids.length));
+  return boxes.map((box) => {
+    const at = column.get(box.id) ?? 0;
+    const offset = ((tallest - columns[at]!.length) * ROW_HEIGHT) / 2;
+    return {
+      ...box,
+      column: at,
+      position: {
+        x: at * COLUMN_WIDTH,
+        y: offset + row.get(box.id)! * ROW_HEIGHT,
+      },
+    };
+  });
 }
 
 /** The Features that lie in a circle, each with the number of its circle: the groups that reach each other. */
