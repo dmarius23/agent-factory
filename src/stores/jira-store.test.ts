@@ -21,7 +21,7 @@ const configuration: ProjectConfiguration = {
       specAwaitingApproval: 'Spec awaiting approval',
       specApproved: 'Breakdown awaiting approval',
       breakdownApproved: 'Ready',
-      dropped: 'Dropped',
+      dropped: "Won't Do",
     },
   },
 };
@@ -91,7 +91,7 @@ describe('the Jira store reads Features', () => {
         title: 'Payments',
         owner: { name: 'Ion Radu', account: 'account-2' },
         dropped: true,
-        status: 'Dropped',
+        status: "Won't Do",
         link: 'https://example.atlassian.net/browse/AF-23',
       },
     ]);
