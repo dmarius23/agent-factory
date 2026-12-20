@@ -147,6 +147,18 @@ input:focus-visible,
   font-size: 0.9rem;
   border-bottom: 2px solid var(--teal);
 }
+/* Every column heading takes two lines, so the headings and the cards under them line up. */
+.column h3,
+.ticket-column h3 {
+  line-height: 1.25;
+  height: 2.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  box-sizing: content-box;
+}
 .card {
   background: #fff;
   border: 1px solid #dde3ea;

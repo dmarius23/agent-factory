@@ -19,6 +19,10 @@ const PIPELINE: readonly FeatureStatus[] = [
   'shipped',
 ];
 
+/** The heading of each column: the Feature status, except Ready, which says who picks it up. */
+const columnName = (status: FeatureStatus): string =>
+  status === 'ready' ? 'Ready for agents' : FEATURE_STATUS_NAMES[status];
+
 const ROLE_NAMES: Record<ActorRole, string> = {
   'feature-owner': 'Feature owner',
   'question-assignee': 'Question assignee',
@@ -165,13 +169,13 @@ export function BoardView({ answer, query, addressOf }: ViewProps) {
           {columns.map((status) => (
             <section
               key={status}
-              aria-label={`Column ${FEATURE_STATUS_NAMES[status]}`}
+              aria-label={`Column ${columnName(status)}`}
               className="column"
             >
-              <h3>{FEATURE_STATUS_NAMES[status]}</h3>
+              <h3>{columnName(status)}</h3>
               {/* Only the cards that can be seen are drawn: a column may hold hundreds. */}
               <Windowed
-                label={`Features ${FEATURE_STATUS_NAMES[status]}`}
+                label={`Features ${columnName(status)}`}
                 items={features.filter((feature) => feature.status === status)}
                 rowHeight={CARD_HEIGHT}
                 keyOf={(feature) => feature.name}
