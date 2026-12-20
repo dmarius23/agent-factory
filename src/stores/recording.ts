@@ -37,6 +37,8 @@ export interface Recording {
     source: string;
     /** Whether a person wrote the answers by hand, in the shape the vendor documents, instead of taking them from the system. */
     handWritten: boolean;
+    /** The day the answers were taken from the system (`YYYY-MM-DD`). Left out of a hand-written recording. */
+    recordedOn?: string;
     /** How to replace the answers by real ones. */
     howToRecord: string;
   };
@@ -119,7 +121,7 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 const ACCOUNT_ID = /\b\d{5,6}:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g;
 const TOKEN = /\b(?:ATATT|ATCTT|ghp_|gho_|github_pat_)[A-Za-z0-9_\-=+/]+/g;
 const CLOUD_ID = /(\/ex\/(?:jira|confluence)\/)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
-const DROPPED_KEYS = new Set(['avatarUrls']);
+const DROPPED_KEYS = new Set(['avatarUrls', 'avatar_url', 'gravatar_id']);
 
 /**
  * A copy of the recording without emails, account IDs, tokens and the cloud ID of the site, and

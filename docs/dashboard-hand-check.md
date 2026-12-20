@@ -62,3 +62,11 @@ colleague to watch you in a copy of the project).
 ## After
 
 - [ ] Stop the program with Ctrl+C. Nothing is left behind except `.agent-factory/`.
+
+## How to capture recordings
+
+The tests replay recordings, and the hand-written ones can be replaced by real ones. On the live project, with your own credentials:
+
+- [ ] Run `agent-factory record`. It prints the files it wrote: `jira.json`, `confluence.json` and `github.json` in `.agent-factory/recordings`. A store it could not read is named, and the others are still written.
+- [ ] Open each file. The header says `handWritten: false` and the day. Search it for your email, your name, your account ID, tokens and private page titles: none is left, or you edit it out.
+- [ ] Copy the files you keep to `src/stores/recordings` (the folder `.agent-factory/` is git-ignored), run `npm test`, and commit them.
