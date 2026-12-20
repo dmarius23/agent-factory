@@ -1,7 +1,6 @@
 import { cleanRecording, recordingFetch } from '../stores/index.js';
 import type { Exchange, HttpFetch, Recording } from '../stores/index.js';
 import { runAsync } from './run-async.js';
-import type { RunEnvironment } from './run.js';
 import type { SourceRegistry } from './source-registry.js';
 
 type Output = { print: (line: string) => void; printError: (line: string) => void };
