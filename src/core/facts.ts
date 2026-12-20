@@ -24,6 +24,8 @@ export interface FeatureFacts {
   owner?: PersonFacts;
   /** Whether the Feature was dropped in the Tracker. */
   dropped: boolean;
+  /** The Tracker's own name for the status of the Feature record. Left out when the Tracker has none. */
+  status?: string;
   link: string;
 }
 

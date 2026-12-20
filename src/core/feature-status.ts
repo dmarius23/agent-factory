@@ -1,4 +1,5 @@
 import type { BreakdownApproval } from './approvals.js';
+import type { TicketStatus } from '../conventions/index.js';
 import type { FeatureStatus, RuleProblem, Ticket } from './snapshot.js';
 
 /** The name of each Feature status as people read it, in the words of the glossary. */
@@ -69,7 +70,9 @@ export function ticketsDoneOf(statuses: readonly Ticket['status'][]): {
  * Something that is wrong with what the Feature status of one Feature is worked out from. Its
  * artifact is the short name of the Feature, its link the link of the approval of the breakdown.
  */
-export type FeatureStatusProblem = RuleProblem<'approved-breakdown-has-no-tickets'>;
+export type FeatureStatusProblem = RuleProblem<
+  'approved-breakdown-has-no-tickets' | 'epic-status-differs-from-git'
+>;
 
 /**
  * The problem of a breakdown that is approved and has no Tickets: the approval is about nothing. A
@@ -91,6 +94,49 @@ export function approvedBreakdownProblems(input: {
       artifact: feature,
       message: `The breakdown of "${feature}" is approved, but the Feature has no Tickets, so there is nothing to build. Create the Tickets of "${feature}" in the Tracker and have the breakdown approved again.`,
       link: breakdownApproval.link,
+    },
+  ];
+}
+
+/**
+ * The problem of a Feature record that the Tracker leaves behind what git shows: the Feature is in
+ * build, in review or shipped, and the Tracker still names the status of an earlier stage. The
+ * Tracker names the stages with the names of the Ticket statuses, apart from Ready, which is the
+ * name of the approved breakdown. A status that is none of these is left alone, and so is a
+ * Tracker that is ahead of git.
+ */
+export function epicStatusProblems(input: {
+  /** The short name of the Feature. */
+  feature: string;
+  status: FeatureStatus;
+  /** The Tracker's own name for the status of the Feature record, when it has one. */
+  trackerStatus: string | undefined;
+  /** The name of the status of an approved breakdown, such as Ready. */
+  breakdownApproved: string | undefined;
+  ticketStatusNames: Record<TicketStatus, string> | undefined;
+  link: string;
+}): FeatureStatusProblem[] {
+  const { feature, status, trackerStatus, breakdownApproved, ticketStatusNames } = input;
+  if (trackerStatus === undefined || breakdownApproved === undefined) return [];
+  if (ticketStatusNames === undefined) return [];
+  const expected = { 'in-build': 'in-build', 'in-review': 'in-review', shipped: 'done' } as const;
+  if (status !== 'in-build' && status !== 'in-review' && status !== 'shipped') return [];
+  const target = ticketStatusNames[expected[status]];
+  const stages = [
+    breakdownApproved,
+    ticketStatusNames['in-build'],
+    ticketStatusNames['in-review'],
+    ticketStatusNames.done,
+  ];
+  const at = stages.indexOf(trackerStatus);
+  if (at < 0 || at >= stages.lastIndexOf(target)) return [];
+  return [
+    {
+      code: 'epic-status-differs-from-git',
+      severity: 'warning',
+      artifact: feature,
+      message: `The Tracker says that the record of "${feature}" is "${trackerStatus}", but git shows the Feature ${FEATURE_STATUS_NAMES[status].toLowerCase()}. Move the record to "${target}" in the Tracker, or run agent-factory sync.`,
+      link: input.link,
     },
   ];
 }

@@ -66,6 +66,7 @@ describe('the Jira store reads Features', () => {
         title: 'Conventions',
         owner: { name: 'Ana Pop', account: 'account-1' },
         dropped: false,
+        status: 'Shipped',
         link: 'https://example.atlassian.net/browse/AF-20',
       },
       {
@@ -74,6 +75,7 @@ describe('the Jira store reads Features', () => {
         title: 'Core',
         owner: { name: 'Ana Pop', account: 'account-1' },
         dropped: false,
+        status: 'Shipped',
         link: 'https://example.atlassian.net/browse/AF-21',
       },
       {
@@ -81,6 +83,7 @@ describe('the Jira store reads Features', () => {
         title: 'Stores',
         owner: { name: 'Ion Radu', account: 'account-2' },
         dropped: false,
+        status: 'Ready',
         link: 'https://example.atlassian.net/browse/AF-22',
       },
       {
@@ -88,6 +91,7 @@ describe('the Jira store reads Features', () => {
         title: 'Payments',
         owner: { name: 'Ion Radu', account: 'account-2' },
         dropped: true,
+        status: 'Dropped',
         link: 'https://example.atlassian.net/browse/AF-23',
       },
     ]);
@@ -122,17 +126,23 @@ describe('the Jira store reads Features', () => {
   });
 
   it.each([
-    ['AF-4', 'Destination: a map of the extension.', 'Wayfinder map of the extension'],
-    ['AF-24', 'Some notes that name no Feature.', 'Loose notes'],
+    [
+      'AF-4',
+      'Destination: a map of the extension.',
+      'Wayfinder map of the extension',
+      'In progress',
+    ],
+    ['AF-24', 'Some notes that name no Feature.', 'Loose notes', 'To Do'],
   ])(
     'hands on the Epic %s, which has no Feature line, with its text and link, so that it is reported and not skipped',
-    async (key, record, title) => {
+    async (key, record, title, status) => {
       const { features } = await trackerOf();
 
       expect(features.find(({ link }) => link.endsWith(`/${key}`))).toEqual({
         record,
         title,
         dropped: false,
+        status,
         link: `https://example.atlassian.net/browse/${key}`,
       });
     },

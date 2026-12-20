@@ -35,3 +35,5 @@ export { createGitHubIssuesSource, registerGitHubIssuesSource } from './github-i
 export { createLocalMarkdownSource, registerLocalMarkdownSource } from './local-markdown-store.js';
 export { approveOnGitHubIssue, requestChangesOnGitHubIssue } from './github-issue-actions.js';
 export type { GitHubActionResult } from './github-issue-actions.js';
+export { moveForwardInJira } from './jira-move-forward.js';
+export type { JiraMoveInput, JiraMoveResult } from './jira-move-forward.js';

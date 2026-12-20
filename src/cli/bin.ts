@@ -18,6 +18,7 @@ import {
   registerRepositorySpecSource,
 } from '../stores/index.js';
 import { runRecord } from './record.js';
+import { runSync } from './sync.js';
 import { cacheFileIn, gitIn, githubLoginToken, isGitIgnoredIn } from './local-machine.js';
 import { runAsync } from './run-async.js';
 import { createSourceRegistry } from './source-registry.js';
@@ -128,6 +129,12 @@ if (process.argv[2] === 'record') {
       writeFile: (path, text) => writeFileSync(join(process.cwd(), path), text),
       makeDirectory: (path) => mkdirSync(join(process.cwd(), path), { recursive: true }),
     },
+  );
+} else if (process.argv[2] === 'sync') {
+  process.exitCode = await runSync(
+    process.argv.slice(2),
+    { print: (line) => console.log(line), printError: (line) => console.error(line) },
+    { readFile, sources, fetch, credentials: environment },
   );
 } else if (process.argv[2] === 'dashboard') {
   const started = await runDashboardCommand(process.argv.slice(3), {

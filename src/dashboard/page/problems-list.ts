@@ -178,6 +178,8 @@ const PROBLEM_REASONS: Record<string, string> = {
   'depends-on-stage-unknown': 'A "Depends on:" line names a stage that does not exist.',
   'depends-on-target-invalid': 'A "Depends on:" line has a target that is not valid.',
   'drift-baseline-not-found': 'The drift baseline is not in the repository.',
+  'ticket-status-differs-from-git': 'The Tracker is behind what git shows for a Ticket.',
+  'epic-status-differs-from-git': 'The Tracker is behind what git shows for a Feature.',
   'feature-line-missing': 'A Feature record has no "Feature:" line.',
   'feature-short-name-invalid': 'The short name of a Feature is not valid.',
   'id-on-two-artifacts': 'Two artifacts have the same ID.',

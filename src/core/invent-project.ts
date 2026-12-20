@@ -41,7 +41,10 @@ export type InventedBreakdown = 'not-approved' | 'approved';
 /** A Ticket of an invented Feature. Its Ticket ID is the next free one of the Feature. */
 export interface InventedTicket {
   title?: string;
-  /** The Tracker's own name for the status of the Ticket. Without it, `Ready for agent`. */
+  /**
+   * The Tracker's own name for the status of the Ticket. Without it, the name that agrees with the
+   * work: `Done`, `In review` or `In build` when work cites the Ticket, else `Ready for agent`.
+   */
   status?: string;
   /** The work in git that cites the Ticket. Without it, none does. */
   work?: InventedWork[];
@@ -78,6 +81,8 @@ export interface InventedFeature {
   record?: string;
   /** Whether the Feature was dropped in the Tracker. Without it, it was not. */
   dropped?: boolean;
+  /** The Tracker's own name for the status of the Feature record. Without it, the Tracker names none. */
+  trackerStatus?: string;
   /**
    * What each `Depends on:` line of the Feature record names, as it is written, such as
    * `payments@spec-approved, customers@shipped`. Without it, the Feature depends on nothing.
@@ -272,7 +277,17 @@ function originOf(text: string): { origin?: 'extracted' | 'written' } {
 
 function inventedConfiguration(): ProjectConfiguration {
   return {
-    tracker: { kind: 'jira', site: 'example.atlassian.net', project: 'SHOP' },
+    tracker: {
+      kind: 'jira',
+      site: 'example.atlassian.net',
+      project: 'SHOP',
+      epicStatuses: {
+        specAwaitingApproval: 'Spec awaiting approval',
+        specApproved: 'Breakdown awaiting approval',
+        breakdownApproved: 'Ready',
+        dropped: 'Dropped',
+      },
+    },
     specStore: {
       kind: 'confluence',
       site: 'example.atlassian.net',
@@ -335,6 +350,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
       title,
       ...optional('owner', personOrAna(feature.owner)),
       dropped: feature.dropped ?? false,
+      ...(feature.trackerStatus === undefined ? {} : { status: feature.trackerStatus }),
       link,
     });
 
@@ -349,7 +365,7 @@ function inventedSources(features: readonly { name: string; feature: InventedFea
           ticket.text ??
           `${name}.T${ticketIndex + 1}\n\nTraces to: ${ticket.tracesTo ?? `${name}/S1`}\n\n${ticketTitle}.`,
         title: ticketTitle,
-        status: ticket.status ?? 'Ready for agent',
+        status: ticket.status ?? statusAgreeingWith(ticket.work ?? []),
         blockedBy,
         ...(ticket.assignee === undefined ? {} : { assignee: { ...ticket.assignee } }),
         link: ticketLink,
@@ -438,4 +454,11 @@ function featureRecord(name: string, title: string, dependsOn: readonly string[]
 function titleFrom(name: string): string {
   const words = name.replaceAll('-', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The Tracker's name for the Ticket status that git shows for the work, or Ready for agent when there is none. */
+function statusAgreeingWith(work: readonly InventedWork[]): string {
+  if (work.includes('open-pull-request')) return 'In review';
+  if (work.some((piece) => piece !== 'commit-on-default-branch')) return 'In build';
+  return work.length > 0 ? 'Done' : 'Ready for agent';
 }
