@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openInBrowser, runDashboardCommand } from '../dashboard/command.js';
@@ -17,6 +17,7 @@ import {
   registerLocalMarkdownSource,
   registerRepositorySpecSource,
 } from '../stores/index.js';
+import { runRecord } from './record.js';
 import { cacheFileIn, gitIn, githubLoginToken, isGitIgnoredIn } from './local-machine.js';
 import { runAsync } from './run-async.js';
 import { createSourceRegistry } from './source-registry.js';
@@ -77,7 +78,58 @@ cacheSources(sources, {
   }),
 });
 
-if (process.argv[2] === 'dashboard') {
+if (process.argv[2] === 'record') {
+  // The recording reads the real systems without the cache, through a fetch that keeps each exchange.
+  const secrets = [
+    ...Object.entries(environment)
+      .filter(([name]) => /TOKEN|PASSWORD|SECRET/.test(name))
+      .map(([, value]) => value ?? ''),
+    (await githubLoginToken()) ?? '',
+  ].filter((value) => value !== '');
+  process.exitCode = await runRecord(
+    process.argv.slice(2),
+    { print: (line) => console.log(line), printError: (line) => console.error(line) },
+    {
+      readFile,
+      fetch,
+      secrets,
+      buildSources: (recording) => {
+        const recorded = createSourceRegistry();
+        registerJiraSource(recorded, { fetch: recording, environment });
+        registerConfluenceSource(recorded, {
+          fetch: recording,
+          environment,
+          loginToken: githubLoginToken,
+        });
+        registerGitHubIssuesSource(recorded, {
+          fetch: recording,
+          environment,
+          loginToken: githubLoginToken,
+        });
+        registerLocalMarkdownSource(recorded, {
+          fetch: recording,
+          environment,
+          loginToken: githubLoginToken,
+        });
+        registerRepositorySpecSource(recorded, {
+          fetch: recording,
+          environment,
+          git: gitIn(process.cwd()),
+          loginToken: githubLoginToken,
+        });
+        registerCodeSource(recorded, {
+          fetch: recording,
+          environment,
+          git: gitIn(process.cwd()),
+          loginToken: githubLoginToken,
+        });
+        return recorded;
+      },
+      writeFile: (path, text) => writeFileSync(join(process.cwd(), path), text),
+      makeDirectory: (path) => mkdirSync(join(process.cwd(), path), { recursive: true }),
+    },
+  );
+} else if (process.argv[2] === 'dashboard') {
   const started = await runDashboardCommand(process.argv.slice(3), {
     environment: { readFile, sources },
     credentials: environment,

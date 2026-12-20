@@ -65,6 +65,15 @@ agent-factory check --sample   # on the sample project
 
 `check` lists the problems of the Project configuration as well, so run it after `/setup-agent-factory` and in CI. A problem without an artifact or a link is printed without them. Exit codes: 0 when there is no error (warnings alone do not fail it), 1 when at least one error was found, 2 when the tool could not run (see below). An error in the Project configuration is listed and gives 1; a missing configuration, a missing source, or no source at all that can be read gives 2. When only some sources cannot be read, the tool builds the project from the others, names the ones that failed, and shows Unknown where a fact is missing.
 
+### Capturing recordings
+
+```
+agent-factory record                       # reads the live project and writes .agent-factory/recordings/{jira,confluence,github}.json
+agent-factory record --out=my/folder       # write the files into another folder
+```
+
+Run it in the project folder, with your own credentials (environment or the git-ignored `.agent-factory/credentials`). It reads the project like `status` does, keeps every request and answer, and writes one cleaned recording per store (`handWritten: false`, with the day it was recorded). No header is kept, and emails, account IDs, tokens and avatars are cleaned out; no credential reaches a file, a line of output or an error. A store that cannot be read is reported and the other files are still written (exit code 1). The default folder is git-ignored: review every file, copy the ones you keep to `src/stores/recordings`, and commit them.
+
 ### Opening the dashboard
 
 ```sh
