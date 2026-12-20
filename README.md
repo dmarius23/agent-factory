@@ -65,6 +65,17 @@ agent-factory check --sample   # on the sample project
 
 `check` lists the problems of the Project configuration as well, so run it after `/setup-agent-factory` and in CI. A problem without an artifact or a link is printed without them. Exit codes: 0 when there is no error (warnings alone do not fail it), 1 when at least one error was found, 2 when the tool could not run (see below). An error in the Project configuration is listed and gives 1; a missing configuration, a missing source, or no source at all that can be read gives 2. When only some sources cannot be read, the tool builds the project from the others, names the ones that failed, and shows Unknown where a fact is missing.
 
+### Keeping Jira in step with git
+
+```
+agent-factory sync --dry-run   # say what Jira is behind on, and move nothing
+agent-factory sync             # move each Ticket and Feature record forward in Jira
+```
+
+Git is the truth: a Ticket is in build, in review or done by the work that cites its Ticket ID. `status` and the dashboard flag every Ticket and Feature record that Jira leaves behind (the problems `ticket-status-differs-from-git` and `epic-status-differs-from-git`). `sync` moves each of them forward, one status at a time, so that Jira records every step. It never moves an issue back, never changes an approval, and leaves alone an issue that is ahead of git. It needs your Atlassian credentials like `record` does, and a Jira account that may move the issues.
+
+`.github/workflows/sync-jira.yml` runs it after every merge to `main`. Set the repository secrets `ATLASSIAN_EMAIL` and `ATLASSIAN_API_TOKEN` (Settings, Secrets and variables, Actions) for an account that may move issues in the Jira project; without them the job says so and does nothing. A Ticket status needs a Jira transition into the next status: when the workflow offers none, `sync` says where it stopped.
+
 ### Capturing recordings
 
 ```

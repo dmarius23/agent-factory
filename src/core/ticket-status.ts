@@ -145,7 +145,9 @@ function ticketStatusOf(
         ),
       };
     }
-    if (isTriageStatus(inTheTracker) || inTheTracker === inGit) {
+    // A Ticket that is ready to be worked on has been started once git shows work for it: the Tracker is behind.
+    const waitsToStart = inTheTracker === 'ready-for-agent' || inTheTracker === 'ready-for-human';
+    if ((isTriageStatus(inTheTracker) && !waitsToStart) || inTheTracker === inGit) {
       return { status: inGit, problems: [] };
     }
     return {

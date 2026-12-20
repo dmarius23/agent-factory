@@ -12,7 +12,12 @@ import type { PersonFacts, Sources, TrackerFacts } from './facts.js';
 import { groupBy } from './group-by.js';
 import { dependenciesOf, noDependencies } from './dependencies.js';
 import type { DependencyInput, FeatureDependencies } from './dependencies.js';
-import { approvedBreakdownProblems, featureStatusOf, ticketsDoneOf } from './feature-status.js';
+import {
+  approvedBreakdownProblems,
+  epicStatusProblems,
+  featureStatusOf,
+  ticketsDoneOf,
+} from './feature-status.js';
 import type {
   Feature,
   Finding,
@@ -302,6 +307,18 @@ function workOutFeature(
     !sourceReadings.wasRead('spec-store') || !sourceReadings.wasRead('approvals');
   const status =
     approvalFactsMissing && statusFromFacts !== 'dropped' ? 'unknown' : statusFromFacts;
+  const tracker = input.configuration.tracker;
+  context.problems.push(
+    ...epicStatusProblems({
+      feature: name,
+      status,
+      trackerStatus: facts.status,
+      breakdownApproved:
+        tracker?.kind === 'jira' ? tracker.epicStatuses?.breakdownApproved : undefined,
+      ticketStatusNames: input.configuration.ticketStatusNames,
+      link: facts.link,
+    }),
+  );
   const { specApproval, ...approvalsWithoutSpec } = approvals;
   const ownActsNext = nextActorOf({
     status,

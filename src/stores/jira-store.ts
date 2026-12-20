@@ -130,6 +130,7 @@ function trackerFacts(
       title: issue.fields.summary ?? '',
       ...personOf('owner', issue.fields.assignee),
       dropped: droppedEpicStatus !== undefined && issue.fields.status?.name === droppedEpicStatus,
+      ...(issue.fields.status?.name === undefined ? {} : { status: issue.fields.status.name }),
       link: linkOf(issue),
     })),
     tickets: issues

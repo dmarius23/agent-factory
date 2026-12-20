@@ -190,6 +190,14 @@ describe('a Ticket for which the Tracker has its own status for in build, in rev
         'The Tracker says that payments.T1 is "In review", but git shows it done: a commit on the default branch cites it. Move the Ticket to "Done" in the Tracker.',
     },
     {
+      inTheTracker: 'Ready for agent',
+      git: 'only a commit on the default branch that cites it',
+      payments: { status: 'Ready for agent', work: ['commit-on-default-branch'] },
+      status: 'done',
+      message:
+        'The Tracker says that payments.T1 is "Ready for agent", but git shows it done: a commit on the default branch cites it. Move the Ticket to "Done" in the Tracker.',
+    },
+    {
       inTheTracker: 'Done',
       git: 'no work that cites it',
       payments: { status: 'Done' },
@@ -252,7 +260,7 @@ describe('a Ticket that has a triage status in the Tracker and that work cites',
     { work: 'an open pull request', payments: { status: 'Draft', work: ['open-pull-request'] } },
     {
       work: 'a commit on the default branch',
-      payments: { status: 'Ready for human', work: ['commit-on-default-branch'] },
+      payments: { status: 'Needs info', work: ['commit-on-default-branch'] },
     },
   ])('is no problem when $work cites it', ({ payments }) => {
     const snapshot = buildProjectSnapshot({ ...paymentsWith(payments), now });
