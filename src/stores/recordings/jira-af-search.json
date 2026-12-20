@@ -349,7 +349,7 @@
                   ]
                 },
                 "status": {
-                  "name": "Dropped",
+                  "name": "Won't Do",
                   "statusCategory": {
                     "key": "done"
                   }

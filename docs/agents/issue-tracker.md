@@ -10,7 +10,7 @@ tracker:
     spec-awaiting-approval: Spec awaiting approval
     spec-approved: Breakdown awaiting approval
     breakdown-approved: Ready
-    dropped: Dropped
+    dropped: Won't Do
 # The Spec store: where Specs and the list of Requirements are kept.
 # parent-page and requirements-page hold the ID of a Confluence page.
 # Leave requirements-page out when there is no such list.
