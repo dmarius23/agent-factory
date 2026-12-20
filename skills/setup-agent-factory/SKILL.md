@@ -1,12 +1,14 @@
 ---
 name: setup-agent-factory
-description: "Add the agent factory conventions and the Project configuration to this repo's docs/agents/ files. Run once per repo after /setup-matt-pocock-skills, and again to change a store."
+description: "Set up this repo for the agent factory: runs the framework's setup first when it was not run, then adds the conventions and the Project configuration to docs/agents/. Run once per repo, and again to change a store."
 disable-model-invocation: true
 ---
 
 # Setup Agent Factory
 
-Give this repository what the agent factory tools and agents read, on top of what `/setup-matt-pocock-skills` wrote:
+Give this repository what the agent factory tools and agents read, on top of what `/setup-matt-pocock-skills` writes. This skill is the one command to run: when the framework's setup was not run, step 1 runs it first.
+
+What this skill writes:
 
 - **Project configuration**: a **block** of YAML between two `---` lines at the very top of three files in `docs/agents/`, and of a fourth for drift. Programs read the block and nothing else.
 - **Drift file**: `docs/agents/drift.md`, optional, with a block of its own for the drift checks: the baseline, the exempt commit types, the ignored paths and the accepted-commits file. Its prose explains the rules.
@@ -23,7 +25,7 @@ This is a prompt-driven skill. Explore, ask, show the difference, then write. Tw
 
 Read what the repository holds now:
 
-- **The framework's setup**: `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and the `## Agent skills` section in `CLAUDE.md` or `AGENTS.md`. When one of the three is missing, stop. Name what is missing and ask the developer to run `/setup-matt-pocock-skills` first. That skill writes `triage-labels.md` only when the framework's `triage` skill is installed, so a missing `triage-labels.md` means: install `triage`, then run the framework's setup.
+- **The framework's setup**: `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, and the `## Agent skills` section in `CLAUDE.md` or `AGENTS.md`. When all three are there, go on. When one is missing, run the framework's setup now, as "Running the framework's setup" below says, and read the three again afterwards. A framework setup that was run before is not repeated: what is there stays, and the developer is asked nothing twice.
 - **An earlier run of this skill**: a block at the top of either framework file, or `docs/agents/agent-factory.md`.
 - **The Tracker in use**: the prose of `issue-tracker.md` says where the framework's skills record issues.
 - **The names in use**: the "Label in our tracker" column of the table in `triage-labels.md`.
@@ -31,7 +33,11 @@ Read what the repository holds now:
 - **The ignored files**: `.gitignore`.
 - **The head of the default branch**: `git rev-parse origin/<default branch>`, the full commit ID, which becomes the baseline of the drift checks.
 
-Done when you have read all seven and found the framework's setup complete, or you have stopped and said what is missing.
+**Running the framework's setup.** `/setup-matt-pocock-skills` is a skill that only the developer starts, so you do not call it. Read its `SKILL.md`, where the framework's skills are installed (`.agents/skills/setup-matt-pocock-skills/` or `.claude/skills/setup-matt-pocock-skills/`), and follow it in this conversation as if the developer had run it. Tell the developer that this is what you are doing. Its questions are the developer's to answer, and its files are written the way it says. Do not copy its steps into this skill, and change nothing in it. That skill writes `triage-labels.md` only when the framework's `triage` skill is installed, so when `triage` is missing after the setup, stop and say: install `triage`, then run this skill again.
+
+When the framework's skills are not installed at all, stop. Say that this repository has none of them yet and name the one command that installs both sets: `npx skills@latest add mattpocock/skills dmarius23/agent-factory`. Then ask the developer to run `/setup-agent-factory` again.
+
+Done when you have read all seven and the framework's setup is complete, either because it was or because you ran it, or you have stopped and said what is missing.
 
 ### 2. Ask
 

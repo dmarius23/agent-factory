@@ -6,11 +6,13 @@ The work is tracked in Jira project AF and Confluence space AgentFacto. See `doc
 
 ## Setting up a project
 
-The extension is set up in a repository that already uses mattpocock/skills, after its `/setup-matt-pocock-skills`. Install the setup skill the same way as the framework's skills, then run `/setup-agent-factory`:
+One command installs the framework's skills and the setup skill of the extension, and one skill sets up both. In the repository, install, then run `/setup-agent-factory`:
 
 ```sh
-npx skills@latest add dmarius23/agent-factory --skill setup-agent-factory
+npx skills@latest add mattpocock/skills dmarius23/agent-factory
 ```
+
+When the repository has not had the framework's own setup (`/setup-matt-pocock-skills`), `/setup-agent-factory` runs it first and then goes on. A repository that was set up already is asked nothing twice. To add only the setup skill to a repository that uses the framework, `--skill setup-agent-factory` after the repository name does it.
 
 The skill asks where the project keeps its Tickets, its Specs and its code and who approves, then writes the Project configuration and the conventions document into `docs/agents/` and points the project's agent instructions to them.
 
